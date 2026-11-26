@@ -14,6 +14,18 @@ const RECOMMENDED_SKILL_PATHS = new Set([
   'skills/hpc/job-review/SKILL.md',
   'skills/hpc/file-integrity/SKILL.md',
   'skills/research/reproducibility/SKILL.md',
+  'skills/cluster-bio-router/SKILL.md',
+  'skills/cluster-lsf/SKILL.md',
+  'skills/provision-bioinformatics-software/SKILL.md',
+  'skills/bio/analysis-report/SKILL.md',
+  'skills/hpc/lsf-memory-scaling/SKILL.md',
+  'skills/bioSkills/read-qc/fastp-workflow/SKILL.md',
+  'skills/bioSkills/differential-expression/deseq2-basics/SKILL.md',
+  'skills/bioSkills/single-cell/preprocessing/SKILL.md',
+  'skills/bioSkills/machine-learning/model-validation/SKILL.md',
+  'skills/bioSkills/workflows/rnaseq-to-de/SKILL.md',
+  'skills/bioSkills/workflow-management/snakemake-workflows/SKILL.md',
+  'skills/bioSkills/workflow-management/nextflow-pipelines/SKILL.md',
 ]);
 const validateRelative = relative => {
   if (typeof relative !== 'string' || !relative || relative.includes('\\') || relative.includes(':') || relative.startsWith('/') || relative.split('/').some(p => !p || p === '.' || p === '..')) throw new Error('Invalid packaged manifest path');

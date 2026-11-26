@@ -1,0 +1,40 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 520" role="img" aria-labelledby="title description">
+  <title id="title">处理批次的质控通过率</title>
+  <desc id="description">八个合成批次的通过率为 88%、91%、92%、90%、95%、96%、94% 和 97%。示例验收线为 90%。</desc>
+  <rect width="960" height="520" rx="20" fill="#f4f8fc"/>
+  <rect x="30" y="30" width="900" height="460" rx="14" fill="#fff"/>
+  <g font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif" fill="#172d40">
+    <text x="64" y="84" font-size="30" font-weight="700">处理批次的质控通过率</text>
+    <text x="64" y="118" font-size="16" fill="#445d72">合成数据示例</text>
+    <line x1="128" y1="410" x2="842" y2="410" stroke="#dbe5ec"/>
+    <text x="108" y="415" text-anchor="end" font-size="14">80%</text>
+    <line x1="128" y1="355" x2="842" y2="355" stroke="#dbe5ec"/>
+    <text x="108" y="360" text-anchor="end" font-size="14">85%</text>
+    <line x1="128" y1="300" x2="842" y2="300" stroke="#dbe5ec"/>
+    <text x="108" y="305" text-anchor="end" font-size="14">90%</text>
+    <line x1="128" y1="245" x2="842" y2="245" stroke="#dbe5ec"/>
+    <text x="108" y="250" text-anchor="end" font-size="14">95%</text>
+    <line x1="128" y1="190" x2="842" y2="190" stroke="#dbe5ec"/>
+    <text x="108" y="195" text-anchor="end" font-size="14">100%</text>
+    <line x1="128" y1="300" x2="842" y2="300" stroke="#bf641d" stroke-width="2" stroke-dasharray="6 5"/>
+    <text x="840" y="290" text-anchor="end" fill="#8c4215" font-size="14">示例验收线 90%</text>
+    <polyline points="128,322 230,289 332,278 434,300 536,245 638,234 740,256 842,223" fill="none" stroke="#146e7d" stroke-width="4" stroke-linejoin="round"/>
+    <circle cx="128" cy="322" r="5" fill="#146e7d" stroke="#fff" stroke-width="2"/>
+    <text x="128" y="438" text-anchor="middle" font-size="14">B1</text>
+    <circle cx="230" cy="289" r="5" fill="#146e7d" stroke="#fff" stroke-width="2"/>
+    <text x="230" y="438" text-anchor="middle" font-size="14">B2</text>
+    <circle cx="332" cy="278" r="5" fill="#146e7d" stroke="#fff" stroke-width="2"/>
+    <text x="332" y="438" text-anchor="middle" font-size="14">B3</text>
+    <circle cx="434" cy="300" r="5" fill="#146e7d" stroke="#fff" stroke-width="2"/>
+    <text x="434" y="438" text-anchor="middle" font-size="14">B4</text>
+    <circle cx="536" cy="245" r="5" fill="#146e7d" stroke="#fff" stroke-width="2"/>
+    <text x="536" y="438" text-anchor="middle" font-size="14">B5</text>
+    <circle cx="638" cy="234" r="5" fill="#146e7d" stroke="#fff" stroke-width="2"/>
+    <text x="638" y="438" text-anchor="middle" font-size="14">B6</text>
+    <circle cx="740" cy="256" r="5" fill="#146e7d" stroke="#fff" stroke-width="2"/>
+    <text x="740" y="438" text-anchor="middle" font-size="14">B7</text>
+    <circle cx="842" cy="223" r="5" fill="#146e7d" stroke="#fff" stroke-width="2"/>
+    <text x="842" y="438" text-anchor="middle" font-size="14">B8</text>
+    <text x="485" y="464" text-anchor="middle" font-size="16">批次</text>
+  </g>
+</svg>

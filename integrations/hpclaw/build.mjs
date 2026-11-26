@@ -296,11 +296,14 @@ function copyDependency(name, fromDirectory = source) {
 }
 copyDependency('ssh2');
 if (licenseProblems.size) throw new Error('Distribution license gate failed:\n' + [...licenseProblems].map(([id, problem]) => id + ': ' + problem).join('\n'));
-copyTree(path.join(here, 'public-skills'), path.join(staging, 'skills'));
+for (const folder of ['skills', 'lsf_skills', 'pipelines', 'demo-assets']) {
+  copyTree(path.join(root, 'resources', folder), path.join(staging, folder));
+}
 write(path.join(staging, 'team-file-picker.ps1'), '\uFEFF' + fs.readFileSync(path.join(here, 'team-file-picker.ps1'), 'utf8').replace(/^\uFEFF/, ''));
 write(path.join(staging, 'licenses', 'HPClaw', 'LICENSE'), fs.readFileSync(path.join(source, 'LICENSE')));
+write(path.join(staging, 'licenses', 'BioSkills', 'LICENSE'), fs.readFileSync(path.join(root, 'resources', 'skills', 'bioSkills', 'LICENSE')));
 write(path.join(staging, 'package.json'), JSON.stringify({ name: 'hpclaw-team-runtime', version: upstream.version, private: true, license: 'MIT' }, null, 2) + '\n');
-write(path.join(staging, 'NOTICE.txt'), 'HPClaw (peacezha) is MIT licensed and adapted for DeepSeek Harness. See manifest.json and licenses/ for the runtime inventory and the original license texts.\n');
+write(path.join(staging, 'NOTICE.txt'), 'HPClaw (peacezha) and BioSkills (GPTomics) are MIT licensed. The resource copies have public configuration examples and updated synthetic demos. See manifest.json and licenses/ for the runtime inventory and original license texts.\n');
 function inventory(directory, prefix = '') {
   return fs.readdirSync(directory, { withFileTypes: true }).flatMap(row => {
     const relative = normal(path.join(prefix, row.name)), file = path.join(directory, row.name);

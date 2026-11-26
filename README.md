@@ -6,6 +6,13 @@ BioEyes 科研工作台是 DeepSeek Harness 的第三方插件。公开版以 Wi
 
 从 Releases 下载 `.tgz` 和同名 `.sha256`。在 PowerShell 中用 `Get-FileHash -Algorithm SHA256` 核对安装包后解压，再在 DSH 插件管理器添加 `file:` 加解压后 `package` 目录的绝对路径。启用后在左侧打开「科研工作台」。
 
+## 随包资源
+
+安装包内含 BioSkills、集群和科研辅助技能、流程脚本，以及两份使用合成数据的新版演示图。集群路径、队列、账号和软件环境按实际配置。
+
+- [处理批次的质控通过率](resources/demo-assets/qc-curve-demo.svg)
+- [结果核验分类](resources/demo-assets/editing-summary-demo.svg)
+
 ## 从源码构建
 
 需要 Git、Node.js 24 和 npm。从本仓库根目录执行。

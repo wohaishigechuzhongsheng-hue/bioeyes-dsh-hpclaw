@@ -27,7 +27,7 @@ var __toESM = (mod, isNodeMode, target) => (target = mod != null ? __create(__ge
 ));
 var __toCommonJS = (mod) => __copyProps(__defProp({}, "__esModule", { value: true }), mod);
 
-// staging/bioeyes-public-audit-0.1.1-beta.2/public/assets/plugins/dsh-hpclaw/lib/client.mjs
+// staging/bioeyes-public-assets-0.1.1-beta.3/public/assets/plugins/dsh-hpclaw/lib/client.mjs
 var client_exports = {};
 __export(client_exports, {
   Workbench: () => Workbench,
@@ -38,10 +38,10 @@ __export(client_exports, {
 module.exports = __toCommonJS(client_exports);
 var import_react7 = __toESM(require("react"), 1);
 
-// staging/bioeyes-public-audit-0.1.1-beta.2/public/assets/plugins/dsh-hpclaw/lib/research-client.mjs
+// staging/bioeyes-public-assets-0.1.1-beta.3/public/assets/plugins/dsh-hpclaw/lib/research-client.mjs
 var import_react = __toESM(require("react"), 1);
 
-// staging/bioeyes-public-audit-0.1.1-beta.2/public/assets/plugins/dsh-hpclaw/lib/research-style.mjs
+// staging/bioeyes-public-assets-0.1.1-beta.3/public/assets/plugins/dsh-hpclaw/lib/research-style.mjs
 var RESEARCH_STYLE_ID = "bioeyes-research-style";
 var researchCss = `
 .bioeyes-research {
@@ -1569,7 +1569,7 @@ var researchCss = `
 }
 `;
 
-// staging/bioeyes-public-audit-0.1.1-beta.2/public/assets/plugins/dsh-hpclaw/lib/research-client-store.mjs
+// staging/bioeyes-public-assets-0.1.1-beta.3/public/assets/plugins/dsh-hpclaw/lib/research-client-store.mjs
 var WORKBENCH_TABS = Object.freeze([
   "experiments",
   "files",
@@ -2050,7 +2050,7 @@ function createResearchClientStore() {
 }
 var researchStore = createResearchClientStore();
 
-// staging/bioeyes-public-audit-0.1.1-beta.2/public/assets/plugins/dsh-hpclaw/lib/research-client.mjs
+// staging/bioeyes-public-assets-0.1.1-beta.3/public/assets/plugins/dsh-hpclaw/lib/research-client.mjs
 var RESEARCH_TAB_ID = "bioeyes-research";
 var API = "api/dsh-hpclaw/research";
 var h = import_react.default.createElement;
@@ -4176,10 +4176,10 @@ function applyResearchClient(ctx) {
   }, ResearchSidebar)), "hpclaw: research sidebar content");
 }
 
-// staging/bioeyes-public-audit-0.1.1-beta.2/public/assets/plugins/dsh-hpclaw/lib/research-page-experiments.mjs
+// staging/bioeyes-public-assets-0.1.1-beta.3/public/assets/plugins/dsh-hpclaw/lib/research-page-experiments.mjs
 var import_react3 = __toESM(require("react"), 1);
 
-// staging/bioeyes-public-audit-0.1.1-beta.2/public/assets/plugins/dsh-hpclaw/lib/research-dag.mjs
+// staging/bioeyes-public-assets-0.1.1-beta.3/public/assets/plugins/dsh-hpclaw/lib/research-dag.mjs
 var import_react2 = __toESM(require("react"), 1);
 var h2 = import_react2.default.createElement;
 var NODE_W = 204;
@@ -4896,7 +4896,7 @@ function BatchDagView({
   );
 }
 
-// staging/bioeyes-public-audit-0.1.1-beta.2/public/assets/plugins/dsh-hpclaw/lib/research-page-experiments.mjs
+// staging/bioeyes-public-assets-0.1.1-beta.3/public/assets/plugins/dsh-hpclaw/lib/research-page-experiments.mjs
 var h3 = import_react3.default.createElement;
 function workflowsForBatch(workflows, batch) {
   if (!Array.isArray(workflows) || !batch?.projectId) return [];
@@ -5608,7 +5608,7 @@ function ExperimentsPage({
   );
 }
 
-// staging/bioeyes-public-audit-0.1.1-beta.2/public/assets/plugins/dsh-hpclaw/lib/research-page-files.mjs
+// staging/bioeyes-public-assets-0.1.1-beta.3/public/assets/plugins/dsh-hpclaw/lib/research-page-files.mjs
 var import_react4 = __toESM(require("react"), 1);
 var h4 = import_react4.default.createElement;
 var EMPTY_PROFILE_FORM = {
@@ -8182,10 +8182,10 @@ ${jobLogText}` : ""
   );
 }
 
-// staging/bioeyes-public-audit-0.1.1-beta.2/public/assets/plugins/dsh-hpclaw/lib/research-page-library.mjs
+// staging/bioeyes-public-assets-0.1.1-beta.3/public/assets/plugins/dsh-hpclaw/lib/research-page-library.mjs
 var import_react6 = __toESM(require("react"), 1);
 
-// staging/bioeyes-public-audit-0.1.1-beta.2/public/assets/plugins/dsh-hpclaw/lib/research-locator.mjs
+// staging/bioeyes-public-assets-0.1.1-beta.3/public/assets/plugins/dsh-hpclaw/lib/research-locator.mjs
 function researchLocatorParts(locator = {}) {
   const parts = [];
   if (locator.page) parts.push(`\u7B2C ${locator.page} \u9875`);
@@ -8196,7 +8196,7 @@ function researchLocatorParts(locator = {}) {
   return parts;
 }
 
-// staging/bioeyes-public-audit-0.1.1-beta.2/public/assets/plugins/dsh-hpclaw/lib/research-icons.mjs
+// staging/bioeyes-public-assets-0.1.1-beta.3/public/assets/plugins/dsh-hpclaw/lib/research-icons.mjs
 var import_react5 = __toESM(require("react"), 1);
 var h5 = import_react5.default.createElement;
 var GLYPHS = Object.freeze({
@@ -8257,7 +8257,7 @@ function ResearchIcon({ kind = "workbench", size = 18, className = "bioeyes-nati
   }, ...children.map(([tag, attrs], index) => h5(tag, { ...attrs, key: `${kind}-${index}` })));
 }
 
-// staging/bioeyes-public-audit-0.1.1-beta.2/public/assets/plugins/dsh-hpclaw/lib/research-page-library.mjs
+// staging/bioeyes-public-assets-0.1.1-beta.3/public/assets/plugins/dsh-hpclaw/lib/research-page-library.mjs
 var h6 = import_react6.default.createElement;
 var SKILL_STATUSES = [
   ["", "\u5168\u90E8\u72B6\u6001"],
@@ -9676,7 +9676,7 @@ ${stepsArr.map((s, i) => `${i + 1}. ${s.title || s.id}${s.phase ? ` [${s.phase}]
   );
 }
 
-// staging/bioeyes-public-audit-0.1.1-beta.2/public/assets/plugins/dsh-hpclaw/lib/client.mjs
+// staging/bioeyes-public-assets-0.1.1-beta.3/public/assets/plugins/dsh-hpclaw/lib/client.mjs
 var name = "hpclaw";
 var inject = ["slots", "sidebarRightTabs", "layout", "uiSession"];
 var h7 = import_react7.default.createElement;

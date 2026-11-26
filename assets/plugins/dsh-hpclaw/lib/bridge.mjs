@@ -27,7 +27,7 @@ export function verifyPayload(payload) {
     const bytes = fs.readFileSync(file);
     if (bytes.length !== row.size || crypto.createHash('sha256').update(bytes).digest('hex') !== row.sha256) throw new Error('HPClaw payload integrity failed: ' + row.path);
   }
-  for (const necessary of ['server.cjs', 'dist/index.html', 'package.json', 'licenses/HPClaw/LICENSE']) if (!seen.has(necessary)) throw new Error('HPClaw payload is incomplete: ' + necessary);
+  for (const necessary of ['server.cjs', 'dist/index.html', 'package.json', 'licenses/HPClaw/LICENSE', 'licenses/BioSkills/LICENSE']) if (!seen.has(necessary)) throw new Error('HPClaw payload is incomplete: ' + necessary);
   function checkDirectory(directory) {
     for (const row of fs.readdirSync(directory, { withFileTypes: true })) {
       const file = path.join(directory, row.name), relative = path.relative(payload, file).replaceAll('\\', '/');

@@ -1,1 +1,2692 @@
-{}
+{
+  "skills/bioSkills/alignment-files/alignment-amplicon-clipping/SKILL.md": {
+    "titleZh": "使用 samtools 切除扩增子测序引物序列",
+    "summaryZh": "利用 samtools ampliconclip 从扩增子测序 BAM 文件的比对 reads 中修剪 PCR 引物序列，避免引物区域碱基干扰变异判定。",
+    "whenToUseZh": "适用于处理 SARS-CoV-2 ARTIC、遗传性肿瘤或 ctDNA 热点等扩增子测序 panel 数据，防止引物序列造成参考位点假阴性或假阳性确认。"
+  },
+  "skills/bioSkills/alignment-files/alignment-filtering/SKILL.md": {
+    "titleZh": "使用 samtools 与 pysam 过滤序列比对结果",
+    "summaryZh": "通过 samtools view 和 pysam 按比对标志位（flags）、比对质量（MAPQ）及基因组目标区域对比对文件进行高效筛选与子集提取。",
+    "whenToUseZh": "适用于提取特定比对 reads、剔除低质量或未比对记录，以及将 BAM/CRAM 文件裁剪至目标捕获区域。"
+  },
+  "skills/bioSkills/alignment-files/alignment-indexing/SKILL.md": {
+    "titleZh": "使用 samtools 与 pysam 创建比对文件索引",
+    "summaryZh": "借助 samtools 和 pysam 为已排序的 BAM/CRAM 文件生成并读取 BAI 或 CSI 索引，实现大体积比对文件的快速随机访问。",
+    "whenToUseZh": "适用于需要在 IGV 可视化、变异检测或区域提取前启用 BAM/CRAM 随机读取与特定基因组区间快速检索的场景。"
+  },
+  "skills/bioSkills/alignment-files/alignment-sorting/SKILL.md": {
+    "titleZh": "使用 samtools 与 pysam 对齐排序比对文件",
+    "summaryZh": "使用 samtools 和 pysam 按基因组坐标或 read 名称对 SAM/BAM/CRAM 比对文件进行排序，满足不同下游分析工具的输入要求。",
+    "whenToUseZh": "适用于为创建索引、变异检测（坐标排序）或双端测序配对与定量分析（名称排序）准备标准化的比对文件。"
+  },
+  "skills/bioSkills/alignment-files/alignment-validation/SKILL.md": {
+    "titleZh": "基于插入片段与多维指标的比对质量验证",
+    "summaryZh": "通过插入片段长度分布、正常配对率、GC 偏好性、链平衡性等比对后指标，全面评估和校验测序比对数据的可靠性。",
+    "whenToUseZh": "适用于在正式开展变异检测或表达定量分析前，对 BAM/CRAM 比对质量与建库异常进行系统性核验。"
+  },
+  "skills/bioSkills/alignment-files/bam-statistics/SKILL.md": {
+    "titleZh": "使用 samtools 与 mosdepth 统计 BAM 比对指标",
+    "summaryZh": "调用 samtools flagstat、stats、depth、coverage 及 mosdepth 生成比对率、测序深度与基因组覆盖度等多维统计信息。",
+    "whenToUseZh": "适用于评估测序比对整体质量、计算目标区域或全基因组覆盖深度分布，以及输出质控（QC）报告。"
+  },
+  "skills/bioSkills/alignment-files/duplicate-handling/SKILL.md": {
+    "titleZh": "使用 samtools 标记与去除 PCR 重复序列",
+    "summaryZh": "结合 samtools fixmate 与 markdup 识别、标记或去除比对结果中的 PCR 扩增重复及光学重复 reads，消除冗余计数偏差。",
+    "whenToUseZh": "适用于变异检测前预处理比对文件，或在重复 reads 会显著扭曲覆盖度与等位基因频率估计的测序分析中。"
+  },
+  "skills/bioSkills/alignment-files/pileup-generation/SKILL.md": {
+    "titleZh": "使用 samtools mpileup 与 pysam 生成位点堆积数据",
+    "summaryZh": "利用 samtools mpileup 和 pysam 按基因组单碱基位置汇总比对 reads 的碱基组成与质量信息，生成标准 pileup 格式数据。",
+    "whenToUseZh": "适用于为传统变异检测流程准备输入、逐位点核查 reads 支持度或直接计算特定位点的等位基因频率。"
+  },
+  "skills/bioSkills/alignment-files/reference-operations/SKILL.md": {
+    "titleZh": "使用 samtools 管理参考序列与生成一致性序列",
+    "summaryZh": "基于 samtools 对参考基因组 FASTA 文件构建索引与序列字典，并支持从比对结果直接推导和输出一致性（consensus）序列。",
+    "whenToUseZh": "适用于从组装或重测序比对结果提取一致性序列，或为下游 GATK/比对工具准备 FASTA 索引及字典文件。"
+  },
+  "skills/bioSkills/alignment-files/sam-bam-basics/SKILL.md": {
+    "titleZh": "SAM/BAM/CRAM 比对文件基础查看与格式转换",
+    "summaryZh": "使用 samtools 和 pysam 查看比对文件头信息与 CIGAR 字段，并在 SAM、BAM 与 CRAM 等主流比对格式间进行高效互转。",
+    "whenToUseZh": "适用于日常检查比对记录结构、解析标志位含义，或在存储压缩与工具兼容需求间转换比对文件格式。"
+  },
+  "skills/bioSkills/alignment/alignment-io/SKILL.md": {
+    "titleZh": "使用 Biopython Bio.AlignIO 读写多序列比对文件",
+    "summaryZh": "基于 Biopython 的 Bio.AlignIO 模块读取、写出及转换 Clustal、PHYLIP、Stockholm、FASTA、Nexus 等多种多序列比对（MSA）文件格式。",
+    "whenToUseZh": "适用于系统发育建树或保守性分析流程中，需要在不同生物信息学软件间批量读写和转换 MSA 文件格式的场景。"
+  },
+  "skills/bioSkills/alignment/alignment-trimming/SKILL.md": {
+    "titleZh": "多序列比对（MSA）修剪与低质量位点过滤",
+    "summaryZh": "集成 ClipKIT、trimAl、BMGE、Divvier 与 HMMcleaner 等工具对多序列比对进行列修剪，并提供针对不同下游目标的参数模式选择指南。",
+    "whenToUseZh": "适用于系统发育推断、HMM 模型构建或自然选择压力分析前，剔除比对中的高空位、不可靠列或污染残基。"
+  },
+  "skills/bioSkills/alignment/msa-parsing/SKILL.md": {
+    "titleZh": "使用 Biopython 解析与操作多序列比对数据",
+    "summaryZh": "利用 Biopython 提取多序列比对中的子集序列、识别保守区段、统计空位（gap）分布并处理注释信息，灵活重构比对对象。",
+    "whenToUseZh": "适用于在 Python 脚本中对多序列比对结果进行程序化解析、切片筛选或格式整理，以对接后续统计与建模分析。"
+  },
+  "skills/bioSkills/alignment/msa-statistics/SKILL.md": {
+    "titleZh": "多序列比对（MSA）保守性与统计指标计算",
+    "summaryZh": "基于 Biopython Bio.Align 计算多序列比对的序列一致性（identity）、位点保守性得分、替换矩阵评分及相似性度量。",
+    "whenToUseZh": "适用于评估多序列比对质量、定量衡量同源序列间的演化分歧度，以及挖掘功能保守残基模式。"
+  },
+  "skills/bioSkills/alignment/multiple-alignment/SKILL.md": {
+    "titleZh": "使用 MAFFT/MUSCLE5 等工具执行多序列比对",
+    "summaryZh": "统筹 MAFFT、MUSCLE5、ClustalOmega 和 T-Coffee 执行多序列比对，并依据数据规模、序列分歧度与下游用途指导算法选型。",
+    "whenToUseZh": "适用于对三条及以上同源 DNA、RNA 或蛋白序列进行全局对齐，以支持系统发育重建、保守域分析或演化研究。"
+  },
+  "skills/bioSkills/alignment/pairwise-alignment/SKILL.md": {
+    "titleZh": "使用 Biopython Bio.Align 执行双序列比对",
+    "summaryZh": "借助 Biopython 的 Bio.Align.PairwiseAligner 实现可定制的局部与全局双序列比对，支持自定义打分矩阵与空位罚分策略。",
+    "whenToUseZh": "适用于比较两条 DNA、RNA 或蛋白序列的相似性、寻找最优局部或全局匹配路径及计算比对得分。"
+  },
+  "skills/bioSkills/alignment/structural-alignment/SKILL.md": {
+    "titleZh": "蛋白质三维结构比对与远程同源检索（Foldseek/TM-align）",
+    "summaryZh": "整合 Foldseek 3Di、TM-align、US-align、DALI 和 Foldmason 进行蛋白三维结构叠加、结构 MSA 构建与骨架相似性评分，突破序列暮光区限制。",
+    "whenToUseZh": "适用于序列一致性低于 25% 导致传统序列比对失效、探索暗蛋白质组、检索 AlphaFoldDB/ESM Atlas 或开展结构叠合分析。"
+  },
+  "skills/bioSkills/alternative-splicing/differential-splicing/SKILL.md": {
+    "titleZh": "差异可变剪接事件检测（rMATS-turbo/leafcutter/MAJIQ）",
+    "summaryZh": "汇总 rMATS-turbo、leafcutter、MAJIQ V3、SUPPA2 与 Shiba 等工具检测条件间差异可变剪接，输出 FDR 校正显著性及 delta PSI 效应量。",
+    "whenToUseZh": "适用于比较不同处理组、组织类型或疾病状态间的剪接模式差异，并根据统计模型、注释依赖和重复样本数选定合适工具。"
+  },
+  "skills/bioSkills/alternative-splicing/isoform-switching/SKILL.md": {
+    "titleZh": "差异转录本使用与亚型转换功能解析（IsoformSwitchAnalyzeR）",
+    "summaryZh": "通过 IsoformSwitchAnalyzeR v2、DRIMSeq/DEXSeq/satuRn 与 fishpond/swish 分析差异转录本使用（DTU），并结合 Pfam、CPC2 等预测蛋白域变化与 NMD 降解风险。",
+    "whenToUseZh": "适用于研究可变剪接转换如何改变 ORF 完整性、信号肽或蛋白结构域，进而影响蛋白功能或触发无义介导的 mRNA 降解。"
+  },
+  "skills/bioSkills/alternative-splicing/long-read-splicing/SKILL.md": {
+    "titleZh": "长读长 RNA-seq 全长亚型可变剪接分析（FLAIR/IsoQuant）",
+    "summaryZh": "面向 PacBio Iso-Seq/Kinnex 与 ONT 长读长转录组数据，整合 minimap2、FLAIR、IsoQuant、Bambu、SQANTI3 及 rMATS-long 实现全长亚型发现与定量。",
+    "whenToUseZh": "适用于短读长难以解析的微外显子、递归剪接、复杂多外显子组合及转录本定量模糊场景，需要单分子全长亚型分辨率时。"
+  },
+  "skills/bioSkills/alternative-splicing/outlier-splicing-detection/SKILL.md": {
+    "titleZh": "单样本罕见病异常剪接离群值检测（FRASER 2.0/DROP）",
+    "summaryZh": "使用 FRASER 2.0、OUTRIDER、LeafcutterMD 及 DROP 流程将单个罕见病患者 RNA-seq 与健康对照队列比对，精准识别隐匿性异常剪接与表达离群基因。",
+    "whenToUseZh": "适用于未确诊孟德尔遗传病的临床转录组诊断、验证候选剪接变异的致病性，以及在病变组织中发掘隐匿剪接事件。"
+  },
+  "skills/bioSkills/alternative-splicing/sashimi-plots/SKILL.md": {
+    "titleZh": "可变剪接 Sashimi 图绘制与可视化（ggsashimi/pyGenomeTracks）",
+    "summaryZh": "支持 ggsashimi、rmats2sashimiplot、MAJIQ-VOILA、leafviz、Jutils 与 pyGenomeTracks 绘制展示外显子覆盖深度及剪接位点连接数的 Sashimi 图。",
+    "whenToUseZh": "适用于直观验证差异可变剪接检出结果、交互式探索局部剪接变异（LSV），或生成符合期刊发表标准的多轨图件。"
+  },
+  "skills/bioSkills/alternative-splicing/single-cell-splicing/SKILL.md": {
+    "titleZh": "单细胞水平可变剪接与亚型使用分析（MARVEL/BRIE2）",
+    "summaryZh": "解析 10X 3' 建库在剪接分析上的局限并聚焦全长（Smart-seq3/VASA-seq）与单细胞长读长方案，应用 MARVEL、BRIE2、scQuint、SpliZ 与 Psix 挖掘细胞类型特异剪接。",
+    "whenToUseZh": "适用于在 scRNA-seq 中评估亚型使用偏好、鉴定细胞亚群特异性剪接事件，或先验判断现有单细胞建库化学是否支持剪接分析。"
+  },
+  "skills/bioSkills/alternative-splicing/splice-variant-prediction/SKILL.md": {
+    "titleZh": "基于深度学习的剪接变异致病性预测（SpliceAI/Pangolin）",
+    "summaryZh": "整合 SpliceAI、Pangolin、MMSplice、SpliceTransformer 与 SpliceVault 预测 DNA 变异对剪接的影响，并遵循 ClinGen SVI 2023 指南判定 ACMG 证据等级。",
+    "whenToUseZh": "适用于临床变异剪接效应解读、VUS 优先级排序、深部内含子致病性伪外显子识别，以及剪接调控反义寡核苷酸（ASO）设计。"
+  },
+  "skills/bioSkills/alternative-splicing/splicing-qc/SKILL.md": {
+    "titleZh": "面向可变剪接分析的 RNA-seq 专项质量控制（RSeQC）",
+    "summaryZh": "围绕实验设计、STAR 2-pass 比对、剪接饱和度曲线、新颖连接点比例、剪接位点强度及链特异性等维度对 RNA-seq 数据进行可变剪接专项质控。",
+    "whenToUseZh": "适用于评估测序深度与读长是否满足剪接定量要求、排查剪接事件检出偏低或假阳性过高问题，以及规划以 AS 为主要终点的测序实验。"
+  },
+  "skills/bioSkills/alternative-splicing/splicing-quantification/SKILL.md": {
+    "titleZh": "短读长 RNA-seq 可变剪接定量（PSI 计算）",
+    "summaryZh": "借助 rMATS-turbo、SUPPA2、MAJIQ V3、leafcutter、VAST-TOOLS、Shiba 及 IRFinder-S 计算各类经典与特殊剪接事件（SE/A5SS/A3SS/MXE/RI 等）的 PSI 值。",
+    "whenToUseZh": "适用于从短读长 RNA-seq 数据精确测定剪接位点使用率、内含子滞留水平或转录本亚型纳入比例。"
+  },
+  "skills/bioSkills/atac-seq/allele-specific-accessibility/SKILL.md": {
+    "titleZh": "ATAC-seq 等位基因特异性染色质可及性分析（WASP）",
+    "summaryZh": "利用 WASP、GATK ASEReadCounter 或 RASQUAL 消除参考等位基因比对偏好，从 ATAC-seq 数据中检测杂合 SNP 位点的等位基因不平衡可及性信号。",
+    "whenToUseZh": "适用于定位顺式调控遗传变异、构建染色质数量性状位点（caQTL）图谱，以及通过等位基因不平衡验证 GWAS 候选位点功能。"
+  },
+  "skills/bioSkills/atac-seq/atac-peak-calling/SKILL.md": {
+    "titleZh": "ATAC-seq 开放染色质峰识别（MACS3/Genrich/HMMRATAC）",
+    "summaryZh": "使用 MACS3、MACS2、Genrich 或 HMMRATAC 从 ATAC-seq 比对结果检测开放染色质区域，涵盖黑名单过滤、IDR 重复一致性评估及 501bp 定长峰构建。",
+    "whenToUseZh": "适用于从比对后的 ATAC-seq 数据识别染色质开放峰、权衡点源与隐马尔可夫模型峰值算法，以及准备标准化的下游差异分析峰集。"
+  },
+  "skills/bioSkills/atac-seq/atac-qc/SKILL.md": {
+    "titleZh": "ATAC-seq 文库质控与 ENCODE 4 标准评估（deepTools）",
+    "summaryZh": "核查 ATAC-seq 文库的 TSS 富集度、FRiP、片段长度核小体周期性、文库复杂度（NRF/PBC1/PBC2）及线粒体污染比例，并对照 ENCODE 4 阈值评估。",
+    "whenToUseZh": "适用于判断 ATAC-seq 样本是否符合 ENCODE 质控标准、诊断 Tn5 转座偏好伪影，以及在峰值检出前筛选合格生物学重复。"
+  },
+  "skills/bioSkills/atac-seq/co-accessibility/SKILL.md": {
+    "titleZh": "单细胞 ATAC-seq 顺式调控共可及性推断（Cicero/ArchR）",
+    "summaryZh": "采用 Cicero、ArchR getCoAccessibility 或 SCENIC+ 从 scATAC-seq 推断峰与峰之间的顺式共可及性连接，并与 Hi-C/Micro-C 互作数据比对验证。",
+    "whenToUseZh": "适用于在缺少配对转录组数据时仅凭染色质开放性建立增强子-启动子关联，或联合 ATAC 与 RNA 构建基因调控网络。"
+  },
+  "skills/bioSkills/atac-seq/consensus-peakset/SKILL.md": {
+    "titleZh": "构建跨样本差异分析就绪的 ATAC-seq 共识峰集",
+    "summaryZh": "通过迭代重叠去除（Corces 2018 501 bp 方案）、DiffBind 峰顶重中心化及多数原则过滤，将多个生物学重复的峰整合为稳定的一致性峰坐标集。",
+    "whenToUseZh": "适用于在差异染色质可及性分析、多样本横向对比或机器学习特征提取前构建统一的峰坐标参考框架。"
+  },
+  "skills/bioSkills/atac-seq/deep-learning-atac/SKILL.md": {
+    "titleZh": "基于序列深度学习的 ATAC-seq 建模与变异效应预测（chromBPNet）",
+    "summaryZh": "利用 chromBPNet、BPNet、scBasset 或 EnFormer 校正 Tn5 酶切偏好、预测单碱基可及性图谱，并通过 DeepLIFT/TF-MoDISco 进行模体发现与 SNP 功能评分。",
+    "whenToUseZh": "适用于需要超越 k-mer 模型校正 Tn5 偏好、在碱基分辨率上评估 GWAS/罕见变异的顺式调控效应，或预测未观测细胞状态的可及性。"
+  },
+  "skills/bioSkills/atac-seq/differential-accessibility/SKILL.md": {
+    "titleZh": "ATAC-seq 差异染色质可及性分析（DiffBind/csaw/DESeq2）",
+    "summaryZh": "运用 DiffBind、csaw、DESeq2 或 edgeR 检验不同条件间的染色质可及性差异，涵盖共识峰与滑动窗口策略对比、标准化方法选择及 SVA/RUVseq 批次校正。",
+    "whenToUseZh": "适用于比较不同处理组或发育阶段间的染色质开放区域变化、选择恰当的文库标准化策略并解读 log2FC 与 FDR 阈值。"
+  },
+  "skills/bioSkills/atac-seq/enhancer-gene-linking/SKILL.md": {
+    "titleZh": "ATAC-seq 增强子-靶基因调控连接预测（ABC/ENCODE-rE2G）",
+    "summaryZh": "整合 ABC 模型、ENCODE-rE2G、HiChIP 与 Cicero 将远端增强子关联至靶基因，支持基于 CRISPRi-FlowFISH 金标准数据集开展调控图谱验证。",
+    "whenToUseZh": "适用于将非编码开放染色质区匹配到潜在受调控基因、为遗传精细定位或治疗靶点发现构建细胞类型特异性调控图谱。"
+  },
+  "skills/bioSkills/atac-seq/footprinting/SKILL.md": {
+    "titleZh": "ATAC-seq 转录因子结合足迹识别（TOBIAS/HINT-ATAC）",
+    "summaryZh": "使用 TOBIAS、HINT-ATAC、Wellington 或 scprinter 校正 Tn5 插入偏好并在开放染色质区域内检测转录因子物理结合足迹（footprints）及条件间动态变化。",
+    "whenToUseZh": "适用于在全基因组范围识别受蛋白保护的转录因子结合位点，以及量化不同实验条件下转录因子结合活性的差异。"
+  },
+  "skills/bioSkills/atac-seq/motif-deviation/SKILL.md": {
+    "titleZh": "基于 chromVAR 的转录因子模体可及性偏差分析",
+    "summaryZh": "利用 chromVAR 在校正 GC 含量与平均可及性背景后计算单样本或单细胞的 TF 模体可及性 Z-score 偏差，并支持与 ArchR/Signac 方案协同对比。",
+    "whenToUseZh": "适用于识别与表型或细胞状态高度相关的转录因子模体活性变化，或在全峰集尺度定量衡量模体可及性波动。"
+  },
+  "skills/bioSkills/atac-seq/nucleosome-positioning/SKILL.md": {
+    "titleZh": "ATAC-seq 核小体定位与染色质结构分析（NucleoATAC）",
+    "summaryZh": "通过 NucleoATAC、ATACseqQC、DANPOS3 或 scprinter 解析 ATAC-seq 片段长度模式，精准定位启动子与增强子区 +1/-1 核小体中心、占据率及模糊度。",
+    "whenToUseZh": "适用于刻画无核小体区（NFR）两侧的核小体排布规律、绘制 V-plot 结构图，以及比较不同条件下的核小体移位事件。"
+  },
+  "skills/bioSkills/atac-seq/single-cell-atac/SKILL.md": {
+    "titleZh": "单细胞 ATAC-seq 与多组学数据分析（Signac/ArchR/SnapATAC2）",
+    "summaryZh": "基于 Signac、ArchR、SnapATAC2 和 Cell Ranger ATAC 处理 10X scATAC 或 Multiome 数据，覆盖单细胞 QC、双细胞剔除、多组学整合及分群共识峰差异分析。",
+    "whenToUseZh": "适用于处理单细胞染色质可及性或 RNA+ATAC 联合测序数据，完成细胞质控、聚类注释、生态工具选型及拟批量（pseudobulk）差异检出。"
+  },
+  "skills/bioSkills/bioskills-installer/SKILL.md": {
+    "titleZh": "bioSkills 生物信息学技能集总览与安装引导",
+    "summaryZh": "提供涵盖序列分析、RNA-seq、单细胞、变异检测、宏基因组及结构生物学等 60 余个方向的 425 项专业生信分析技能的安装与环境配置引导。",
+    "whenToUseZh": "适用于初次搭建生物信息学分析能力环境，或当前分析任务需要调用尚未安装的专业领域生信技能模块时。"
+  },
+  "skills/bioSkills/causal-genomics/colocalization-analysis/SKILL.md": {
+    "titleZh": "GWAS 与 QTL 遗传信号贝叶斯共定位分析（coloc）",
+    "summaryZh": "应用 coloc.abf、coloc.susie、HyPrColoc、moloc、eCAVIAR 与 SMR/HEIDI 等方法检验多性状或 GWAS 与 QTL 是否共享同一因果变异，并开展敏感性分析。",
+    "whenToUseZh": "适用于整合 GWAS 与 eQTL/sQTL/pQTL/mQTL 汇总统计量、区分真正共享因果变异与连锁不平衡（LD）导致的巧合关联。"
+  },
+  "skills/bioSkills/causal-genomics/effector-gene-prioritization/SKILL.md": {
+    "titleZh": "GWAS 位点效应基因与因果靶基因优先级排序（MAGMA/L2G/PoPS）",
+    "summaryZh": "融合 Open Targets L2G、MAGMA、FUMA SNP2GENE、cS2G、PoPS、FLAMES 及 ABC 增强子-基因特征，对 GWAS 关联位点进行多维度效应基因打分与排序。",
+    "whenToUseZh": "适用于将 GWAS 先导位点缩小至候选因果基因、协调 L2G 与 PoPS 等不同排序工具的分歧，并汇集三重以上独立证据进行基因提名。"
+  },
+  "skills/bioSkills/causal-genomics/fine-mapping/SKILL.md": {
+    "titleZh": "GWAS 遗传位点统计学精细定位（SuSiE/FINEMAP）",
+    "summaryZh": "通过 SuSiE、susie_rss、FINEMAP、PolyFun、SuSiEx 与 MultiSuSiE 解析 GWAS 关联信号，生成 95% 可信集（credible sets），并诊断 LD 矩阵失配问题。",
+    "whenToUseZh": "适用于将 GWAS 先导 SNP 精细定位至高概率候选因果变异、跨祖先群体联合精细定位，或将可信集输入 coloc.susie 进行共定位。"
+  },
+  "skills/bioSkills/causal-genomics/genetic-correlation/SKILL.md": {
+    "titleZh": "跨性状双变量遗传相关性分析（LDSC/HDL/LAVA）",
+    "summaryZh": "使用跨性状 LDSC、HDL、LAVA、rho-HESS、GREML-bivariate 及 Popcorn 从 GWAS 汇总统计或个体基因型估计全局与局部遗传相关性（rg）并评估样本重叠。",
+    "whenToUseZh": "适用于量化两个表型间共享的遗传结构、在孟德尔随机化前筛查多效性混杂风险，或区分跨族群遗传结构一致性。"
+  },
+  "skills/bioSkills/causal-genomics/genomic-sem/SKILL.md": {
+    "titleZh": "基于 GWAS 汇总数据的基因组结构方程建模（GenomicSEM）",
+    "summaryZh": "利用 GenomicSEM 拟合公因子、验证性因子与分层遗传力结构方程模型，执行多变量 GWAS 与 Q_SNP 异质性检验，并与 MTAG 结果相互校验。",
+    "whenToUseZh": "适用于对多个相关表型的潜在共同遗传架构进行建模、开展公因子水平的多变量 GWAS，或区分由公因子介导与性状特异性的 SNP 效应。"
+  },
+  "skills/bioSkills/causal-genomics/heritability-partitioning/SKILL.md": {
+    "titleZh": "SNP 遗传力估计与功能注释分层遗传力剖析（LDSC/LDAK）",
+    "summaryZh": "基于 LDSC、分层 LDSC（baseline-LD）、LDAK SumHer、HESS 与 BOLT-REML 计算总 SNP 遗传力，并将其划分至功能注释、细胞类型及局部基因组区域。",
+    "whenToUseZh": "适用于从 GWAS 汇总数据估算 h2_SNP、识别富集疾病遗传力的关键组织或染色质状态，以及比较 LDSC 与 LDAK 模型的富集度稳健性。"
+  },
+  "skills/bioSkills/causal-genomics/mediation-analysis/SKILL.md": {
+    "titleZh": "分子表型与遗传因果中介效应分析（mediation/CMAverse）",
+    "summaryZh": "采用 mediation、CMAverse 四分法分解、HIMA/HIMA2 高维筛选、两步法/多变量 MR 中介及双机器学习 medDML，量化基因表达或甲基化等中介路径的直接与间接效应。",
+    "whenToUseZh": "适用于检验分子表型是否介导暴露与结局间的因果关联、分解暴露-中介交互作用，或在存在未测量混杂时开展基于 MR 的中介分析。"
+  },
+  "skills/bioSkills/causal-genomics/mendelian-randomization/SKILL.md": {
+    "titleZh": "双样本及多变量孟德尔随机化因果推断（TwoSampleMR）",
+    "summaryZh": "借助 TwoSampleMR、MendelianRandomization、MR-PRESSO、CAUSE 与 lhcMR 实现 IVW、MR-Egger、加权中位数、MVMR 等全套遗传因果效应估计与敏感性检验。",
+    "whenToUseZh": "适用于推断暴露因素与疾病结局间的因果方向、利用 cis-eQTL/cis-pQTL 评估药物靶点效应，以及输出符合 STROBE-MR 规范的敏感性分析组合。"
+  },
+  "skills/bioSkills/causal-genomics/pleiotropy-detection/SKILL.md": {
+    "titleZh": "孟德尔随机化水平多效性检测与校正（MR-PRESSO/CAUSE）",
+    "summaryZh": "区分无相关（UHP）与相关水平多效性（CHP），并综合运用 MR-Egger、MR-PRESSO、MR-RAPS、CAUSE、LHC-MR 与 MR-Clust 校正混杂并协调不同稳健估计器的结果分歧。",
+    "whenToUseZh": "适用于验证孟德尔随机化因果推断的稳健性、排查共享遗传混杂因素干扰，或处理弱工具变量与多基因暴露下的多效性偏差。"
+  },
+  "skills/bioSkills/causal-genomics/proteome-mr-drug-target/SKILL.md": {
+    "titleZh": "基于血浆蛋白质组 cis-pQTL 的药物靶点 MR 验证",
+    "summaryZh": "整合 UKB-PPP（Olink）、deCODE（SomaScan）等大型蛋白质组 GWAS，结合 cis-pQTL 孟德尔随机化、共定位三角验证、PAV 敏感性与 PheWAS 脱靶/在靶副作用筛查验证药靶。",
+    "whenToUseZh": "适用于从血浆蛋白质组遗传学中提名或降风险候选药物靶点、模拟药理学抑制效应，以及生成兼具 STROBE-MR 与 PP.H4 证据的靶点论证报告。"
+  },
+  "skills/bioSkills/causal-genomics/transcriptome-wide-association/SKILL.md": {
+    "titleZh": "全转录组关联分析与共调控精细定位（FUSION/PrediXcan/FOCUS）",
+    "summaryZh": "应用 FUSION、S-PrediXcan、S-MultiXcan、UTMOST 与 TIGAR-V2 基于遗传预测的组织表达开展 TWAS，并结合 FOCUS/MA-FOCUS 精细定位排除 LD 搭便车假阳性。",
+    "whenToUseZh": "适用于从 GWAS 汇总统计量发掘基因水平关联、权衡单组织与跨组织预测权重模型，以及联合 cis-eQTL MR 与共定位三角验证因果基因。"
+  },
+  "skills/bioSkills/chemoinformatics/admet-prediction/SKILL.md": {
+    "titleZh": "药物 ADMET 性质与成药性预测（ADMETlab/chemprop）",
+    "summaryZh": "使用 ADMETlab 3.0、ADMET-AI、DeepChem 与 chemprop D-MPNN 预测化合物吸收、分布、代谢、排泄与毒性终点，结合 OECD QSAR 原则、适用域评估及 Lipinski/PAINS 等成药性过滤。",
+    "whenToUseZh": "适用于早期虚拟筛选中过滤非类药或高毒性分子（如 hERG/CYP/AMES 风险），按安全性指标排序先导化合物，或构建内部 ADMET QSAR 模型。"
+  },
+  "skills/bioSkills/chemoinformatics/conformer-generation/SKILL.md": {
+    "titleZh": "基于 RDKit ETKDGv3 与 xTB 的三维构象系综生成",
+    "summaryZh": "利用 RDKit ETKDGv3 距离几何算法、MMFF94/UFF 力场优化及 CREST + GFN2-xTB 半经验量子化学精修生成低能 3D 构象系综，并提供 RMSD 剪枝与能量窗口决策规则。",
+    "whenToUseZh": "适用于为分子对接、3D-QSAR 描述符计算准备高质量配体三维构象，或对大环分子与多肽进行充分的构象空间采样。"
+  },
+  "skills/bioSkills/chemoinformatics/covalent-design/SKILL.md": {
+    "titleZh": "靶向共价抑制剂与反应性弹头设计（RDKit/DOCKovalent）",
+    "summaryZh": "围绕半胱氨酸、赖氨酸等亲核残基开展共价抑制剂与弹头（如丙烯酰胺、氟代硫酸酯）设计，评估不可逆/可逆动力学参数（kinact/Ki）、GSH 稳定性及共价分子对接。",
+    "whenToUseZh": "适用于针对 KRAS G12C 等靶点开发靶向共价抑制剂（TCI）、平衡弹头反应性与选择性，或系统阐释共价构效关系（SAR）。"
+  },
+  "skills/bioSkills/chemoinformatics/free-energy-calculations/SKILL.md": {
+    "titleZh": "炼金术结合自由能计算（OpenFE/FEP+/GROMACS）",
+    "summaryZh": "基于 OpenFE、FEP+、GROMACS、AMBER 与 OpenMM 执行相对及绝对结合自由能（RBFE/ABFE）计算，覆盖 λ 窗口调度、软核势、REST2 采样、MBAR 分析与热力学闭环验证。",
+    "whenToUseZh": "适用于先导化合物优化阶段以超越传统对接的精度对同系物按结合亲和力精准排序，或开展前瞻性构效关系验证。"
+  },
+  "skills/bioSkills/chemoinformatics/generative-design/SKILL.md": {
+    "titleZh": "基于生成式 AI 的全新分子设计与多参数优化（REINVENT 4）",
+    "summaryZh": "采用 REINVENT 4、MolMIM、扩散模型（DiGress/DiffSMol）及 JT-VAE 进行从头分子设计、骨架修饰与连接子生成，结合强化学习与 MPO 评分实现多目标协同优化。",
+    "whenToUseZh": "适用于针对特定靶点探索全新化学空间、进行骨架衍生或片段连接，以及同时优化活性、选择性与 ADMET 性质的先导化合物改造。"
+  },
+  "skills/bioSkills/chemoinformatics/ml-docking-rescoring/SKILL.md": {
+    "titleZh": "机器学习分子对接与混合重打分工作流（DiffDock/Boltz-2）",
+    "summaryZh": "应用 DiffDock-L、Boltz-1/2、Chai-1 与 AlphaFold3 等模型进行蛋白-配体结合构象预测，并整合 GNINA 重打分与 PoseBusters 物理合理性检验形成生产级混合流程。",
+    "whenToUseZh": "适用于交叉对接中的骨架跃迁场景、利用基础模型预测配体结合构象，或结合 AI 重打分提升经典分子对接的富集能力。"
+  },
+  "skills/bioSkills/chemoinformatics/molecular-descriptors/SKILL.md": {
+    "titleZh": "使用 RDKit 计算分子指纹与理化描述符",
+    "summaryZh": "通过 RDKit 计算 ECFP/Morgan、MACCS、MAP4 等多种分子指纹及 TPSA、LogP、QED 等理化与三维形状描述符，明确比特/计数语义及部分电荷模型选型标准。",
+    "whenToUseZh": "适用于为化学相似性检索、QSAR 建模、虚拟筛选或机器学习任务构建规范化的分子特征向量。"
+  },
+  "skills/bioSkills/chemoinformatics/molecular-io/SKILL.md": {
+    "titleZh": "使用 RDKit 与 Open Babel 读写转换化学分子文件",
+    "summaryZh": "借助 RDKit 和 Open Babel 读取、写出与转换 SMILES、InChI、SDF V2000/V3000、MOL2、PDB 及 MMTF 文件，严谨处理芳香性感知、立体化学、隐式氢与盐片段分离。",
+    "whenToUseZh": "适用于导入化学结构库、排查分子文件解析报错，以及为下游结构标准化、描述符计算或分子对接准备输入数据。"
+  },
+  "skills/bioSkills/chemoinformatics/molecular-standardization/SKILL.md": {
+    "titleZh": "基于 ChEMBL 与 RDKit 的分子结构清洗与标准化",
+    "summaryZh": "运用 ChEMBL chembl_structure_pipeline 与 RDKit rdMolStandardize 执行脱盐、电荷中和、互变异构体规范化、立体化学统一及同位素清理，并对比主流库标准化策略。",
+    "whenToUseZh": "适用于 QSAR 建模前清洗化合物数据集、合并多源活性数据库、化合物库去重或构建规范化的企业级化合物注册库。"
+  },
+  "skills/bioSkills/chemoinformatics/pharmacophore-modeling/SKILL.md": {
+    "titleZh": "三维药效团模型构建与虚拟筛选（RDKit Pharm3D/Pharmit）",
+    "summaryZh": "利用 RDKit Pharm3D、apo2ph4、Pharmer/Pharmit 及 PharmacoForge 构建基于配体或受体口袋几何特征的 3D 药效团模型，精细控制特征类型、空间容差与部分匹配策略。",
+    "whenToUseZh": "适用于开展基于形状与药效团特征的骨架跃迁筛选、跨越不同母核迁移构效关系（SAR）或构建 3D 虚拟筛选查询模板。"
+  },
+  "skills/bioSkills/chemoinformatics/pose-validation/SKILL.md": {
+    "titleZh": "分子对接与生成构象物理合理性验证（PoseBusters）",
+    "summaryZh": "使用 PoseBusters 对分子对接或 AI 生成的蛋白-配体复合物构象进行键长键角畸变、平面性、范德华碰撞及配体应变能等全套物理化学真实性检验。",
+    "whenToUseZh": "适用于过滤 DiffDock 等 AI 对接工具产生的不合理构象、评估经典与机器学习对接结果质量，以及在 SAR 分析前进行构象质控。"
+  },
+  "skills/bioSkills/chemoinformatics/protac-degraders/SKILL.md": {
+    "titleZh": "PROTAC 靶向蛋白降解剂设计与三元复合物建模（PRosettaC）",
+    "summaryZh": "围绕 E3 连接酶（VHL/CRBN 等）选型、Linker 长度与刚性优化，结合 PRosettaC、DeepTernary 与 AlphaFold3 预测三元复合物稳定性，并解析协同因子 α、DC50/Dmax 与钩状效应。",
+    "whenToUseZh": "适用于设计靶向蛋白降解剂或分子胶、规划 Linker 构效关系优化方案、评估三元复合物形成能力或构建生成式降解剂流程。"
+  },
+  "skills/bioSkills/chemoinformatics/qsar-modeling/SKILL.md": {
+    "titleZh": "遵循 OECD 规范的 QSAR/QSPR 机器学习建模（chemprop）",
+    "summaryZh": "基于 chemprop D-MPNN、MolFormer、Uni-Mol 与随机森林等算法构建 QSAR 模型，严格落实骨架均衡划分、适用域（AD）界定、概率校准、SHAP 归因及前瞻性验证。",
+    "whenToUseZh": "适用于利用内部生物测定数据构建靶点活性、选择性或 ADMET 预测模型，并需同时提供不确定度估计与可解释性依据时。"
+  },
+  "skills/bioSkills/chemoinformatics/reaction-enumeration/SKILL.md": {
+    "titleZh": "基于反应 SMARTS 的虚拟化学库枚举与结构分解（RDKit）",
+    "summaryZh": "利用 RDKit 反应 SMARTS 模板执行原子映射与虚拟组合库枚举，结合 RECAP/BRICS 片段切割、R-基团分解、匹配分子对分析（MMPA）与 Free-Wilson 分析提炼结构规则。",
+    "whenToUseZh": "适用于由砌块出发大规模生成同系物虚拟库、系统拆解系列化合物的 R-基团贡献，或从反应数据中自动抽取转化规则。"
+  },
+  "skills/bioSkills/chemoinformatics/retrosynthesis/SKILL.md": {
+    "titleZh": "计算机辅助逆合成路径规划与可合成性评估（AiZynthFinder）",
+    "summaryZh": "应用 AiZynthFinder（MCTS）、Chemformer 与 ASKCOS 规划多步逆合成路线，集成商业砌块库存检索（eMolecules/Enamine）及 Molecular Transformer 正向反应验证。",
+    "whenToUseZh": "适用于评估 AI 生成分子的合成可行性、设计复杂目标分子的多步合成路线，或在虚拟筛选流程中嵌入逆合成可及性过滤。"
+  },
+  "skills/bioSkills/chemoinformatics/scaffold-analysis/SKILL.md": {
+    "titleZh": "化合物库母核骨架分析与化学类型划分（RDKit/mmpdb）",
+    "summaryZh": "提取 Bemis-Murcko 骨架、通用框架与环系骨架，配合 mmpdb 匹配分子对分析、R-基团分解及 Free-Wilson 模型揭示母核跃迁与构效规律，并支撑骨架隔离的模型数据集划分。",
+    "whenToUseZh": "适用于梳理化合物库的化学母核分布与聚类、推导结构修饰 SAR 规则、指导先导化合物骨架跃迁或构建严格泛化的 QSAR 验证集。"
+  },
+  "skills/bioSkills/chemoinformatics/shape-similarity/SKILL.md": {
+    "titleZh": "分子三维形状与静电相似性检索（ROCS/USRCAT/RDKit）",
+    "summaryZh": "使用 ROCS、USRCAT、Open3DAlign、ESPSim 与 ShaEP 执行 3D 形状与药效团颜色联合叠合打分（Tanimoto-Combo），支持多构象系综检索与静电势相似性匹配。",
+    "whenToUseZh": "适用于突破二维拓扑指纹局限开展前瞻性骨架跃迁、寻找三维形状与静电特征等效的生物电子等排体替换方案。"
+  },
+  "skills/bioSkills/chemoinformatics/similarity-searching/SKILL.md": {
+    "titleZh": "基于指纹的分子二维相似性检索与活性悬崖诊断（RDKit）",
+    "summaryZh": "运用 Tanimoto、Tversky、Dice 与余弦系数在比特/计数指纹上开展相似性度量，涵盖非对称检索、活性悬崖诊断及 BulkTanimoto/Annoy MHFP6 等超大规模近邻检索。",
+    "whenToUseZh": "适用于按结构相似度对化合物库进行排序聚类、快速挖掘查询分子的类似物，或识别微小结构变化导致活性剧变的活性悬崖。"
+  },
+  "skills/bioSkills/chemoinformatics/substructure-search/SKILL.md": {
+    "titleZh": "RDKit 分子子结构检索与结构警示过滤",
+    "summaryZh": "基于 RDKit 使用 SMARTS 模式在分子库中检索子结构，显式处理递归 SMARTS、成环性、芳香性方言、矢量绑定与原子映射索引，并支持 PAINS、REOS、Brenk 等结构警示过滤。",
+    "whenToUseZh": "适用于按药效团特征、官能团或骨架筛选化合物，以及筛查分析干扰与反应性结构警示。"
+  },
+  "skills/bioSkills/chemoinformatics/virtual-screening/SKILL.md": {
+    "titleZh": "AutoDock Vina 等基于结构的虚拟筛选",
+    "summaryZh": "结合 AutoDock Vina、SMINA、GNINA 和 DiffDock-L 开展结构虚拟筛选，涵盖刚性与柔性对接、P2Rank/fpocket 结合位点识别、PDB2PQR/meeko 前处理及超大规模库筛选流程。",
+    "whenToUseZh": "适用于针对蛋白靶点筛选化合物库以发现候选结合分子、排序对接构象或选择适配的对接工作流。"
+  },
+  "skills/bioSkills/chip-seq/allele-specific-binding/SKILL.md": {
+    "titleZh": "WASP 与 RASQUAL 等 ChIP-seq 等位基因特异性结合分析",
+    "summaryZh": "使用 WASP 参考偏倚过滤及 RASQUAL、BaalChIP、AlleleSeq 检测 ChIP-seq 中的等位基因特异性 TF 或组蛋白结合，兼顾印记位点、X 染色体失活、拷贝数失衡及 caQTL/bQTL 整合。",
+    "whenToUseZh": "适用于识别影响 TF 结合的等位基因变异、精细定位因果调控变异或验证深度学习变异效应预测。"
+  },
+  "skills/bioSkills/chip-seq/chip-deep-learning/SKILL.md": {
+    "titleZh": "BPNet 与 chromBPNet 等 ChIP 深度学习建模",
+    "summaryZh": "应用 BPNet、chromBPNet、EnFormer、DeepSEA 及 JASPAR 2026 模型对 ChIP-seq/ChIP-nexus/CUT&RUN 进行碱基分辨率建模，支持计算机模拟诱变、DeepLIFT 归因与 TF-MoDISco 基序发现。",
+    "whenToUseZh": "适用于预测变异对 TF 结合的影响、发掘软基序语法与协同作用或应用预训练 JASPAR 模型。"
+  },
+  "skills/bioSkills/chip-seq/chipseq-qc/SKILL.md": {
+    "titleZh": "deepTools 与 phantompeakqualtools 等 ChIP-seq 质控",
+    "summaryZh": "全面评估 ChIP-seq 的抗体特异性、片段化、富集度与文库复杂度，计算 FRiP、NSC/RSC、NRF/PBC1/PBC2、deepTools plotFingerprint 及 IDR，并检测超富集假象。",
+    "whenToUseZh": "适用于验证抗体质量、诊断峰检出失败原因、按 ENCODE 标准分级或审计重复样本一致性。"
+  },
+  "skills/bioSkills/chip-seq/chipseq-visualization/SKILL.md": {
+    "titleZh": "deepTools 与 pyGenomeTracks 等 ChIP-seq 可视化",
+    "summaryZh": "利用 deepTools、pyGenomeTracks、Gviz、EnrichedHeatmap、ChIPseeker 及 IGV 批处理绘制 ChIP-seq 热图、信号轮廓图与基因组轨道，支持多种标准化方式、spike-in 缩放与 k-means 聚类。",
+    "whenToUseZh": "适用于生成出版级 ChIP-seq 信号热图、富集轮廓图、基因组浏览器轨道或直观对比不同样本信号。"
+  },
+  "skills/bioSkills/chip-seq/chromatin-state-segmentation/SKILL.md": {
+    "titleZh": "ChromHMM 与 Segway 等染色质状态分割",
+    "summaryZh": "基于组蛋白修饰与染色质因子 ChIP-seq 数据，使用 ChromHMM、Segway、EpiSegMix、IDEAS 及全栈 ChromHMM 划分基因组染色质状态，并完成状态数选择及基因组特征富集分析。",
+    "whenToUseZh": "适用于从多组蛋白修饰面板学习染色质状态、解析状态功能富集或跨细胞类型比较表观基因组景观。"
+  },
+  "skills/bioSkills/chip-seq/cut-and-run-tag/SKILL.md": {
+    "titleZh": "SEACR 等 CUT&RUN 与 CUT&Tag 染色质分析",
+    "summaryZh": "分析 CUT&RUN 和 CUT&Tag 数据，涵盖 SEACR 与 MACS2 峰检出策略、pA-MNase 与 Tn5 酶切特征、E. coli spike-in 携带归一化、IgG 对照逻辑及低测序深度要求。",
+    "whenToUseZh": "适用于 CUT&RUN/CUT&Tag 峰检出、利用大肠杆菌 spike-in 缩放信号或将其结果与传统 ChIP 对比。"
+  },
+  "skills/bioSkills/chip-seq/differential-binding/SKILL.md": {
+    "titleZh": "DiffBind 与 csaw 等 ChIP-seq 差异结合分析",
+    "summaryZh": "利用 DiffBind、csaw、DESeq2/edgeR、NormR 和 MAnorm2 识别实验条件间的 ChIP-seq 差异结合区域，并区分组成偏倚、趋势偏倚与全局偏移，匹配对应的归一化方案。",
+    "whenToUseZh": "适用于比较不同条件下的 ChIP-seq 结合差异、为全局或局部变化选择归一化方法或整合 spike-in 数据。"
+  },
+  "skills/bioSkills/chip-seq/motif-analysis/SKILL.md": {
+    "titleZh": "HOMER 与 MEME-ChIP 等峰序列基序分析",
+    "summaryZh": "通过 HOMER、MEME-ChIP、monaLisa 和 AME 在 ChIP-seq 或 ATAC-seq 峰中开展从头基序发现与已知基序富集检验，支持多种背景构建策略及 JASPAR/HOCOMOCO 等数据库比对。",
+    "whenToUseZh": "适用于识别峰区转录因子结合基序、检验已知 TF 富集、扫描基序位点或比较不同条件下的基序差异。"
+  },
+  "skills/bioSkills/chip-seq/peak-annotation/SKILL.md": {
+    "titleZh": "ChIPseeker 与 ENCODE cCRE 峰注释分析",
+    "summaryZh": "使用 ChIPseeker、HOMER annotatePeaks.pl、pyranges、GREAT/rGREAT 及 ENCODE-rE2G 将峰注释至基因组特征、最近基因、ENCODE cCRE 顺式调控元件与调控域，解决 TSS 归属歧义。",
+    "whenToUseZh": "适用于为峰分配基因组上下文、将增强子峰关联至靶基因、按 ENCODE cCRE 分类或运行基因集富集。"
+  },
+  "skills/bioSkills/chip-seq/peak-calling/SKILL.md": {
+    "titleZh": "MACS3 与 HOMER 等 ChIP-seq 峰检出",
+    "summaryZh": "运用 MACS3、MACS2、HOMER 和 SPP 在窄峰（TF）与宽峰（组蛋白）模式下检出 ChIP-seq 峰，涵盖对照匹配、片段大小建模、有效基因组大小、ENCODE IDR 及假象过滤。",
+    "whenToUseZh": "适用于从 ChIP-seq 比对结果检出峰、为组蛋白修饰选择窄/宽峰模式或协调不同软件的峰结果。"
+  },
+  "skills/bioSkills/chip-seq/spike-in-normalization/SKILL.md": {
+    "titleZh": "ChIP-Rx 等外源 Spike-in 信号归一化",
+    "summaryZh": "基于外源染色质或大肠杆菌携带进行 ChIP-seq/CUT&RUN spike-in 归一化，区分 RRPM 与 Rx-Input 缩放并整合至 DiffBind/DESeq2/edgeR，遵循读段级校验框架避免全局偏移误判。",
+    "whenToUseZh": "适用于药物干预或靶点敲低导致全局信号偏移、ChIPseqSpikeInFree 提示偏移或校验内参对照区域。"
+  },
+  "skills/bioSkills/chip-seq/super-enhancers/SKILL.md": {
+    "titleZh": "ROSE 等超级增强子识别与核心调控网络",
+    "summaryZh": "基于 H3K27ac、MED1 或 BRD4 ChIP-seq 使用 ROSE、ROSE2、LILY 及 HOMER 识别超级增强子，涵盖峰拼接、拐点排序、spike-in 跨条件比较及核心调控环路构建。",
+    "whenToUseZh": "适用于鉴定细胞身份或肿瘤相关超级增强子调控域、构建主转录因子调控网络或预测 BET 抑制剂响应。"
+  },
+  "skills/bioSkills/clinical-biostatistics/adaptive-designs/SKILL.md": {
+    "titleZh": "rpact 临床试验适应性设计分析",
+    "summaryZh": "基于 rpact 设计适应性临床试验，涵盖成组序贯设计、盲法与非盲法样本量重估、无缝 II/III 期臂选择、人群富集及响应自适应随机化，并遵循 FDA 与 ICH E20 指导原则。",
+    "whenToUseZh": "适用于规划临床试验期中分析、样本量重估或设计主方案/平台试验。"
+  },
+  "skills/bioSkills/clinical-biostatistics/bayesian-trials/SKILL.md": {
+    "titleZh": "RBesT 贝叶斯临床试验设计与先验建模",
+    "summaryZh": "使用 RBesT 开展贝叶斯临床试验设计，涵盖 I 期剂量探索（BOIN、CRM）、外借历史数据的稳健 MAP 先验、篮式试验 EXNEX 模型、平台试验及 FDA 贝叶斯与 Project Optimus 规范。",
+    "whenToUseZh": "适用于设计剂量探索试验、多臂平台试验或利用信息性先验开展敏感性分析。"
+  },
+  "skills/bioSkills/clinical-biostatistics/categorical-tests/SKILL.md": {
+    "titleZh": "SciPy 临床分类变量关联检验与置信区间",
+    "summaryZh": "利用 SciPy 执行临床数据分类变量检验，包括卡方检验、Fisher 精确检验、Boschloo、CMH 分层检验及现代 McNemar 检验，并计算 Wilson、Newcombe 等校准置信区间。",
+    "whenToUseZh": "适用于分析临床分类结局指标、配对二分类终点或在确证性/探索性试验中检验治疗与结局独立性。"
+  },
+  "skills/bioSkills/clinical-biostatistics/cdisc-data-handling/SKILL.md": {
+    "titleZh": "CDISC SDTM 与 ADaM 临床数据整理及校验",
+    "summaryZh": "基于 pyreadstat 读取、验证与整理 CDISC SDTM 及 ADaM 临床试验数据，覆盖域关联、ADSL/BDS/OCCDS/ADTTE 架构追溯、TEAE 与基线推导、Define-XML 2.1 及 Pinnacle 21 核验。",
+    "whenToUseZh": "适用于处理 CDISC SDTM/ADaM 格式临床试验数据集、准备统计分析数据集或开展监管递交核验。"
+  },
+  "skills/bioSkills/clinical-biostatistics/effect-measures/SKILL.md": {
+    "titleZh": "Statsmodels 临床治疗效应量与区间估计",
+    "summaryZh": "使用 statsmodels 计算并解释 OR、RR、RD、HR、NNT 等治疗效应量及 Wilson、Newcombe、Miettinen-Nurminen 等校准置信区间，依据 FDA 2023 指导原则区分边际与条件估计目标。",
+    "whenToUseZh": "适用于在确证性临床试验中报告治疗效应量、跨研究比较效应大小或绘制森林图。"
+  },
+  "skills/bioSkills/clinical-biostatistics/logistic-regression/SKILL.md": {
+    "titleZh": "Statsmodels 临床试验 Logistic 回归建模",
+    "summaryZh": "基于 statsmodels 构建二分类、有序与多分类临床结局的 Logistic 回归模型，涵盖 g-computation 边际效应估计、修正 Poisson 回归、Brant 比例优势检验及 Firth 惩罚回归。",
+    "whenToUseZh": "适用于在确证性或探索性临床试验中对二分类或有序终点进行回归建模与协变量校正。"
+  },
+  "skills/bioSkills/clinical-biostatistics/missing-data-sensitivity/SKILL.md": {
+    "titleZh": "rbmi 临床试验缺失数据敏感性分析",
+    "summaryZh": "使用 rbmi 等工具实施确证性试验缺失数据敏感性分析，包括 MAR 假设下的 MMRM、基于参照的多重插补（J2R/CR/CIR/LMCF）、Permutt 临界点分析及模式混合模型限制。",
+    "whenToUseZh": "适用于按照 NRC 2010 与 ICH E9(R1) 指导原则处理监管递交试验中主要或次要终点的缺失数据。"
+  },
+  "skills/bioSkills/clinical-biostatistics/multiplicity-graphical/SKILL.md": {
+    "titleZh": "gMCP 临床试验图形法多重性控制",
+    "summaryZh": "基于 R gMCP 实现确证性临床试验的多重性检验控制，涵盖图形法（Bretz-Maurer-Hommel）、门控程序、Hochberg/Hommel/Holm 及封闭检验原则，并符合 FDA 多重终点指南。",
+    "whenToUseZh": "适用于为包含多个主要终点或关键次要终点的确证性临床试验设计多重性控制策略。"
+  },
+  "skills/bioSkills/clinical-biostatistics/power-and-sample-size/SKILL.md": {
+    "titleZh": "Statsmodels 临床试验检验效能与样本量计算",
+    "summaryZh": "计算连续型、二分类及生存终点的临床试验样本量与检验效能，涵盖优效性、非劣效性（M1/M2 界值）与生物等效性（TOST）设计，并区分 MCID 与备择假设差异。",
+    "whenToUseZh": "适用于依据 CONSORT 2025 第 7 条在临床试验方案或统计分析计划（SAP）中论证样本量。"
+  },
+  "skills/bioSkills/clinical-biostatistics/subgroup-analysis/SKILL.md": {
+    "titleZh": "Statsmodels 临床试验亚组与异质性治疗效应分析",
+    "summaryZh": "开展临床试验亚组与异质性治疗效应（HTE）分析，覆盖 MH 合并、交互作用检验、RERI 相加交互、STEPP/因果森林等自适应方法、贝叶斯收缩及 Sun/EMA 可信度评估框架。",
+    "whenToUseZh": "适用于面向监管递交或精准医疗主张评估不同患者亚组间的治疗效应一致性与异质性。"
+  },
+  "skills/bioSkills/clinical-biostatistics/survival-analysis/SKILL.md": {
+    "titleZh": "lifelines 临床试验生存与竞争风险分析",
+    "summaryZh": "使用 lifelines 等工具执行事件时间分析，涵盖 Cox 比例风险回归及 PH 检验、非比例风险下的 RMST 与 MaxCombo 检验、Fine-Gray 竞争风险模型、复发事件与区间删失分析。",
+    "whenToUseZh": "适用于分析肿瘤或其他临床试验中的 OS、PFS、DOR、TTR 及 TTNT 等生存终点数据。"
+  },
+  "skills/bioSkills/clinical-biostatistics/trial-reporting/SKILL.md": {
+    "titleZh": "tableone 临床试验统计报告与估计目标编制",
+    "summaryZh": "遵循 CONSORT 2025、SPIRIT 2025、ICH E9(R1) 与 FDA 2023 协变量调整指南编制统计报告，覆盖 Table 1 生成、分析人群界定、伴发事件策略、MMRM 及多重插补敏感性分析。",
+    "whenToUseZh": "适用于准备临床试验监管递交统计报告、定义估计目标框架或实施缺失数据敏感性分析。"
+  },
+  "skills/bioSkills/clinical-databases/acmg-classification/SKILL.md": {
+    "titleZh": "ACMG/AMP 遗传变异致病性分级系统",
+    "summaryZh": "集成 ACMG/AMP 2015 指南与 ClinGen SVI 细则、Tavtigian 贝叶斯积分、PVS1 决策树、Pejaver 校准 PP3/BP4 阈值、SpliceAI 剪接框架及 AMP/ASCO/CAP 肿瘤分期体系。",
+    "whenToUseZh": "适用于胚系变异 P/LP/VUS/LB/B 分级、应用 VCEP 专家规则、计算 Whiffin BS1 或划分肿瘤变异 Tier I-IV。"
+  },
+  "skills/bioSkills/clinical-databases/clinvar-lookup/SKILL.md": {
+    "titleZh": "ClinVar 变异致病性查询与证据整合",
+    "summaryZh": "通过 REST API、周更新 VCF 或批量 XML 查询 ClinVar 中的变异致病性分类、ClinGen VCEP 专家审核结论及胚系/体细胞解读，支持冲突注释的交叉验证。",
+    "whenToUseZh": "适用于判定变异临床意义、核对相互冲突的解释结论或为 ACMG/AMP 评级汇总临床证据。"
+  },
+  "skills/bioSkills/clinical-databases/dbsnp-queries/SKILL.md": {
+    "titleZh": "dbSNP rsID 解析与变异标识符标准化",
+    "summaryZh": "基于 dbSNP Build 156 JSON 架构与 myvariant 解析 rsID，追踪 RsMergeArch/SNPHistory 合并链，并实现 rsID、SPDI、HGVS 与 VCF 格式之间的精确转换。",
+    "whenToUseZh": "适用于标准化变异标识符、按簇 ID 关联多变异数据库或追踪已弃用 rsID 的历史合并记录。"
+  },
+  "skills/bioSkills/clinical-databases/gnomad-frequencies/SKILL.md": {
+    "titleZh": "gnomAD 人群等位基因频率与基因约束查询",
+    "summaryZh": "查询 gnomAD v4/v3/v2.1.1 人群频率及基因约束指标，涵盖 grpmax FAF95、瓶颈人群剔除、LOEUF 解读、SV/CNV/线粒体目录及 Whiffin 最大可信频率计算框架。",
+    "whenToUseZh": "适用于过滤稀有变异、应用 ACMG BS1/BA1 证据标准、按 LoF 不耐受度排序基因或选择参考版本。"
+  },
+  "skills/bioSkills/clinical-databases/hla-typing/SKILL.md": {
+    "titleZh": "T1K 与 OptiType 等高分辨 HLA 分型分析",
+    "summaryZh": "利用 T1K、OptiType、HLA-LA、Polysolver、HLA-HD、arcasHLA 等从 WGS/WES/RNA-seq/长读长数据中检出 2 至 8 字段分辨率的 HLA I/II 类等位基因，并处理跨工具与数据库版本对齐。",
+    "whenToUseZh": "适用于造血干细胞与器官移植配型、新抗原预测、药物基因组学风险位点筛查及疾病关联研究。"
+  },
+  "skills/bioSkills/clinical-databases/msi-detection/SKILL.md": {
+    "titleZh": "MSIsensor-pro 等肿瘤微卫星不稳定性检测",
+    "summaryZh": "使用 MSIsensor-pro、MSIsensor-ct、MSINGS、MANTIS 等从 WES/WGS/靶向测序中检测微卫星不稳定性（MSI），支持林奇综合征筛查、dMMR 免疫治疗生物标志物评估及 POLE 超突变鉴别。",
+    "whenToUseZh": "适用于评估免疫检查点抑制剂用药指征、联用 MSI 与 TMB-H 分层、筛查林奇综合征或鉴别超突变来源。"
+  },
+  "skills/bioSkills/clinical-databases/myvariant-queries/SKILL.md": {
+    "titleZh": "myvariant.info 多库联合变异批量注释",
+    "summaryZh": "调用 myvariant.info BioThings 聚合接口批量查询 ClinVar、gnomAD、dbSNP、dbNSFP、COSMIC、CADD 及 CIViC 注释，并通过 _meta 字段完整记录各源数据库版本号。",
+    "whenToUseZh": "适用于同时从多个权威数据库批量注释变异列表并需在可重复分析中追溯源数据版本的场景。"
+  },
+  "skills/bioSkills/clinical-databases/pharmacogenomics/SKILL.md": {
+    "titleZh": "PharmCAT 与 Cyrius 药物基因组星号等位基因分析",
+    "summaryZh": "查询 PharmGKB/CPIC/DPWG 药物-基因相互作用，利用 PharmCAT、Cyrius、Aldy 和 Stargazer 解析 CYP2D6/DPYD/TPMT/NUDT15 等星号等位基因并按活性评分转换为代谢表型。",
+    "whenToUseZh": "适用于实施药物基因组学个体化用药指导、对照 CPIC/DPWG 指南、筛查 HLA 风险基因或评估复合代谢风险。"
+  },
+  "skills/bioSkills/clinical-databases/polygenic-risk/SKILL.md": {
+    "titleZh": "LDpred2 与 PRS-CS 等多基因风险评分建模",
+    "summaryZh": "利用 LDpred2-auto、SBayesRC、PRS-CS、PGS Catalog Calculator 等构建并验证多基因风险评分（PRS），整合跨祖源参考面板、绝对风险转换与 22 项 PRS-RS 报告规范审查。",
+    "whenToUseZh": "适用于计算队列 PRS 评分、开展绝对风险校准、评估跨人群迁移能力或按 PRS-RS 清单核查研究报告。"
+  },
+  "skills/bioSkills/clinical-databases/somatic-signatures/SKILL.md": {
+    "titleZh": "SigProfilerAssignment 体细胞突变特征解析",
+    "summaryZh": "使用 SigProfilerSuite、MutationalPatterns、MuSiCal 和 HRDetect 从体细胞 VCF 提取并归因 COSMIC v3.4 突变特征，解析 HRD、MMR-D、APOBEC、环境致癌物及化疗诱导损伤机制。",
+    "whenToUseZh": "适用于表征肿瘤 DNA 损伤病因、辅助 PARP 抑制剂用药决策或依据队列规模选择从头提取与拟合策略。"
+  },
+  "skills/bioSkills/clinical-databases/tumor-mutational-burden/SKILL.md": {
+    "titleZh": "cyvcf2 肿瘤突变负荷（TMB）计算与跨平台校准",
+    "summaryZh": "从 WES/WGS/Panel 计算肿瘤突变负荷，结合 FoCR 协调方程、Panel 间校准、同义/胚系变异过滤、血液 bTMB 评估以及 HLA-LOH 和新抗原适应度整合分析。",
+    "whenToUseZh": "适用于依据癌种特异性阈值评估免疫治疗适用性、对比组织 TMB 与血液 bTMB 或核验 TMB-H 报告合规性。"
+  },
+  "skills/bioSkills/clinical-databases/variant-prioritization/SKILL.md": {
+    "titleZh": "稀缺病家系 WES/WGS 致病候选变异优先级排序",
+    "summaryZh": "针对三人/四人核心家系 WES/WGS 整合新发变异检出、复合杂合定相（WhatsHap）、嵌合体 VAF 分级、Exomiser/Phen2Gene 表型排序、ClinGen 有效性门控及 ACMG SF v3.2 次要发现报告。",
+    "whenToUseZh": "适用于运行临床诊断外显子组/基因组流程、筛选孟德尔遗传病候选基因或复核 VUS 重分类。"
+  },
+  "skills/bioSkills/clip-seq/ago-clip-mirna-targets/SKILL.md": {
+    "titleZh": "chimeric-eCLIP 等 AGO-CLIP miRNA 靶标鉴定",
+    "summaryZh": "利用嵌合读段处理流程、种子区配对分析及 3' 辅助配对规则，从 AGO HITS-CLIP、CLEAR-CLIP、chimeric eCLIP 及 CLASH 数据中鉴定直接 miRNA-mRNA 互作靶点。",
+    "whenToUseZh": "适用于区分直接与间接 miRNA 调控靶标、结合 TargetScan 等预测整合 CLIP 图谱或大规模回收嵌合读段。"
+  },
+  "skills/bioSkills/clip-seq/binding-site-annotation/SKILL.md": {
+    "titleZh": "ChIPseeker 与 RCAS 等 CLIP-seq 结合位点注释",
+    "summaryZh": "运用 ChIPseeker、RCAS、RBP-Maps 和 bedtools 将 CLIP-seq 峰或交联位点注释至 5'UTR、CDS、3'UTR、内含子及剪接位点等 RNA 特征，处理特征优先级并生成剪接调控图谱。",
+    "whenToUseZh": "适用于表征 RBP 在转录本中的结合分布、比较不同区段峰占比或绘制可变剪接位点邻近调控图。"
+  },
+  "skills/bioSkills/clip-seq/clip-alignment/SKILL.md": {
+    "titleZh": "STAR 与 Bowtie2 等 CLIP-seq 序列比对",
+    "summaryZh": "使用 STAR 或 Bowtie2 在保留交联位点的参数下将预处理后的 CLIP-seq 读段比对至基因组，权衡唯一比对与多重比对、内存开销并应用 ENCODE 兼容的 MAPQ 过滤规则。",
+    "whenToUseZh": "适用于将预处理后的 CLIP FASTQ 转化为去重且经 MAPQ 过滤的 BAM 文件以供后续峰检出。"
+  },
+  "skills/bioSkills/clip-seq/clip-deep-learning/SKILL.md": {
+    "titleZh": "RBPNet 与 GraphProt2 等 CLIP 深度学习预测",
+    "summaryZh": "应用 RBPNet、RNAProt、GraphProt2、DeepCLIP 和 DeepRiPe 等深度学习模型从 RNA 序列预测 RBP 结合，支持变异效应评估、计算机结合位点发掘及 ENCODE eCLIP 迁移学习。",
+    "whenToUseZh": "适用于仅凭序列预测 RBP 结合能力、无需湿实验评估变异对结合的影响或训练定制化 CLIP 模型。"
+  },
+  "skills/bioSkills/clip-seq/clip-motif-analysis/SKILL.md": {
+    "titleZh": "HOMER 与 PEKA 等 CLIP-seq RBP 结合基序分析",
+    "summaryZh": "借助 HOMER、MEME/STREME、kpLogo、mCross、PEKA 和 RBPamp 从 CLIP 峰或单核苷酸交联位点发掘 RBP 结合基序，结合体外 RBNS 数据交叉验证并校正尿嘧啶交联偏倚。",
+    "whenToUseZh": "适用于解析 RBP 序列识别特异性、将基序对齐至交联位点或校正原始 CLIP 基序中的尿嘧啶偏好假象。"
+  },
+  "skills/bioSkills/clip-seq/clip-peak-calling/SKILL.md": {
+    "titleZh": "CLIPper 与 PureCLIP 等 CLIP-seq 峰检出",
+    "summaryZh": "使用 CLIPper、PureCLIP、Skipper、Piranha、omniCLIP 等从 CLIP-seq BAM 中检出蛋白-RNA 结合位点，涵盖不同算法模型选择、ENCODE eCLIP 富集阈值应用及 SMInput 对照逻辑。",
+    "whenToUseZh": "适用于选择覆盖度或 HMM/交联位点级峰检出工具、应用 ENCODE 筛选标准或调和多软件峰集差异。"
+  },
+  "skills/bioSkills/clip-seq/clip-preprocessing/SKILL.md": {
+    "titleZh": "umi_tools CLIP-seq 读段预处理与去重",
+    "summaryZh": "针对 eCLIP、iCLIP、iCLIP2/3、irCLIP 和 PAR-CLIP 等实验方案执行 UMI 提取、接头修剪、长度过滤及比对后 PCR 重复折叠，完整保留单核苷酸交联特征。",
+    "whenToUseZh": "适用于将原始 CLIP FASTQ 处理为保留交联信号的去重 BAM、配置两步修剪或适配特定建库方案的 UMI 模式。"
+  },
+  "skills/bioSkills/clip-seq/clip-qc/SKILL.md": {
+    "titleZh": "preseq 等 CLIP-seq 文库综合质量控制",
+    "summaryZh": "围绕 preseq 文库复杂度、FRiP、IDR 重复性、metagene 分布、SMInput 与 IgG 对照对比、rRNA/snoRNA 污染及片段长度分布对各类 CLIP-seq 文库进行 ENCODE 合规质控。",
+    "whenToUseZh": "适用于评估 CLIP 文库是否达标、设定宽松或严格峰阈值或区分免疫沉淀失败与过度扩增问题。"
+  },
+  "skills/bioSkills/clip-seq/crosslink-site-detection/SKILL.md": {
+    "titleZh": "PureCLIP 等单核苷酸 CLIP 交联位点检测",
+    "summaryZh": "利用截断信号（CITS）、交联诱导突变（CIMS 缺失、PAR-CLIP T-to-C）或 HMM/核密度方法（PureCLIP、PARalyzer、CTK）在 CLIP-seq 数据中精确定位单核苷酸交联位点。",
+    "whenToUseZh": "适用于需要单碱基分辨率开展基序定位（mCross）、等位基因特异性结合或变异效应预测的研究。"
+  },
+  "skills/bioSkills/clip-seq/differential-clip/SKILL.md": {
+    "titleZh": "DEWSeq 等条件间差异 CLIP-seq 结合分析",
+    "summaryZh": "基于 DEWSeq（滑动窗口 DESeq2）、Flipper、ASpeak、edgeR 及 limma-voom 识别不同实验条件下的 RBP 差异结合区域，并对比峰级、窗口级与交联位点级检验策略。",
+    "whenToUseZh": "适用于比较敲低、给药或疾病状态下 RBP 结合强度变化，以及区分真实生物学偏移与技术混杂因素。"
+  },
+  "skills/bioSkills/clip-seq/m6a-clip/SKILL.md": {
+    "titleZh": "miCLIP2 与 GLORI 等单碱基 m6A 修饰图谱解析",
+    "summaryZh": "运用 miCLIP、miCLIP2 + m6Aboost、GLORI（化学转化免抗体法）、DART-seq、m6Anet 及校准 MeRIP-seq 在单核苷酸水平定位 RNA m6A 修饰，支持 DRACH 基序约束与跨方法差异协调。",
+    "whenToUseZh": "适用于对比抗体依赖与免抗体 m6A 检测技术、应用 DRACH 基序过滤或精准定位帽子区 m6Am 修饰。"
+  },
+  "skills/bioSkills/clip-seq/stamp-antibody-free/SKILL.md": {
+    "titleZh": "STAMP 与 TRIBE 免抗体/无交联 RBP 靶标分析",
+    "summaryZh": "采用 STAMP（C-to-U 编辑）、scSTAMP、TRIBE/HyperTRIBE（A-to-I 编辑）及 DART-seq 等融合脱氨酶技术及 Bullseye/SAILOR 流程，无需抗体或紫外交联即可体内剖析 RBP 结合靶标。",
+    "whenToUseZh": "适用于缺乏高特异性抗体、需在单细胞水平（scSTAMP）解析 RBP 结合或偏好无紫外交联体内实验时。"
+  },
+  "skills/bioSkills/comparative-genomics/ancestral-reconstruction/SKILL.md": {
+    "titleZh": "PAML 与 IQ-TREE 等系统发育祖先状态重构",
+    "summaryZh": "使用 PAML codeml、IQ-TREE、GRASP、corHMM、phytools 与 geiger 在系统发育树内部节点重构祖先序列、离散性状（随机映射）与连续性状（BM/OU/EB 模型），并量化状态不确定性。",
+    "whenToUseZh": "适用于祖先蛋白复活序列设计、追踪性状演化轨迹、检验演化模型或推断祖先基因组基因组成。"
+  },
+  "skills/bioSkills/comparative-genomics/comparative-annotation-projection/SKILL.md": {
+    "titleZh": "TOGA 与 LiftOff 等跨物种基因注释投影",
+    "summaryZh": "利用 TOGA、CESAR 2.0、LiftOff、UCSC Liftover、GeMoMa 及 CAT 将参考基因组基因注释投影至目标基因组，支持基因完整性与假基因化判别以及大规模跨物种比较注释。",
+    "whenToUseZh": "适用于向新组装基因组迁移参考注释、在大量物种中批量判定基因完整或丢失状态或选择全基因组比对锚定方案。"
+  },
+  "skills/bioSkills/comparative-genomics/gene-family-evolution/SKILL.md": {
+    "titleZh": "CAFE5 基因家族扩张与收缩演化建模",
+    "summaryZh": "使用 CAFE5、CAFE5-error、Count、BadiRate 及 ALE/AleRax 在物种树上模拟基因家族生灭动力学，检验谱系特异性扩张与收缩，区分真实演化信号与注释或组装碎片化误差。",
+    "whenToUseZh": "适用于将基因家族大小变化与表型演化关联、筛选高演化速率谱系或开展全基因组复制后剂量平衡分析。"
+  },
+  "skills/bioSkills/comparative-genomics/gene-tree-species-tree-reconciliation/SKILL.md": {
+    "titleZh": "ALE 与 GeneRax 基因树-物种树 DTL 调和分析",
+    "summaryZh": "在基因复制、水平转移与丢失（DTL）概率模型下，使用 ALE、GeneRax、AleRax、Whale.jl、RANGER-DTL 2 及 NOTUNG 调和基因树与物种树，支持祖先基因含量推断、根位置判定与 WGD 联合建模。",
+    "whenToUseZh": "适用于区分基因复制与水平转移事件、利用基因内容为深层物种树定根或优化含噪声的基因树拓扑。"
+  },
+  "skills/bioSkills/comparative-genomics/genome-distance-and-species-delineation/SKILL.md": {
+    "titleZh": "skani 与 GTDB-Tk 基因组距离计算及物种界定",
+    "summaryZh": "运用 skani、FastANI、pyani、OrthoANI、AAI、dDDH、GTDB-Tk 与 Mash 计算基因组间距离（ANI/AAI/dDDH/k-mer）并完成原核生物分类，支持 MAG 快速筛查与 95% ANI 物种划分。",
+    "whenToUseZh": "适用于原核生物及古菌物种界定、为 MAG 分配 GTDB 分类地位、构建聚类距离矩阵或核对 16S 与全基因组分类。"
+  },
+  "skills/bioSkills/comparative-genomics/hgt-detection/SKILL.md": {
+    "titleZh": "HGTector 与 IslandViewer 水平基因转移检测",
+    "summaryZh": "综合组成特征法（SIGI-HMM、AlienHunter、IslandViewer 4）、系统发育冲突法（AvP、ALE/GeneRax）与序列分布法（HGTector v2、Alien Index）检测水平基因转移，并排除 ILS、污染与 gBGC 假阳性。",
+    "whenToUseZh": "适用于筛查原核生物基因组岛与 HGT 事件、定位供体谱系或在真核生物基因组中甄别真实 HGT 与外源污染。"
+  },
+  "skills/bioSkills/comparative-genomics/introgression-detection/SKILL.md": {
+    "titleZh": "Dsuite 与 PhyloNet 物种间基因渐渗与杂交检测",
+    "summaryZh": "使用 Dsuite、ABBA-BABA 检验、f4-ratio、f-branch、TreeMix、HyDe、QuIBL、Twisst、PhyloNet 与 qpAdm 检测物种或群体间基因渐渗与混合，并将其与不完全谱系分选（ILS）及幽灵谱系效应区分开来。",
+    "whenToUseZh": "适用于检验种间基因流、推算混合事件年代、识别基因组渐渗片段或构建网状系统发育网络。"
+  },
+  "skills/bioSkills/comparative-genomics/ortholog-inference/SKILL.md": {
+    "titleZh": "OrthoFinder 与 FastOMA 直系同源基因推断",
+    "summaryZh": "利用 OrthoFinder3、SonicParanoid2、Broccoli、ProteinOrtho、OMA/FastOMA、eggNOG-mapper 及 TOGA 跨物种推断直系同源基因与基因家族，区分共直系同源与旁系同源，支持同线性和多倍体分析。",
+    "whenToUseZh": "适用于构建系统发育基因组学单拷贝直系同源集、基因复制后功能注释迁移或开展 Quest-for-Orthologs 基准评测。"
+  },
+  "skills/bioSkills/comparative-genomics/pangenome-analysis/SKILL.md": {
+    "titleZh": "Panaroo 与 Minigraph-Cactus 泛基因组构建分析",
+    "summaryZh": "面向原核生物（Panaroo、PPanGGOLiN、PEPPAN、anvi'o）和真核生物（Minigraph-Cactus、PGGB、vg）构建泛基因组与图泛基因组，开展核心/附属基因分解、Scoary/pyseer 基因存在 GWAS 与图谱变异检测。",
+    "whenToUseZh": "适用于构建种属级泛基因目录、划分核心与云基因集、关联基因存在与表型或从单倍型组装构建泛基因组图。"
+  },
+  "skills/bioSkills/comparative-genomics/positive-selection/SKILL.md": {
+    "titleZh": "PAML 与 HyPhy 密码子正选择与适应性演化检测",
+    "summaryZh": "基于 PAML codeml（位点、分支及分支-位点模型）与 HyPhy（BUSTED、MEME、FEL、FUBAR、aBSREL、RELAX、GARD）框架，结合 MKT、RERconverge、CSUBST 与 PhyloAcc 检测正选择与适应性速率偏移。",
+    "whenToUseZh": "适用于在密码子、分支或全基因水平检验适应性演化、开展重组预筛查（GARD）或全基因组正选择扫描。"
+  },
+  "skills/bioSkills/comparative-genomics/synteny-analysis/SKILL.md": {
+    "titleZh": "MCScanX 与 GENESPACE 基因组共线性与重排分析",
+    "summaryZh": "运用 MCScanX、JCVI、GENESPACE、SyRI、AnchorWave、i-ADHoRe 3.0 与 ntSynt 识别跨物种共线性区块及倒位、易位等结构重排，支持多倍体 WGD 锚定、河岸图可视化及 Ks 区块定年。",
+    "whenToUseZh": "适用于识别跨物种共线性基因区块、区分宏观与微观共线性、检测染色体结构重排或绘制发表级河岸图。"
+  },
+  "skills/bioSkills/comparative-genomics/whole-genome-alignment/SKILL.md": {
+    "titleZh": "Cactus 与 LASTZ 全基因组多序列比对及 HAL 工具链",
+    "summaryZh": "采用 Progressive Cactus、Minigraph-Cactus、LASTZ chain/net、MUMmer4、minimap2、AnchorWave 及 Mauve 构建全基因组比对，并配合 HAL 工具集完成坐标转换、共线性提取与 MAF 导出。",
+    "whenToUseZh": "适用于为比较注释投影（TOGA）、保守性分析（phyloP）或泛基因组图构建多物种全基因组比对。"
+  },
+  "skills/bioSkills/comparative-genomics/whole-genome-duplication/SKILL.md": {
+    "titleZh": "wgd v2 与 KsRates 古多倍化全基因组复制分析",
+    "summaryZh": "使用 wgd v2、KsRates、DupGen_finder、MAPS、POInT、SLEDGe 和 Whale.jl 检测、定年并定位古多倍化（WGD）事件，完成 Ks 速率校正、旁系同源体构建及偏向性丢失与剂量平衡检验。",
+    "whenToUseZh": "适用于从 Ks 分布与共线性区块识别古代全基因组复制事件、将 WGD 置于物种分化时间轴或区分复制机制。"
+  },
+  "skills/bioSkills/copy-number/allele-specific-copy-number/SKILL.md": {
+    "titleZh": "ASCAT 与 FACETS 等肿瘤等位基因特异性拷贝数分析",
+    "summaryZh": "联合测序深度（logR）与 B 等位基因频率（BAF），借助 ASCAT、Sequenza、FACETS、PURPLE 和 PureCN 推断肿瘤绝对整数拷贝数、肿瘤纯度与倍性，识别 LOH、拷贝中性 LOH 及全基因组加倍。",
+    "whenToUseZh": "适用于肿瘤测序需要绝对拷贝数而非相对 log2 值、估算纯度与倍性、检测杂合性缺失或执行仅肿瘤样本分析。"
+  },
+  "skills/bioSkills/copy-number/cnv-annotation/SKILL.md": {
+    "titleZh": "bedtools 与 AnnotSV 拷贝数变异（CNV）功能注释",
+    "summaryZh": "通过 bedtools/pybedtools 与 AnnotSV 为 CNV 片段注释重叠基因、ClinGen 单倍体不足/三倍敏感性评分、gnomAD-SV/DGV 人群频率、COSMIC 癌症驱动基因及 ClinVar 临床变异信息。",
+    "whenToUseZh": "适用于解析 CNV 累及的基因、在局灶性事件中区分驱动基因与乘客基因或过滤人群多态性 CNV 以用于临床分类。"
+  },
+  "skills/bioSkills/copy-number/cnv-visualization/SKILL.md": {
+    "titleZh": "Matplotlib 等 CNV 拷贝数轮廓与队列模式可视化",
+    "summaryZh": "基于 Matplotlib 及工具原生绘图展示 CNVkit、GATK、ASCAT、FACETS 等输出的拷贝数结果，涵盖全基因组/染色体 log2 散点图、BAF 轨道、核型图、队列热图及 Circos 视图。",
+    "whenToUseZh": "适用于制作出版级 CNV 图表、直观诊断二倍体基线偏移、展示杂合性缺失或判断纯深度图的信息局限。"
+  },
+  "skills/bioSkills/copy-number/cnvkit-analysis/SKILL.md": {
+    "titleZh": "CNVkit 靶向、外显子及全基因组拷贝数变异检测",
+    "summaryZh": "利用 CNVkit 结合靶区与非靶区覆盖度从靶向 Panel、WES 和 WGS 数据检测体细胞与胚系 CNV，涵盖正常样本面板构建、平坦参考仅肿瘤分析、CBS/HMM 分割及纯度校正整数拷贝数推断。",
+    "whenToUseZh": "适用于杂交捕获 Panel 或外显子组 CNV 检测、构建正常对照面板、排查平坦参考假阳性或解读 log2 拷贝状态。"
+  },
+  "skills/bioSkills/copy-number/copy-ratio-segmentation/SKILL.md": {
+    "titleZh": "DNAcopy 拷贝数比值归一化与基因组分割",
+    "summaryZh": "使用循环二元分割（CBS/DNAcopy）、HMM、HaarSeg 与融合 Lasso 对测序深度比值进行归一化与区域分割，并校正 GC 含量、可比对性及复制时间波浪效应，完成 PoN/PCA 去噪与二倍体基线居中。",
+    "whenToUseZh": "适用于选择基因组分割算法、校正测序深度偏倚、诊断过度分割或基线偏移问题以及调优 CBS/HMM 参数。"
+  },
+  "skills/bioSkills/copy-number/focal-amplification-ecdna/SKILL.md": {
+    "titleZh": "AmpliconArchitect ecDNA 扩增解析",
+    "summaryZh": "基于 WGS 数据，用 AmpliconArchitect、AmpliconSuite 与 AmpliconClassifier 解析 ecDNA、BFB、HSR 等局灶性癌基因扩增结构，涵盖种子区段筛选与断点图重建。",
+    "whenToUseZh": "适用于解析局灶性扩增结构、区分 ecDNA 与染色体扩增或筛选重建种子区段时。"
+  },
+  "skills/bioSkills/copy-number/gatk-cnv/SKILL.md": {
+    "titleZh": "GATK 体细胞与胚系 CNV 检测",
+    "summaryZh": "依据 GATK 流程执行体细胞 CNV（切线标准化、ModelSegments）与胚系 GATK-gCNV 检测，涵盖对照池构建、等位基因计数整合与 QS 质量过滤。",
+    "whenToUseZh": "适用于在 GATK 流程中集成 CNV 检测、检出外显子稀有胚系 CNV 或排查标准化异常时。"
+  },
+  "skills/bioSkills/copy-number/germline-cnv-interpretation/SKILL.md": {
+    "titleZh": "ClassifyCNV 胚系 CNV 分级解读",
+    "summaryZh": "依据 2019 ACMG/ClinGen 评分框架，结合 ClassifyCNV 与 AnnotSV 对胚系 CNV 进行五级分类，涵盖剂量敏感区评估、共分离证据与人群频率判读。",
+    "whenToUseZh": "适用于依据 ACMG/ClinGen 标准对胚系 CNV 进行致病性评级或区分自动与人工证据时。"
+  },
+  "skills/bioSkills/copy-number/hrd-scoring/SKILL.md": {
+    "titleZh": "scarHRD 肿瘤 HRD 基因组瘢痕评分",
+    "summaryZh": "基于肿瘤拷贝数计算 LOH、LST 与 TAI 指标，结合 scarHRD、HRDetect 与 CHORD 模型量化同源重组缺陷（HRD），涵盖全基因组倍增校正。",
+    "whenToUseZh": "适用于评估 PARP 抑制剂指征的 HRD 评分、计算等位基因瘢痕或解读 BRCA 逆转肿瘤。"
+  },
+  "skills/bioSkills/copy-number/recurrent-cnv/SKILL.md": {
+    "titleZh": "GISTIC2 高频驱动 CNV 与特征分析",
+    "summaryZh": "用 GISTIC2 识别肿瘤队列高频局灶性/臂级拷贝数变异并定位驱动基因，并结合 Steele 与 CINSignatures 框架量化拷贝数特征。",
+    "whenToUseZh": "适用于筛选队列高频扩增/缺失区域、定位驱动基因或提取拷贝数突变特征时。"
+  },
+  "skills/bioSkills/copy-number/subclonal-copy-number/SKILL.md": {
+    "titleZh": "Battenberg 与 TITAN 亚克隆 CNV 解析",
+    "summaryZh": "利用 Battenberg、TITAN 与 MEDICC2 从混合测序中解析亚克隆拷贝数、单倍型定相、癌细胞分数（CCF）、全基因组倍增时序及拷贝数系统发育树。",
+    "whenToUseZh": "适用于肿瘤异质性显著、呈现非整数拷贝数、检测全基因组倍增或重建演化树时。"
+  },
+  "skills/bioSkills/crispr-screens/bagel-essentiality/SKILL.md": {
+    "titleZh": "BAGEL2 CRISPR 必需基因贝叶斯分类",
+    "summaryZh": "用 BAGEL2 基于 CEGv2 与 NEGv1 基因集计算贝叶斯因子（BF），涵盖 fc/bf/pr 流程、线性外推改进、脱靶校正、抑癌基因检出及 BF-FDR 标定。",
+    "whenToUseZh": "适用于分类适应度筛选中的必需与抑癌基因、校准 PR 曲线或对比 MAGeCK/drugZ 时。"
+  },
+  "skills/bioSkills/crispr-screens/base-editing-analysis/SKILL.md": {
+    "titleZh": "CRISPResso2 碱基编辑筛选解析",
+    "summaryZh": "涵盖碱基编辑（CBE/ABE）文库设计、编辑窗口与旁观者量化、sgRNA 效率过滤、indel 副产物诊断及 ClinVar/COSMIC 注释，整合 CRISPResso2 输出打分。",
+    "whenToUseZh": "适用于设计碱基编辑变异筛选文库、选择 CBE/ABE 或解析旁观者与 indel 干扰信号时。"
+  },
+  "skills/bioSkills/crispr-screens/batch-correction/SKILL.md": {
+    "titleZh": "pyComBat CRISPR 筛选批次校正",
+    "summaryZh": "通过 ComBat（pyComBat）、RUV、SVA 与对照 sgRNA 标准化消除批次效应，或将其纳入 MAGeCK MLE/Chronos 协变量模型，结合 PCA 诊断过度校正风险。",
+    "whenToUseZh": "适用于合并多批次 CRISPR 筛选数据、排查传代批次混杂及选择校正或协变量建模时。"
+  },
+  "skills/bioSkills/crispr-screens/combinatorial-screens/SKILL.md": {
+    "titleZh": "enCas12a 组合 CRISPR 与遗传互作",
+    "summaryZh": "支持成对 Cas9（Big Papi）、多路 enCas12a/in4mer 与 Inzolia 旁系同源文库设计及分析，涵盖遗传互作（GI）评分、合成致死判读与 MAGeCK MLE 互作建模。",
+    "whenToUseZh": "适用于设计旁系同源或通路组合筛选、计算遗传互作分数或挖掘合成致死靶点时。"
+  },
+  "skills/bioSkills/crispr-screens/copy-number-correction/SKILL.md": {
+    "titleZh": "CRISPRcleanR 与 Chronos CNV 校正",
+    "summaryZh": "消除 Cas9 筛选中扩增位点多切引发的假阳性必需性，涵盖 CRISPRcleanR、CERES 与 Chronos 决策树、LFC-CN 诊断及 CRISPRi/a 替代方案。",
+    "whenToUseZh": "适用于癌细胞系 CRISPR 筛选中排查扩增区假阳性、选择校正算法或切换 CRISPRi 时。"
+  },
+  "skills/bioSkills/crispr-screens/crispresso-editing/SKILL.md": {
+    "titleZh": "CRISPResso2 编辑定量与副产物分析",
+    "summaryZh": "用 CRISPResso2 定量 Cas9（indel/HDR）、CBE/ABE 及先导编辑（PE）效率，涵盖单扩增子至 WGS 脱靶多模式、MMEJ 缺失解读与低比对排查。",
+    "whenToUseZh": "适用于通过扩增子测序定量各类 CRISPR 编辑效率、区分靶向与旁观者/indel 副产物时。"
+  },
+  "skills/bioSkills/crispr-screens/drugz-chemogenomic/SKILL.md": {
+    "titleZh": "drugZ 药物修饰 CRISPR 筛选分析",
+    "summaryZh": "使用双向 Z 值法（drugZ）对比对照组与加药组，高效识别合成致死增敏与耐药抑制基因，涵盖多剂量设计、双向 FDR 及与 MAGeCK MLE 的对比选型。",
+    "whenToUseZh": "适用于药物处理 CRISPR 筛选识别增敏/耐药基因，或解决低效应筛选灵敏度不足时。"
+  },
+  "skills/bioSkills/crispr-screens/hit-calling/SKILL.md": {
+    "titleZh": "MAGeCK 等 CRISPR 筛选命中决策树",
+    "summaryZh": "梳理 MAGeCK RRA/MLE、BAGEL2、drugZ、JACKS、Chronos 与 CERES 统计模型，规范计数-质控-CN 校正-打分流程及多方法分歧调和与共识命中策略。",
+    "whenToUseZh": "适用于根据实验设计选择最佳筛选打分工具、调和结果分歧或分级验证命中基因时。"
+  },
+  "skills/bioSkills/crispr-screens/in-vivo-screens/SKILL.md": {
+    "titleZh": "体内肿瘤与免疫 CRISPR 筛选分析",
+    "summaryZh": "面向肿瘤、类器官与免疫转移模型，提供体内筛选瓶颈估算、聚焦文库设计、CRISPR-StAR 内参筛选、移植模型选型及下游 MAGeCK/drugZ 整合方案。",
+    "whenToUseZh": "适用于设计体内 CRISPR 筛选、解决植入瓶颈导致克隆坍塌或应用 CRISPR-StAR 时。"
+  },
+  "skills/bioSkills/crispr-screens/jacks-analysis/SKILL.md": {
+    "titleZh": "JACKS 多筛选联合与效率分解",
+    "summaryZh": "用 JACKS 将 sgRNA 对数倍数变化分解为基因必需性与向导效率乘积，通过共享同一文库的跨筛选层次先验降低噪声，提升多细胞系检出效能。",
+    "whenToUseZh": "适用于同一文库开展多组筛选、复用参考效率先验或受限于向导 RNA 效率噪声时。"
+  },
+  "skills/bioSkills/crispr-screens/library-design/SKILL.md": {
+    "titleZh": "CRISPOR 混合 CRISPR 文库设计",
+    "summaryZh": "提供敲除、CRISPRi/a、Cas12a、碱基及先导编辑文库设计规范，涵盖 Azimuth/CFD 评分、TSS 窗口选择、对照比例设定及克隆池偏度质控。",
+    "whenToUseZh": "适用于挑选全基因组文库（如 Brunello/TKOv3）、定制聚焦文库或排查文库偏度时。"
+  },
+  "skills/bioSkills/crispr-screens/mageck-analysis/SKILL.md": {
+    "titleZh": "MAGeCK CRISPR 筛选计数与分析",
+    "summaryZh": "覆盖 MAGeCK 计数、双条件 RRA 检验、多条件 MLE 设计矩阵、标准化策略、配对与时间序列建模，以及 MAGeCKFlute/VISPR 可视化和工具对比。",
+    "whenToUseZh": "适用于运行常规 CRISPR 筛选分析、构建批次感知 MLE 设计矩阵或排查收敛异常时。"
+  },
+  "skills/bioSkills/crispr-screens/perturb-seq-analysis/SKILL.md": {
+    "titleZh": "Pertpy 单细胞 Perturb-seq 分析",
+    "summaryZh": "解析 Perturb-seq、CROP-seq 与 ECCITE-seq 数据，涵盖捕获方案选型、MOI 分配、Mixscape 逃逸过滤、SCEPTRE 检验及 Pertpy 因子分解与差异表达。",
+    "whenToUseZh": "适用于单细胞扰动筛选设计、过滤未编辑逃逸细胞、执行单细胞差异分析或整合多组学时。"
+  },
+  "skills/bioSkills/crispr-screens/prime-editing-screens/SKILL.md": {
+    "titleZh": "PRIDICT2 先导编辑（PE）筛选分析",
+    "summaryZh": "围绕精准变异安装，提供 PRIDICT/PRIDICT2 pegRNA 效率预测、PE 变体选型、MOSAIC 与 PRIME 筛选流程，并结合 CRISPResso2 定量支架整合副产物。",
+    "whenToUseZh": "适用于设计精准变异 pegRNA 文库、在碱基与先导编辑间选型或解析 PE 筛选产物时。"
+  },
+  "skills/bioSkills/crispr-screens/screen-qc/SKILL.md": {
+    "titleZh": "MAGeCK-VISPR CRISPR 筛选质控",
+    "summaryZh": "基于 Gini 指数、对数偏度、重复相关性、CEGv2 PR-AUC、切割毒性与扩增区检测及瓶颈评估，全面量化 CRISPR 筛选质量并指导标准化与工具选型。",
+    "whenToUseZh": "适用于在命中打分前评估筛选质量、诊断低置信度结果或判断是否需要重测补救时。"
+  },
+  "skills/bioSkills/data-visualization/circos-plots/SKILL.md": {
+    "titleZh": "circlize 与 Circos 环形基因组图",
+    "summaryZh": "用 R circlize、pyCirclize 或 Circos 绘制含核型轨道、多数据轨及交互弧线的环形基因组图，涵盖 circos.clear 状态清理及与直角坐标的选型原则。",
+    "whenToUseZh": "适用于展示染色体全景分布、结构变异、Hi-C 染色质互作或跨基因组同线性比对时。"
+  },
+  "skills/bioSkills/data-visualization/color-palettes/SKILL.md": {
+    "titleZh": "viridis 科研配色方案选择规范",
+    "summaryZh": "依据感知均匀性、色觉障碍友好与亮度单调性选用 Crameri、viridis/cividis/magma、Okabe-Ito 与 ColorBrewer 配色，规避 rainbow/jet 视觉失真。",
+    "whenToUseZh": "适用于为热图、散点图或生物网络挑选定量连续色阶或定性分类调色板以确保可读性。"
+  },
+  "skills/bioSkills/data-visualization/dimensionality-reduction-plots/SKILL.md": {
+    "titleZh": "scanpy 降维嵌入可视化与解读",
+    "summaryZh": "规范绘制并解读 PCA、t-SNE、UMAP 与 PHATE 降维图，阐明各算法对全局方差、局部邻域与连续流形的保留特性、超参数权衡及二维嵌入失真边界。",
+    "whenToUseZh": "适用于可视化转录组 PCA、单细胞分群嵌入或跨模态整合投影并严谨解释嵌入距离时。"
+  },
+  "skills/bioSkills/data-visualization/distribution-plots/SKILL.md": {
+    "titleZh": "ggplot2 分组分布与云雨图绘制",
+    "summaryZh": "运用箱线图、小提琴图、蜂群图、准随机抖动散点与云雨图展示分组连续分布，强调样本量透明呈现、KDE 带宽控制与替代均值柱状图的编码原则。",
+    "whenToUseZh": "适用于对比各细胞群表达量、临床试验生物标志物或不同处理组连续评分分布时。"
+  },
+  "skills/bioSkills/data-visualization/flow-and-transition-plots/SKILL.md": {
+    "titleZh": "ggalluvial 桑基与 CONSORT 流程图",
+    "summaryZh": "用 ggalluvial、networkD3、plotly 与 consort 绘制桑基图、冲击图、河流图及 CONSORT 流程图，呈现样本或细胞在多阶段、响应或过滤中的流向变化。",
+    "whenToUseZh": "适用于展示细胞状态演化、药物响应转移、患者入组或变异质控逐级过滤流向时。"
+  },
+  "skills/bioSkills/data-visualization/forest-funnel-plots/SKILL.md": {
+    "titleZh": "metafor 森林图与漏斗图绘制",
+    "summaryZh": "用 forestplot、metafor、ggforest 与 MendelianRandomization 绘制森林图与漏斗图，规范效应值缩放、汇总菱形定位、亚组嵌套及 Egger 与剪补法偏倚检验。",
+    "whenToUseZh": "适用于荟萃分析、孟德尔随机化或临床亚组风险比的多研究效应汇总与发表偏倚诊断。"
+  },
+  "skills/bioSkills/data-visualization/genome-tracks/SKILL.md": {
+    "titleZh": "pyGenomeTracks 多轨基因组图绘制",
+    "summaryZh": "通过 pyGenomeTracks、Gviz 与 IGV 批量截图制作对齐的基因组多轨发表级图件，涵盖 BigWig 信号、BED 峰、基因模型、Hi-C 矩阵、BedPE 弧线及内参标准化。",
+    "whenToUseZh": "适用于在 ChIP-seq、ATAC-seq、RNA-seq 或 Hi-C 研究中拼接展示同一基因座多维对齐轨道时。"
+  },
+  "skills/bioSkills/data-visualization/ggplot2-fundamentals/SKILL.md": {
+    "titleZh": "ggplot2 R 发表级图形语法基础",
+    "summaryZh": "基于 ggplot2 图形语法构建科研级静态图，涵盖色盲友好配色、cairo_pdf TrueType 字体嵌入、整洁求值编程接口与 theme_classic 基准规范。",
+    "whenToUseZh": "适用于在 R 中为学术论文、汇报或分析报告制作排版规范、字体完整嵌入的静态图时。"
+  },
+  "skills/bioSkills/data-visualization/heatmaps-clustering/SKILL.md": {
+    "titleZh": "ComplexHeatmap 聚类热图与瀑布图",
+    "summaryZh": "用 ComplexHeatmap、pheatmap 与 seaborn 绘制聚类热图，规范距离与连接（避开 ward.D 陷阱）、行列标准化、最优叶序、多轨注释、oncoPrint 及大矩阵栅格化。",
+    "whenToUseZh": "适用于展示跨样本基因表达模式、挖掘共调控基因簇或绘制附带注释的复杂热图时。"
+  },
+  "skills/bioSkills/data-visualization/interactive-visualization/SKILL.md": {
+    "titleZh": "plotly 与 bokeh 交互式网页可视化",
+    "summaryZh": "用 plotly、bokeh 及 gganimate 构建可缩放悬停的交互式 HTML 图表与动画，涵盖 Kaleido 静态导出、HTML 体积控制及期刊投稿限制应对策略。",
+    "whenToUseZh": "适用于生成笔记本探索图表、补充材料交互网页、仪表盘或动态时间序列演化展示时。"
+  },
+  "skills/bioSkills/data-visualization/lollipop-protein-maps/SKILL.md": {
+    "titleZh": "maftools 蛋白结构域棒棒糖图",
+    "summaryZh": "用 maftools、g3-lollipop、trackViewer 与 ProteinPaint 绘制蛋白突变位置、频次与类型棒棒糖图，支持 UniProt/Pfam 结构域标注与双队列上下对比。",
+    "whenToUseZh": "适用于可视化单基因蛋白突变热点、标注结构域边界或对比两个队列的突变分布时。"
+  },
+  "skills/bioSkills/data-visualization/manhattan-qq-locuszoom/SKILL.md": {
+    "titleZh": "qqman 曼哈顿图、QQ 与区域关联图",
+    "summaryZh": "基于 GWAS/TWAS/QTL 汇总统计量绘制曼哈顿图、迈阿密图、QQ 图与 LocusZoom 区域图，涵盖膨胀系数 λ 诊断、双性状对比、先导 SNP 标注与 LD 着色。",
+    "whenToUseZh": "适用于全基因组关联结果可视化、对比双性状信号、评估膨胀或查看特定位点 LD 时。"
+  },
+  "skills/bioSkills/data-visualization/matplotlib-fundamentals/SKILL.md": {
+    "titleZh": "matplotlib Python 科研绘图规范",
+    "summaryZh": "采用 matplotlib 面向对象 API 与 constrained_layout 构建可复现科研图表，涵盖 rcParams 定制、Type-42 TrueType 字体嵌入、seaborn 协同及轴格式细节。",
+    "whenToUseZh": "适用于用 Python 为 RNA-seq、单细胞嵌入或通用生物数据制作符合期刊要求的静态图时。"
+  },
+  "skills/bioSkills/data-visualization/multipanel-figures/SKILL.md": {
+    "titleZh": "patchwork 与 GridSpec 多子图拼版",
+    "summaryZh": "用 R（patchwork、cowplot）或 Python（matplotlib GridSpec）拼合多面板论文大图，涵盖共享轴与图例收集、Nature/Cell 编号规范、尺寸设定及字体嵌入导出。",
+    "whenToUseZh": "适用于将两个及以上子图按期刊版面尺寸与统一图例规范排版为单张投稿主图或附图时。"
+  },
+  "skills/bioSkills/data-visualization/network-visualization/SKILL.md": {
+    "titleZh": "NetworkX 生物网络布局与可视化",
+    "summaryZh": "用 NetworkX、PyVis、igraph 与 Cytoscape 自动化渲染 PPI 与调控网络，选用 ForceAtlas2、FR 或蜂巢布局，支持边捆绑、社区着色与可复现随机种子。",
+    "whenToUseZh": "适用于绘制发表级生物网络静态图、生成交互式网页网络探索视图或导出 Cytoscape 时。"
+  },
+  "skills/bioSkills/data-visualization/oncoprint-mutation-matrices/SKILL.md": {
+    "titleZh": "ComplexHeatmap OncoPrint 突变矩阵",
+    "summaryZh": "用 ComplexHeatmap、maftools 与 comut.py 绘制 OncoPrint 与共突变矩阵，支持变异类型堆叠、按突变负荷排序、互斥/共现叠加及临床注释轨集成。",
+    "whenToUseZh": "适用于展示队列驱动基因的样本级突变全景、对比变异类别或呈现互斥/共现基因对时。"
+  },
+  "skills/bioSkills/data-visualization/sequence-logos/SKILL.md": {
+    "titleZh": "ggseqlogo 与 Logomaker 序列徽标图",
+    "summaryZh": "用 ggseqlogo、Logomaker 或 WebLogo 绘制 DNA、RNA 与蛋白基序序列徽标，涵盖 bits 与概率编码、背景频率校正、自定义字符集及多基序堆叠对比。",
+    "whenToUseZh": "适用于展示转录因子结合基序 PWM、剪接位点、CRISPR 间隔区或对比序列保守模式时。"
+  },
+  "skills/bioSkills/data-visualization/statistical-annotation/SKILL.md": {
+    "titleZh": "ggpubr 图内统计显著性标注",
+    "summaryZh": "用 ggpubr、ggsignif 与 statannotations 为分布图添加 P 值括号、星号与效应量标注，涵盖参数/非参数/配对检验选型、多重校正及阴性结果呈现。",
+    "whenToUseZh": "适用于在箱线图、小提琴图或云雨图上直接标注组间统计学显著性括号与校正 P 值时。"
+  },
+  "skills/bioSkills/data-visualization/upset-plots/SKILL.md": {
+    "titleZh": "ComplexUpset 多集合 UpSet 图绘制",
+    "summaryZh": "用 ComplexUpset 或 UpSetR 替代超过 4 组即难以辨认的韦恩图，支持按基数或交集度排序、附加属性统计面板及特定交集高亮查询。",
+    "whenToUseZh": "适用于对比多个基因集、染色质峰集或变异列表的重叠交集而韦恩图难以看清时。"
+  },
+  "skills/bioSkills/data-visualization/volcano-and-ma-plots/SKILL.md": {
+    "titleZh": "ggplot2 火山图与 MA 图绘制规范",
+    "summaryZh": "结合 EnhancedVolcano、ggplot2 与 matplotlib 绘制差异分析火山图与 MA 图，涵盖 apeglm/ashr/normal LFC 收缩选型、FDR 阈值、防重叠标签与轴截断。",
+    "whenToUseZh": "适用于可视化 RNA-seq、ChIP-seq、ATAC-seq 或蛋白质组学等效应量与 P 值结果表时。"
+  },
+  "skills/bioSkills/database-access/batch-downloads/SKILL.md": {
+    "titleZh": "Bio.Entrez NCBI 大规模批量下载",
+    "summaryZh": "用 Bio.Entrez EPost 与历史服务器（WebEnv 8h 有效）、分批、限流与重试机制拉取 NCBI 海量数据，涵盖 200-ID 与 retmax 限制、并发及校验和验证。",
+    "whenToUseZh": "适用于批量获取数万条序列、拉取 ESearch 全量结果或构建带校验的可复现流水线时。"
+  },
+  "skills/bioSkills/database-access/biomart-queries/SKILL.md": {
+    "titleZh": "pybiomart 与 biomaRt 批量跨库查询",
+    "summaryZh": "通过 Ensembl BioMart（pybiomart/biomaRt）批量完成跨库 ID 映射（HGNC、RefSeq、UniProt、Entrez）、基因坐标提取及跨物种直系同源表构建。",
+    "whenToUseZh": "适用于批量转换数千个基因 ID 命名空间、拉取基因坐标表或生成跨物种直系同源矩阵时。"
+  },
+  "skills/bioSkills/database-access/blast-searches/SKILL.md": {
+    "titleZh": "Bio.Blast.NCBIWWW 远程 BLAST 检索",
+    "summaryZh": "用 Biopython Bio.Blast.NCBIWWW 调用远程 BLAST，涵盖程序与库选型（blastn/blastp/megablast 等）、E 值解读及规避 max_target_seqs 截断陷阱。",
+    "whenToUseZh": "适用于鉴定未知序列、搜索同源蛋白、按物种限定范围或合理设定远程 BLAST 参数时。"
+  },
+  "skills/bioSkills/database-access/ensembl-rest/SKILL.md": {
+    "titleZh": "Ensembl REST API 注释与 VEP 查询",
+    "summaryZh": "用 requests 访问 Ensembl REST API（15 次/秒限流），获取版本锁定（archive）的基因结构、序列、Compara 同源关系、调控特征及 VEP 变异效应预测。",
+    "whenToUseZh": "适用于程序化获取版本可复现的 Ensembl 基因结构、执行 VEP 注释或跨物种同源查询时。"
+  },
+  "skills/bioSkills/database-access/entrez-fetch/SKILL.md": {
+    "titleZh": "Bio.Entrez EFetch 与 ESummary 解析",
+    "summaryZh": "用 Bio.Entrez（EFetch/ESummary）从核苷酸、蛋白、基因、PubMed、SRA 等库下载序列与摘要，涵盖 GI 废弃应对、rettype/retmode 组合与 XML 解析。",
+    "whenToUseZh": "适用于批量下载 GenBank/FASTA 序列、获取文献样本摘要或将 NCBI XML 解析为标准对象时。"
+  },
+  "skills/bioSkills/database-access/entrez-link/SKILL.md": {
+    "titleZh": "Bio.Entrez ELink NCBI 跨库关联",
+    "summaryZh": "用 Bio.Entrez ELink 检索基因到蛋白/结构、序列到文献及 BioProject 到 SRA 等跨库映射，涵盖 linkname 语义、非对称警告与 neighbor_history 大批量模式。",
+    "whenToUseZh": "适用于在 NCBI 各子库间追踪关联记录（如从项目定位 SRA 运行号或基因定位结构）时。"
+  },
+  "skills/bioSkills/database-access/entrez-search/SKILL.md": {
+    "titleZh": "Bio.Entrez ESearch 字段检索与缓存",
+    "summaryZh": "用 Bio.Entrez（ESearch/EInfo/EGQuery/ESpell）构建字段限定检索式，涵盖查询转换器、历史服务器缓存、retmax 上限应对及周度索引延迟判读。",
+    "whenToUseZh": "适用于按关键词与字段精准检索 PubMed、GEO、Assembly 或 SRA 并缓存大规模命中 ID 时。"
+  },
+  "skills/bioSkills/database-access/geo-data/SKILL.md": {
+    "titleZh": "GEO 与 BioStudies 表达数据获取",
+    "summaryZh": "用 Bio.Entrez、GEOparse 或 GEOquery 下载 GEO/BioStudies 数据，涵盖 SuperSeries 与 SubSeries 区分、GSE/GSM 层级、SRA 关联及矩阵标准化可信度判别。",
+    "whenToUseZh": "适用于查找表达谱数据集、权衡预处理矩阵与原始文件及关联拉取 SRA 原始测序数据时。"
+  },
+  "skills/bioSkills/database-access/interaction-databases/SKILL.md": {
+    "titleZh": "STRING 与 OmniPath 互作数据库查询",
+    "summaryZh": "查询 STRING、BioGRID、IntAct、SIGNOR、Reactome 与 OmniPath 等互作库，覆盖物理/功能与有向信号区分、STRING v12 通道语义、阈值设定与许可审查。",
+    "whenToUseZh": "适用于构建 PPI 或有向信号网络、按通道筛选高置信互作或聚合多互作数据库资源时。"
+  },
+  "skills/bioSkills/database-access/local-blast/SKILL.md": {
+    "titleZh": "BLAST+ 本地建库与序列比对",
+    "summaryZh": "用 BLAST+ CLI 构建含 -parse_seqids 与 -taxid 的本地库或通过 update_blastdb.pl 更新预建库，涵盖 v5/v4 格式、task 选型、屏蔽调优及 blastdbcmd 提取。",
+    "whenToUseZh": "适用于批量比对超 50 条序列、自建参考库、按分类学过滤或高效离线提取命中序列时。"
+  },
+  "skills/bioSkills/database-access/ncbi-datasets-cli/SKILL.md": {
+    "titleZh": "NCBI Datasets v2 CLI 批量下载",
+    "summaryZh": "用 NCBI Datasets v2 CLI 高速并行拉取基因组组装、跨物种基因元数据与直系同源集，支持 JSON-lines、dataformat 转换、校验和及 --dehydrated 工作流。",
+    "whenToUseZh": "适用于基因组尺度批量下载组装序列、跨物种基因注释及直系同源集并需校验完整性时。"
+  },
+  "skills/bioSkills/database-access/ortholog-inference/SKILL.md": {
+    "titleZh": "OrthoDB 与 Compara 直系同源检索",
+    "summaryZh": "通过 REST API 从 OrthoDB、Compara、OMA、eggNOG、PANTHER 与 KEGG 获取预计算直系同源，涵盖 1:1/1:多关系、置信度语义、HomoloGene 废弃及从头推断判断。",
+    "whenToUseZh": "适用于查询跨物种直系同源基因、批量跨物种 ID 映射或比对多库共识同源结果时。"
+  },
+  "skills/bioSkills/database-access/remote-homology/SKILL.md": {
+    "titleZh": "HMMER 与 Foldseek 远缘同源检测",
+    "summaryZh": "突破 BLAST 暮光区（<35% 一致性）限制，结合 PSI-BLAST、jackhmmer、HHblits/HHsearch、宏基因组级 DIAMOND/MMseqs2 及 3Di 结构比对 Foldseek 检索远缘同源。",
+    "whenToUseZh": "适用于相似度低于 35% 导致 BLAST 失效、宏基因组超大规模搜索或结构同源检索时。"
+  },
+  "skills/bioSkills/database-access/sra-data/SKILL.md": {
+    "titleZh": "sra-tools SRA 与 ENA 原始数据下载",
+    "summaryZh": "用 sra-tools（prefetch、fasterq-dump、vdb-validate）或 ENA 镜像下载 SRR/ERR/DRR FASTQ，涵盖单细胞 --include-technical、--max-size 陷阱及临时空间管理。",
+    "whenToUseZh": "适用于批量拉取 SRA/ENA 原始测序读段、提取 10x 单细胞技术序列或校验文件完整性时。"
+  },
+  "skills/bioSkills/database-access/uniprot-access/SKILL.md": {
+    "titleZh": "UniProt REST API 蛋白与 ID 映射",
+    "summaryZh": "基于 rest.uniprot.org API 获取蛋白序列、GO 注释、亚型与交叉引用，涵盖 UniProtKB/UniRef/UniParc 选型、stream 与 search 接口、异步 ID 映射及 Swiss-Prot 筛选。",
+    "whenToUseZh": "适用于程序化批量拉取 UniProt 蛋白注释、运行异步 ID 转换或解析新版 JSON 结构时。"
+  },
+  "skills/bioSkills/differential-expression/batch-correction/SKILL.md": {
+    "titleZh": "sva 与 ComBat-seq 批次效应处理",
+    "summaryZh": "规范处理批量 RNA-seq 批次效应：检验纳入设计矩阵，用 ComBat-seq、SVA 与 RUVSeq 捕获未知变异，严守不直接检验校正矩阵及不混用单细胞工具原则。",
+    "whenToUseZh": "适用于存在批次混杂的批量转录组差异分析、排查批次主导 PCA 或跨研究绘图去批次时。"
+  },
+  "skills/bioSkills/differential-expression/de-results/SKILL.md": {
+    "titleZh": "DESeq2 与 edgeR 差异结果提取注释",
+    "summaryZh": "提取、过滤并注释 DESeq2/edgeR 差异结果，涵盖 padj=NA 成因（独立过滤与 Cook 离群值）、多重校正选型、TREAT 检验、P 值诊断及 GSEA/ORA 输入准备。",
+    "whenToUseZh": "适用于解读并过滤差异表达结果、排查 padj=NA、选择 FDR 算法或准备富集分析输入时。"
+  },
+  "skills/bioSkills/differential-expression/de-visualization/SKILL.md": {
+    "titleZh": "DESeq2 差异表达质控与结果可视化",
+    "summaryZh": "用 DESeq2/edgeR 与 ggplot2 绘制 MA 图、火山图、VST/rlog PCA、样本距离与 Top 基因热图、离散度图及 P 值直方图，并解析 blind 参数与异常图谱诊断。",
+    "whenToUseZh": "适用于生成 RNA-seq 差异分析质控面板、选择 VST 与 rlog 或排查异常 MA/PCA/P 值图谱时。"
+  },
+  "skills/bioSkills/differential-expression/deseq2-basics/SKILL.md": {
+    "titleZh": "DESeq2 批量转录组差异表达分析",
+    "summaryZh": "基于 DESeq2 负二项 GLM 执行 Wald 与 LRT 检验，涵盖配对/批次/交互设计、apeglm/ashr 收缩、tximport 导入定量、独立过滤及原核生物 RNA-seq 适配。",
+    "whenToUseZh": "适用于开展批量 RNA-seq 差异分析、构建配对或交互模型、LFC 收缩或导入定量结果时。"
+  },
+  "skills/bioSkills/differential-expression/edger-basics/SKILL.md": {
+    "titleZh": "edgeR 准似然 F 检验差异表达分析",
+    "summaryZh": "用 edgeR 负二项 GLM 与准似然 F 检验（glmQLFit/glmQLFTest）做差异分析，涵盖 TMM/TMMwsp 标准化、filterByExpr、TREAT、voomWithQualityWeights 及 v4 更新。",
+    "whenToUseZh": "适用于小样本或大样本转录组差异分析、需要 TREAT 检验、质量不均或转录本级分析时。"
+  },
+  "skills/bioSkills/differential-expression/timeseries-de/SKILL.md": {
+    "titleZh": "DESeq2 与 DREAM 时间序列转录组",
+    "summaryZh": "用 DESeq2 LRT、自然样条、maSigPro、ImpulseDE2 与线性混合模型 DREAM 分析时间序列及纵向 RNA-seq，规避伪重复陷阱，并结合 DPGP/Mfuzz 聚类轨迹。",
+    "whenToUseZh": "适用于构建时间序列或纵向重复测量模型、避免伪重复误差及聚类动态表达轨迹时。"
+  },
+  "skills/bioSkills/ecological-genomics/biodiversity-metrics/SKILL.md": {
+    "titleZh": "iNEXT 生物多样性希尔数度量",
+    "summaryZh": "用 iNEXT 希尔数与覆盖度稀疏外推法量化多样性，涵盖 Chao1/ACE 下界、Baselga/Podani 周转嵌套分解、Hellinger 变换及零模型校正的 Faith PD 与 SES_MPD。",
+    "whenToUseZh": "适用于比较不同采样深度的群落多样性、分解 Beta 多样性或计算系统发育多样性时。"
+  },
+  "skills/bioSkills/ecological-genomics/community-ecology/SKILL.md": {
+    "titleZh": "vegan 群落排序与 PERMANOVA",
+    "summaryZh": "用 vegan 做受限排序（CCA/RDA/db-RDA）、方差分解、指示物种与配对 PERMDISP 的 PERMANOVA，涵盖 HMSC/sjSDM 联合模型、RLQ 第四角及空间 Mantel 替代。",
+    "whenToUseZh": "适用于检验环境梯度对群落结构的影响、区分质心与离散度效应或构建 JSDM 模型时。"
+  },
+  "skills/bioSkills/ecological-genomics/conservation-genetics/SKILL.md": {
+    "titleZh": "hierfstat 保护遗传学 Ne 与负荷",
+    "summaryZh": "结合 NeEstimator V2、GONE、Stairway Plot 2、F 统计量、F_ROH 与 SLiM 4 模拟评估各尺度有效群体大小（Ne）、近交历史与实现/掩蔽遗传负荷及管理单元。",
+    "whenToUseZh": "适用于估算跨时间尺度 Ne、基于 ROH 推断近交历史、分解遗传负荷或划定管理单元时。"
+  },
+  "skills/bioSkills/ecological-genomics/edna-metabarcoding/SKILL.md": {
+    "titleZh": "DADA2 环境 DNA 宏条形码流水线",
+    "summaryZh": "完成从 eDNA 双端测序到物种表的全流程处理，涵盖 DADA2/UNOISE3 与 swarm 选型、COI/12S 引物偏倚、OBITools3 v3 变更、decontam 去污及占有率建模。",
+    "whenToUseZh": "适用于处理非临床环境 DNA 宏条形码测序、配置 OBITools3/DADA2 或评估污染与占有率时。"
+  },
+  "skills/bioSkills/ecological-genomics/landscape-genomics/SKILL.md": {
+    "titleZh": "LEA 景观基因组学环境关联分析",
+    "summaryZh": "用 LFMM2（sNMF 定 K）、BayPass、RDA/pRDA、OutFLANK、pcadapt 与梯度森林在校正混杂后检测适应性位点，并支持基因组偏移预测与 Circuitscape 阻力面建模。",
+    "whenToUseZh": "适用于沿环境梯度识别局域适应位点、区分 IBD 与 IBE 或预测气候变化基因组偏移时。"
+  },
+  "skills/bioSkills/ecological-genomics/species-delimitation/SKILL.md": {
+    "titleZh": "ASAP 与 BPP 分子物种界定分析",
+    "summaryZh": "在统一谱系框架下用 ASAP、mPTP、GMYC、标定先验的多位点 BPP v4、SNAPP/BFD* 与 DELINEATE 划分物种边界，结合 Dsuite 区分基因渗入与 ILS 并防过度拆分。",
+    "whenToUseZh": "适用于基于 DNA 条形码或基因组数据界定隐存物种、标定 BPP 先验或区分渗入与 ILS 时。"
+  },
+  "skills/bioSkills/epidemiological-genomics/amr-surveillance/SKILL.md": {
+    "titleZh": "AMR耐药基因检测与监测（AMRFinderPlus）",
+    "summaryZh": "使用AMRFinderPlus、ResFinder 4.0、CARD-RGI及TB-Profiler等工具检测细菌组装序列中的获得性耐药基因与染色体点突变，结合hAMRonization标准化结果并关联质粒等可移动遗传元件，依据EUCAST/CLSI与WHO GLASS标准预测耐药表型。",
+    "whenToUseZh": "适用于临床或监测菌株的AMR耐药筛查、多工具结果调和、质粒耐药基因定位及耐药监测流程搭建。"
+  },
+  "skills/bioSkills/epidemiological-genomics/pathogen-typing/SKILL.md": {
+    "titleZh": "病原体基因组多分辨率分型（chewBBACA）",
+    "summaryZh": "根据流行病学问题选择合适分辨率完成病原体分型，涵盖ANI/Mash物种初筛、7位点MLST、cgMLST/wgMLST（chewBBACA、EnteroBase）、血清型预测（SISTR、SeroBA）及Pangolin、Nextclade等谱系判定。",
+    "whenToUseZh": "适用于传染病监测或暴发调查中的菌株分型、聚类阈值选择、跨数据库分型校准及病毒/细菌谱系划分。"
+  },
+  "skills/bioSkills/epidemiological-genomics/phylodynamics/SKILL.md": {
+    "titleZh": "病原体系统发育动力学分析（BEAST2/TreeTime）",
+    "summaryZh": "利用TreeTime和BEAST2基于带采样时间的病原体基因组估算时间尺度系统发育树、分子钟速率、有效再生数R_e及群体动态，包含TempEst时钟信号质控、Gubbins重组屏蔽及MASCOT结构化溯祖建模。",
+    "whenToUseZh": "适用于追溯疫情起源时间、估计进化替换速率、推断R_e动态变化及重组细菌的时间树构建。"
+  },
+  "skills/bioSkills/epidemiological-genomics/transmission-inference/SKILL.md": {
+    "titleZh": "人际传播链与溯源推断（TransPhylo/outbreaker2）",
+    "summaryZh": "结合outbreaker2、TransPhylo、phybreak、SCOTTI与HIV-TRACE等方法从病原体基因组重建传播网络，利用病原体特异性SNP阈值界定暴发簇，并建模宿主体内多样性、未采样中间宿主及宿主来源归因。",
+    "whenToUseZh": "适用于暴发调查中的传播方向推断、SNP聚类阈值设定、接触追踪数据整合及慢性感染传播区分。"
+  },
+  "skills/bioSkills/epidemiological-genomics/variant-surveillance/SKILL.md": {
+    "titleZh": "病毒变异株监测与污水溯源（Pangolin/Freyja）",
+    "summaryZh": "通过Pangolin UShER模式与Nextclade分配病毒谱系并严格锁定数据集版本，结合Nextstrain监测动态、Freyja/COJAC污水混合样本解卷积、谱系适应度建模及3SEQ/RDP4重组体检测。",
+    "whenToUseZh": "适用于SARS-CoV-2/流感等病毒一致性序列分型、污水样本谱系丰度解析、生长优势追踪及引物脱落排查。"
+  },
+  "skills/bioSkills/epitranscriptomics/m6a-differential/SKILL.md": {
+    "titleZh": "MeRIP-seq差异m6A甲基化分析（exomePeak2）",
+    "summaryZh": "利用exomePeak2、QNB、MeTDiff、RADAR及适配批次协变量的edgeR/DESeq2流程，从MeRIP-seq配对IP/input数据中识别条件间差异m6A峰，同时处理GC偏好性、IP效率混杂与标准化策略。",
+    "whenToUseZh": "适用于比较不同实验组间的m6A甲基化水平差异、处理抗体批次混杂及筛选显著高/低甲基化位点。"
+  },
+  "skills/bioSkills/epitranscriptomics/m6a-peak-calling/SKILL.md": {
+    "titleZh": "MeRIP-seq m6A峰识别与校验（exomePeak2/MACS3）",
+    "summaryZh": "基于配对IP与input比对数据，采用转录本感知的exomePeak2、HMM平滑的MeTPeak或宽峰模式MACS3识别m6A富集峰，并通过HOMER/ggseqlogo检验DRACH基序富集及多工具交集一致性。",
+    "whenToUseZh": "适用于从m6A-seq/MeRIP-seq数据中call peaks、选择峰值识别算法、校验5'UTR m6Am干扰及多工具整合。"
+  },
+  "skills/bioSkills/epitranscriptomics/m6anet-analysis/SKILL.md": {
+    "titleZh": "ONT直接RNA测序m6A位点检测（m6Anet）",
+    "summaryZh": "面向Oxford Nanopore直接RNA测序信号，覆盖Dorado/Guppy碱基识别、minimap2转录组比对、nanopolish eventalign与m6Anet推断流程，输出单碱基修饰概率及化学计量比mod_ratio，并与xPore和Dorado原生模型对比。",
+    "whenToUseZh": "适用于免免疫沉淀的ONT DRS单碱基m6A识别、修饰化学计量比评估及跨条件ONT修饰差异比较。"
+  },
+  "skills/bioSkills/epitranscriptomics/merip-preprocessing/SKILL.md": {
+    "titleZh": "MeRIP-seq序列比对与质控预处理（STAR/deepTools）",
+    "summaryZh": "采用STAR或HISAT2完成MeRIP-seq配对IP与input文库的剪接感知比对，通过deepTools与PreSeq评估重复样本相关性、IP富集度及文库饱和度，并规范非UMI文库不去重原则与抗体批次记录。",
+    "whenToUseZh": "适用于为exomePeak2/MACS3准备高质量IP/input BAM文件、诊断失败IP文库及生成标准化bigWig轨道。"
+  },
+  "skills/bioSkills/epitranscriptomics/modification-visualization/SKILL.md": {
+    "titleZh": "RNA修饰图谱与终止密码子富集可视化（Guitar）",
+    "summaryZh": "使用Guitar、MetaPlotR、deepTools、ComplexHeatmap与ggseqlogo绘制转录本特征元基因分布图（以终止密码子富集为质控锚点）、峰中心热图、IP/input配对浏览器轨道、DRACH基序及差异火山图。",
+    "whenToUseZh": "适用于展示m6A在5'UTR/CDS/3'UTR的分布特征、绘制发表级基因组浏览轨道及修饰差异可视化。"
+  },
+  "skills/bioSkills/experimental-design/batch-design/SKILL.md": {
+    "titleZh": "基因组学实验批次平衡设计（designit/OSAT）",
+    "summaryZh": "通过designit与OSAT进行受约束的样本-批次分配，使测序批次、泳道、孔板及操作员等技术变异与目标生物学变量正交平衡，并结合SVA识别隐藏批次，避免不可挽回的完全混杂设计。",
+    "whenToUseZh": "适用于测序实验样本排布与上机分批规划、规避批次与分组混杂，以及评估历史数据的批次可校正性。"
+  },
+  "skills/bioSkills/experimental-design/multiple-testing/SKILL.md": {
+    "titleZh": "高通量基因组多重假设检验校正（qvalue/IHW）",
+    "summaryZh": "针对全基因组海量检验提供FDR控制（BH、BY、Storey q-value、局部FDR、独立过滤与IHW协变量加权）及FWER控制（Bonferroni、Holm），并解析依赖假设、假覆盖率陷阱与IDR重复性排序。",
+    "whenToUseZh": "适用于对差异表达、GWAS或全基因组筛选p值进行多重检验校正、选择FDR方法并设定合理显著性阈值。"
+  },
+  "skills/bioSkills/experimental-design/power-analysis/SKILL.md": {
+    "titleZh": "负二项分布测序实验统计效能分析（RNASeqPower/powsimR）",
+    "summaryZh": "基于RNASeqPower、PROPER与powsimR模拟计算RNA-seq、scRNA-seq、ATAC-seq等高维计数实验的边际及逐基因统计效能，权衡生物学重复数与测序深度，规避事后效能检验误区与赢家诅咒。",
+    "whenToUseZh": "适用于测序实验规划阶段评估不同样本量与深度下的检出效能，或为科研基金申请提供统计学效能依据。"
+  },
+  "skills/bioSkills/experimental-design/randomization-blocking/SKILL.md": {
+    "titleZh": "生物学实验随机化与区组设计（designit）",
+    "summaryZh": "依据Fisher实验设计三原则厘清实验单元与观察单元边界以杜绝伪重复，涵盖完全/分层随机化、随机完全区组、拉丁方、析因及裂区嵌套设计，并指导分析模型中随机效应的正确设定。",
+    "whenToUseZh": "适用于细胞或动物实验前确定独立生物学重复、规划区组与上机顺序，以及构建匹配实验结构的统计模型。"
+  },
+  "skills/bioSkills/experimental-design/sample-size/SKILL.md": {
+    "titleZh": "测序实验最小样本量估算（ssizeRNA/PROPER）",
+    "summaryZh": "借助ssizeRNA、PROPER、powsimR及预实验DESeq2/edgeR离散度参数，估算达到目标FDR与效能所需的最小生物学重复数或单细胞队列样本数，科学分配样本数与测序深度预算而非盲从n=3惯例。",
+    "whenToUseZh": "适用于测序项目预算分配、基金申报书样本量论证、基于预实验数据估算重复数及单细胞队列规划。"
+  },
+  "skills/bioSkills/expression-matrix/counts-ingest/SKILL.md": {
+    "titleZh": "基因表达定量计数矩阵导入（tximport/tximeta）",
+    "summaryZh": "统一导入featureCounts、HTSeq、STAR、Salmon/kallisto（tximport/tximeta）、RSEM及10X/AnnData矩阵，规避链特异性列误选、非整数计数、GENCODE _PAR_Y后缀及lengthScaledTPM误用等静默错误。",
+    "whenToUseZh": "适用于将上游比对或准比对定量结果整合为基因-样本计数矩阵，并向DESeq2或limma-voom规范传递长度偏置。"
+  },
+  "skills/bioSkills/expression-matrix/gene-id-mapping/SKILL.md": {
+    "titleZh": "跨系统基因ID映射与版本锁定（biomaRt/AnnotationDbi）",
+    "summaryZh": "通过AnnotationDbi、biomaRt、mygene与Ensembl REST实现Ensembl、Entrez、HGNC、UniProt及MANE Select互转，处理Excel自动日期误改基因名、HGNC更名、档案版本固定及Ensembl Compara跨物种直系同源映射。",
+    "whenToUseZh": "适用于多组学基因标识符转换、构建tx2gene映射表、锁定Ensembl历史版本及跨物种同源基因对齐。"
+  },
+  "skills/bioSkills/expression-matrix/metadata-joins/SKILL.md": {
+    "titleZh": "样本元数据对齐与差异设计矩阵构建（pandas/DESeq2）",
+    "summaryZh": "规范样本元数据与计数矩阵对齐及统计设计矩阵构建，涵盖参考水平重设、LRT简化模型、交互项提取、重复测量建模（dream/duplicateCorrelation）、性别基因错配质控与技术重复合并。",
+    "whenToUseZh": "适用于构建复杂线性/广义线性模型设计矩阵、排查倍数变化方向反转、检测样本错贴及编码配对或纵向设计。"
+  },
+  "skills/bioSkills/expression-matrix/normalization/SKILL.md": {
+    "titleZh": "RNA-seq计数矩阵标准化与方差稳定变换（DESeq2/edgeR）",
+    "summaryZh": "系统覆盖样本间（TMM、TMMwsp、RLE）、样本内（TPM、FPKM）、方差稳定（VST、rlog、log-CPM）、GC校正（cqn）及单细胞反卷积（scran）标准化，剖析组成偏置失效场景及TPM不可用于差异分析原则。",
+    "whenToUseZh": "适用于为差异表达、聚类、机器学习或热图展示选择恰当标准化方法，以及诊断MA图整体偏移异常。"
+  },
+  "skills/bioSkills/expression-matrix/sparse-handling/SKILL.md": {
+    "titleZh": "单细胞与大规模稀疏表达矩阵处理（scipy.sparse/Zarr）",
+    "summaryZh": "解析dgCMatrix/CSR格式特性、R与Python间稀疏矩阵及AnnData/SingleCellExperiment的隐式转置陷阱，结合HDF5/h5ad、DelayedArray、scanpy backed模式与Dask+Zarr实现超内存大型矩阵的云原生高效处理。",
+    "whenToUseZh": "适用于处理百万级单细胞稀疏矩阵、跨R/Python转换10X/h5ad数据、避免稠密化内存溢出及构建外存计算流程。"
+  },
+  "skills/bioSkills/flow-cytometry/bead-normalization/SKILL.md": {
+    "titleZh": "质谱流式微球信号漂移与跨批次校准（CATALYST/CytoNorm）",
+    "summaryZh": "利用CATALYST normCytof和premessa基于EQ四元素微球校正CyTOF机内信号漂移，并采用CytoNorm依托锚定参考样本执行分群分位数样条跨批次标准化，同时警示过度校正风险。",
+    "whenToUseZh": "适用于消除CyTOF长时间上机的灵敏度漂移、整合多批次或多中心流式队列数据及权衡标准化与设计建模。"
+  },
+  "skills/bioSkills/flow-cytometry/clustering-phenotyping/SKILL.md": {
+    "titleZh": "高维流式无监督聚类与细胞表型注释（CATALYST/FlowSOM）",
+    "summaryZh": "采用FlowSOM、PhenoGraph与CATALYST对高维荧光、光谱及质谱流式数据进行无监督聚类，结合UMAP/tSNE降维可视化，严格区分谱系型与状态型标志物并基于中位表达热图完成元聚类合并注释。",
+    "whenToUseZh": "适用于无预设门控策略下发现流式细胞亚群、确定FlowSOM元聚类数量及依托热图注释细胞表型。"
+  },
+  "skills/bioSkills/flow-cytometry/compensation-transformation/SKILL.md": {
+    "titleZh": "流式荧光溢漏补偿与方差稳定变换（flowCore/AutoSpill）",
+    "summaryZh": "基于单染对照估计溢漏矩阵并借助flowCore与AutoSpill完成常规荧光补偿或光谱解混，严格遵循先补偿后变换流程，针对质谱与荧光流式合理选用logicle或不同cofactor的arcsinh变换。",
+    "whenToUseZh": "适用于修正流式通道间荧光重叠、配置CyTOF（cofactor=5）与荧光流式（~150）数据变换及准备聚类前处理。"
+  },
+  "skills/bioSkills/flow-cytometry/cytometry-qc/SKILL.md": {
+    "titleZh": "流式采集异常清洗与质量控制（flowAI/PeacoQC）",
+    "summaryZh": "使用flowAI、flowCut、PeacoQC及flowClean剔除时间轴流速/信号异常事件，执行边界极值去除、死细胞排除、CyTOF高斯参数与DNA长度质控，并结合MESF/CS&T标准品标记批次离群样本。",
+    "whenToUseZh": "适用于评估流式数据采集质量、在补偿或密度聚类前清洗异常时间段与边界事件，以及剔除低质量样本。"
+  },
+  "skills/bioSkills/flow-cytometry/differential-analysis/SKILL.md": {
+    "titleZh": "流式细胞亚群丰度与标志物状态差异分析（diffcyt）",
+    "summaryZh": "利用diffcyt（edgeR/voom/GLMM检验细胞比例DA，limma/LMM检验标志物状态DS）以及cydar、CITRUS、scCODA等方法开展组间差异检验，坚持以样本为实验单元并处理细胞比例的成分数据约束与FDR控制。",
+    "whenToUseZh": "适用于比较不同处理组间流式细胞亚群占比或功能标志物表达变化、处理配对/多批次设计及成分效应校正。"
+  },
+  "skills/bioSkills/flow-cytometry/doublet-detection/SKILL.md": {
+    "titleZh": "流式黏连体双细胞识别与剔除（flowCore）",
+    "summaryZh": "针对常规、光谱及质谱流式数据，通过FSC-A vs FSC-H面积高度比例门控、FSC-W/SSC宽度门控及CyTOF高斯鉴别参数（Center/Offset/Width/Residual/Event_length）与DNA插层剂剔除黏连体及异型偶联假双阳性群。",
+    "whenToUseZh": "适用于流式细胞分型或定量前去除多细胞聚集体、选择流式与CyTOF专属去黏连策略及排查可疑双阳性群。"
+  },
+  "skills/bioSkills/flow-cytometry/fcs-handling/SKILL.md": {
+    "titleZh": "FCS流式标准文件读写与工作区解析（flowCore/FlowKit）",
+    "summaryZh": "利用R（flowCore、flowWorkspace、CytoML）与Python（FlowKit、readfcs）读取及校验FCS 2.0/3.0/3.1/3.2文件与FlowJo/Cytobank工作区，解析$PnE、$SPILLOVER等关键头信息并防范隐式线性化或截断默认行为。",
+    "whenToUseZh": "适用于加载多平台流式原始数据、映射检测通道与抗体名称、提取事件矩阵或桥接FCS数据至AnnData生态。"
+  },
+  "skills/bioSkills/flow-cytometry/gating-analysis/SKILL.md": {
+    "titleZh": "流式细胞层次化设门与自动化圈门（flowWorkspace/openCyto）",
+    "summaryZh": "基于flowWorkspace构建层次化GatingSet，支持手动几何/布尔门及openCyto、flowDensity、flowClust自动化圈门与CytoML双向互通FlowJo，规范时间-碎片-单细胞-活细胞-谱系的标准设门顺序与FMO边界设定。",
+    "whenToUseZh": "适用于跨样本自动化复现FlowJo手动圈门策略、构建可重复设门模板、圈定MRD稀有群及导出各亚群统计频率。"
+  },
+  "skills/bioSkills/gene-regulatory-networks/coexpression-networks/SKILL.md": {
+    "titleZh": "加权基因共表达网络与核心基因挖掘（WGCNA/hdWGCNA）",
+    "summaryZh": "使用WGCNA、hdWGCNA、MEGENA、CEMiTool及高斯图模型构建加权共表达网络，识别共调控模块与关键枢纽基因并关联临床表型，涵盖有符号网络选择、软阈值标定、模块保守性检验及偏相关区分。",
+    "whenToUseZh": "适用于批量或单细胞转录组中挖掘共表达功能模块、筛选枢纽基因及建立基因网络与表型性状的关联。"
+  },
+  "skills/bioSkills/gene-regulatory-networks/differential-networks/SKILL.md": {
+    "titleZh": "条件间差异共表达与网络重构分析（DiffCorr/DiffCoEx）",
+    "summaryZh": "借助DiffCorr、DiffCoEx、DINGO/iDINGO与CoDiNA比较不同生物学状态下的基因网络拓扑变化，捕捉均值不变但共表达关系重连的枢纽基因，同时控制成对多重检验膨胀及低样本效能导致的假重连。",
+    "whenToUseZh": "适用于疾病与对照、药物处理或不同发育阶段间的共表达网络重连分析，发现均值未变但调控重构的基因。"
+  },
+  "skills/bioSkills/gene-regulatory-networks/grn-inference/SKILL.md": {
+    "titleZh": "批量转录组调控网络推断与TF活性评估（VIPER/ARACNe）",
+    "summaryZh": "采用互信息（ARACNe）与树集成算法（GENIE3、GRNBoost2）从批量表达数据推断基因调控网络，并结合VIPER和msVIPER从调控子计算转录因子蛋白活性，强调以AUPRC评估及活动度优先范式。",
+    "whenToUseZh": "适用于从批量表达矩阵反推基因调控关系、识别主调控因子以及基于基因特征谱定量转录因子蛋白活性。"
+  },
+  "skills/bioSkills/gene-regulatory-networks/multiomics-grn/SKILL.md": {
+    "titleZh": "单细胞多组学增强子驱动调控网络构建（SCENIC+）",
+    "summaryZh": "整合单细胞RNA-seq与ATAC-seq数据，使用SCENIC+、CellOracle、Pando、FigR、TRIPOD等工具构建增强子驱动的调控网络（eGRN），实现TF-染色质开放区-靶基因三元组解析并规避细胞组成混杂。",
+    "whenToUseZh": "适用于10x Multiome配对或非配对scRNA+scATAC数据中推断顺式调控元件与增强子驱动的基因调控网络。"
+  },
+  "skills/bioSkills/gene-regulatory-networks/perturbation-simulation/SKILL.md": {
+    "titleZh": "转录因子扰动与细胞命运响应硅基模拟（CellOracle/GEARS）",
+    "summaryZh": "运用CellOracle与Dynamo模拟转录因子敲除或过表达对细胞状态转移矢量场的影响，并结合GEARS、scGen与CPA预测遗传扰动转录响应，遵循方向优先、局部线性有效及均值基线对照原则。",
+    "whenToUseZh": "适用于预测特定TF敲除或过表达引起的细胞命运转变方向、排序驱动因子及在实验前筛选候选扰动靶点。"
+  },
+  "skills/bioSkills/gene-regulatory-networks/scenic-regulons/SKILL.md": {
+    "titleZh": "单细胞转录组TF调控子推断与活性评分（pySCENIC）",
+    "summaryZh": "利用pySCENIC整合GRNBoost2共表达推断、cisTarget顺式基序富集修剪及AUCell单细胞活性打分，从scRNA-seq中识别高置信度转录因子调控子，涵盖调控子特异性评分与跨运行稳定性评估。",
+    "whenToUseZh": "适用于在单细胞水平识别决定细胞身份的主调控转录因子、量化各细胞调控子活性及比较条件间调控差异。"
+  },
+  "skills/bioSkills/genome-annotation/annotation-qc/SKILL.md": {
+    "titleZh": "基因组结构注释质量与完整性评估（BUSCO/OMArk）",
+    "summaryZh": "通过BUSCO评估单拷贝直系同源基因召回率、OMArk检测蛋白质组一致性与污染、CheckM2评估原核完整性，结合基因数、单外显子比例与编码密度面板诊断注释真伪，解析重复BUSCO与组装/蛋白组差异。",
+    "whenToUseZh": "适用于发布或提交前判定基因组注释是否达标、排查异常基因集（如假基因爆炸或断裂）及横向比较注释流程。"
+  },
+  "skills/bioSkills/genome-annotation/annotation-transfer/SKILL.md": {
+    "titleZh": "跨基因组版本与近缘物种注释迁移（Liftoff/miniprot）",
+    "summaryZh": "依据进化分化度分别采用坐标映射（UCSC liftOver、CrossMap）或序列/特征投影（Liftoff、miniprot、TOGA、GeMoMa）将已知注释迁移至新组装，妥善处理PAR/MHC/倒位区及未映射特征静默丢失风险。",
+    "whenToUseZh": "适用于同一物种新版本组装的注释更新、不同参考坐标系转换以及向近缘物种组装快速迁移基因结构。"
+  },
+  "skills/bioSkills/genome-annotation/eukaryotic-gene-prediction/SKILL.md": {
+    "titleZh": "真核生物编码基因结构从头与证据预测（BRAKER3）",
+    "summaryZh": "基于可用转录组与蛋白证据选择BRAKER3、BRAKER1/2、GALBA、Funannotate、GeMoMa或深度学习Helixer/Tiberius预测真核基因外显子与内含子，强调软屏蔽前提、高质量训练集主导及融合/拆分误差排查。",
+    "whenToUseZh": "适用于为新组装的真核生物基因组预测编码基因、按证据类型选型预测流程以及诊断UTR缺失或基因过度拆分。"
+  },
+  "skills/bioSkills/genome-annotation/functional-annotation/SKILL.md": {
+    "titleZh": "预测蛋白功能域与通路注释（eggNOG-mapper/InterProScan）",
+    "summaryZh": "综合运用eggNOG-mapper直系同源推断、InterProScan结构域特征匹配及KofamScan KEGG注释分配GO、Pfam、EC号与产物名，并分流至dbCAN、antiSMASH、SignalP等专用工具，同时警示IEA循环论证与错误传递。",
+    "whenToUseZh": "适用于为预测蛋白集添加功能注释、在直系同源与结构域工具间取舍，以及评估不同证据等级功能标签的可信度。"
+  },
+  "skills/bioSkills/genome-annotation/ncrna-annotation/SKILL.md": {
+    "titleZh": "基因组非编码RNA结构与家族注释（Infernal/tRNAscan-SE）",
+    "summaryZh": "采用Infernal结合Rfam协方差模型、tRNAscan-SE 2.0、barrnap及ARAGORN识别tRNA、rRNA、snoRNA、核糖开关与tmRNA等结构保守型ncRNA，并明确miRNA与lncRNA需依赖测序证据的边界。",
+    "whenToUseZh": "适用于全基因组范围内注释各类功能性ncRNA、按RNA类别匹配专用识别工具及判别假基因与rDNA拷贝坍塌。"
+  },
+  "skills/bioSkills/genome-annotation/prokaryotic-annotation/SKILL.md": {
+    "titleZh": "原核生物与MAG基因组快速注释（Bakta/Prokka）",
+    "summaryZh": "利用Bakta（活跃更新的版本化数据库与NCBI合规输出）或Prokka注释细菌、古菌、MAG及质粒，生成符合INSDC提交标准的GFF3/GenBank文件，并涵盖翻译表选择（11/4/25）、前导肽盲区与泛基因组统一重注释规则。",
+    "whenToUseZh": "适用于新组装细菌或古菌基因组的结构与功能注释、泛基因组队列统一重注释及准备NCBI/DDBJ数据提交。"
+  },
+  "skills/bioSkills/genome-annotation/repeat-annotation/SKILL.md": {
+    "titleZh": "重复序列与转座子识别屏蔽及定量（RepeatMasker/EDTA）",
+    "summaryZh": "使用RepeatModeler2构建从头重复文库，配合RepeatMasker、EDTA或EarlGrey完成转座子分类与软屏蔽，并通过TEtranscripts/SQuIRE在RNA-seq中定量TE表达，规避宿主驯化基因误屏蔽与多比对偏差。",
+    "whenToUseZh": "适用于基因预测前屏蔽基因组重复序列、为非模式生物构建专用TE文库及研究转座子景观图谱与转录活性。"
+  },
+  "skills/bioSkills/genome-assembly/assembly-polishing/SKILL.md": {
+    "titleZh": "基因组草图碱基抛光与QV提升（Pilon/medaka/Polypolish）",
+    "summaryZh": "针对测序数据类型匹配抛光策略，涵盖ONT专用Racon/medaka/dorado polish、重复序列感知的短读Polypolish/pypolca、Pilon及单倍型感知Hapo-G，坚持HiFi通常免抛光与独立k-mer QV终止判据原则。",
+    "whenToUseZh": "适用于纠正长读长组装中的均聚物indel或残留SNP错误、选择ONT/混合抛光链路及防止单倍型坍塌。"
+  },
+  "skills/bioSkills/genome-assembly/assembly-qc/SKILL.md": {
+    "titleZh": "基因组组装连续性、完整性与准确性三维质控（QUAST/Merqury）",
+    "summaryZh": "从连续性（QUAST auN/NG50）、完整性（BUSCO/compleasm及k-mer完整性）与准确性（无参Merqury QV、Inspector/CRAQ结构错误）三维评估组装质量，剖析N50刷榜误区、区分未坍塌单倍型与真实WGD并对照VGP标准。",
+    "whenToUseZh": "适用于判断基因组草图是否达到注释或发表标准、横向比较不同组装器表现及诊断分相二倍体组装的碎片或冗余。"
+  },
+  "skills/bioSkills/genome-assembly/contamination-detection/SKILL.md": {
+    "titleZh": "基因组组装外源污染筛查与MAG分箱质控（FCS-GX/CheckM2）",
+    "summaryZh": "拆分为两条独立流程：针对单物种组装使用NCBI FCS-GX、FCS-adaptor与BlobToolKit筛查外源污染与接头；针对宏基因组MAG联合CheckM2、GUNC与GTDB-Tk评估完整性、嵌合体及MIMAG分级，区分水平基因转移与污染。",
+    "whenToUseZh": "适用于GenBank提交前清除组装中的外源污染contig、评估MAG分箱质量与嵌合风险，以及甄别真HGT与污染。"
+  },
+  "skills/bioSkills/genome-assembly/genome-profiling/SKILL.md": {
+    "titleZh": "组装前k-mer基因组特征评估与倍性推断（GenomeScope2/Smudgeplot）",
+    "summaryZh": "在组装前利用KMC或Jellyfish统计高精度reads的k-mer频谱，通过GenomeScope2估算基因组大小、杂合度与重复比例，并借助Smudgeplot推断二倍体/多倍体倍性，为Flye、hifiasm参数设定与NG50计算提供基准。",
+    "whenToUseZh": "适用于任何从头组装项目启动前的基因组大小与杂合度评估、评估短读可行性、鉴定倍性及校验组装总长度异常。"
+  },
+  "skills/bioSkills/genome-assembly/hifi-assembly/SKILL.md": {
+    "titleZh": "PacBio HiFi单倍型分相与T2T组装（hifiasm/verkko）",
+    "summaryZh": "运用hifiasm（单HiFi、Hi-C或家系trio分相）与verkko（HiFi+超长ONT）组装单倍型解析的二倍体及端粒到端粒（T2T）基因组，解析GFA序列提取、.bp与.dip输出规范、近交系去冗余参数陷阱及开关错误质控。",
+    "whenToUseZh": "适用于基于HiFi数据组装二倍体真核生物、利用亲本或Hi-C数据实现单倍型分相，以及冲刺染色体级T2T完整组装。"
+  },
+  "skills/bioSkills/genome-assembly/long-read-assembly/SKILL.md": {
+    "titleZh": "高噪声长读长从头组装与一致性整合（Flye/Trycycler）",
+    "summaryZh": "使用Flye、Canu、NextDenovo、Shasta、Raven等工具从ONT或PacBio CLR噪声长读长从头组装基因组，并结合Trycycler/Autocycler整合细菌多组装一致性序列，涵盖碱基模型参数匹配、purge_dups去冗余及接头去嵌合。",
+    "whenToUseZh": "适用于基于ONT或PacBio CLR长读长组装细菌或真核基因组、挑选长读组装器及排查过度坍塌或单倍型重复问题。"
+  },
+  "skills/bioSkills/genome-assembly/metagenome-assembly/SKILL.md": {
+    "titleZh": "宏基因组组装与MAG分箱重构（metaFlye/DAS_Tool）",
+    "summaryZh": "采用metaFlye、metaSPAdes/MEGAHIT及hifiasm-meta/metaMDBG组装微生物群落测序数据，整合MetaBAT2、MaxBin2、CONCOCT、SemiBin2、VAMB与DAS_Tool进行多工具分箱合并，并经CheckM2/GUNC/GTDB-Tk质控及inStrain菌株解析。",
+    "whenToUseZh": "适用于从肠道、土壤或海洋等微生物组样本重构高质量MAG基因组、权衡共组装与单样本组装及解析菌株微多样性。"
+  },
+  "skills/bioSkills/genome-assembly/scaffolding/SKILL.md": {
+    "titleZh": "染色体级脚手架挂载与交互式手动纠错（YaHS/Juicebox）",
+    "summaryZh": "结合Hi-C/Omni-C（YaHS、SALSA2、3D-DNA）、参考映射（RagTag）、遗传图谱（ALLMAPS）与光学图谱将contig定向串联为染色体级scaffold，涵盖Hi-C独立双端比对规范、接触热图错连判读及Juicebox/PretextView人工审校。",
+    "whenToUseZh": "适用于利用Hi-C、遗传图或光学图谱将草图contig挂载至染色体水平、人工修正倒位嵌合及评估端粒连续性。"
+  },
+  "skills/bioSkills/genome-assembly/short-read-assembly/SKILL.md": {
+    "titleZh": "Illumina短读长多k-mer基因组从头组装（SPAdes/Unicycler）",
+    "summaryZh": "利用SPAdes、MEGAHIT、Unicycler、MaSuRCA、ABySS及Platanus基于多k de Bruijn图从短读长从头组装基因组，重点阐明短读对长重复区的物理分辨率极限、杂合单倍型滞留、低频等位基因误校正及GC脱落。",
+    "whenToUseZh": "适用于使用Illumina短读长组装细菌分离株、真菌、小型真核或宏基因组，以及判断短读长能否满足组装连续性需求。"
+  },
+  "skills/bioSkills/genome-engineering/base-editing-design/SKILL.md": {
+    "titleZh": "CRISPR胞嘧啶与腺嘌呤碱基编辑器向导设计（BioPython）",
+    "summaryZh": "设计CBE（C>T）与ABE（A>G）碱基编辑gRNA，将靶碱基精准置于活性编辑窗（~5-7位）并最小化旁观者编辑，结合APOBEC1序列偏好与编辑器变体（BE4max、ABE8e等）实现无DSB点突变、终止密码子敲除及BE-Hive结果预测。",
+    "whenToUseZh": "适用于无需DNA双链断裂实现精确碱基转换或无indel基因敲除，以及在CBE、ABE、先导编辑与HDR间进行方案抉择。"
+  },
+  "skills/bioSkills/genome-engineering/grna-design/SKILL.md": {
+    "titleZh": "CRISPR-Cas9/Cas12a基因敲除sgRNA设计与活性排序（CRISPOR）",
+    "summaryZh": "扫描基因组PAM位点（NGG、NNGRRT、TTTV等）枚举候选spacer，经Pol-III终止子、5'G与GC含量硬过滤后，调用Azimuth、CRISPRscan、DeepHF或DeepCpf1评估靶向活性，并结合inDelphi/FORECasT预测移码修复结局。",
+    "whenToUseZh": "适用于为基因敲除实验筛选高活性sgRNA、受限位点匹配不同Cas核酸酶及预筛脱靶前的候选向导优先排序。"
+  },
+  "skills/bioSkills/genome-engineering/hdr-template-design/SKILL.md": {
+    "titleZh": "CRISPR精确敲入HDR供体修复模板设计（primer3-py）",
+    "summaryZh": "面向点突变、标签插入与等位基因替换设计ssODN、长单链DNA、质粒或AAV6供体模板，规范同源臂长度、切口与编辑位点间距（<=10bp）及必选PAM/种子区同义阻断突变，并对比NHEJ/MMEJ/HITI通路竞争与HDR增强策略。",
+    "whenToUseZh": "适用于设计CRISPR同源重组精确敲入供体序列、引入阻断防二次切割突变，以及优化低效率HDR实验方案。"
+  },
+  "skills/bioSkills/genome-engineering/off-target-prediction/SKILL.md": {
+    "titleZh": "全基因组CRISPR脱靶位点预测与群体变异筛查（Cas-OFFinder）",
+    "summaryZh": "利用Cas-OFFinder/CRISPRitz按错配与凸起枚举全基因组潜在脱靶位点，采用CFD、MIT或CRISTA模型排序并结合CRISPRme基于gnomAD或个体基因组筛查变异相关脱靶，统筹高保真Cas9选型与GUIDE-seq等实测验证方案。",
+    "whenToUseZh": "适用于评估候选sgRNA特异性、针对个体或人群遗传多态性筛查治疗级向导脱靶风险，以及规划全基因组脱靶实验验证。"
+  },
+  "skills/bioSkills/genome-engineering/prime-editing-design/SKILL.md": {
+    "titleZh": "先导编辑pegRNA与切口向导理性设计（PrimeDesign）",
+    "summaryZh": "为先导编辑（PE2/PE3/PE4/PE5/PEmax）系统设计pegRNA与ngRNA，优化切口链选择及PBS/RTT长度组合，引入逃逸MMR与破坏PAM的沉默突变，附加tevopreQ1/mpknot稳定基序并通过PRIDICT/DeepPrime排序及拓展至twinPE大片段插入。",
+    "whenToUseZh": "适用于设计无DSB的任意12种碱基替换或小片段精准插入缺失，以及解决PE效率偏低或大片段整合工具路由问题。"
+  },
+  "skills/bioSkills/genome-intervals/bed-file-basics/SKILL.md": {
+    "titleZh": "BED基因组区间文件处理与坐标转换基石（bedtools）",
+    "summaryZh": "基于bedtools及Python pybedtools/pyranges规范处理BED3-BED12与narrowPeak/broadPeak文件，阐明0-based半开区间与1-based闭区间的转换规则，防范染色体命名不匹配、CRLF、字典序排序错误及跨版本liftOver陷阱。",
+    "whenToUseZh": "适用于读取、校验、排序、跨版本迁移或转换BED/VCF/BAM/FASTA区间文件，以及排查差一错误或空交集异常。"
+  },
+  "skills/bioSkills/genome-intervals/bedgraph-handling/SKILL.md": {
+    "titleZh": "bedGraph信号轨道生成、标准化与bigWig转换（deepTools）",
+    "summaryZh": "运用bedtools genomecov、deepTools bamCoverage/bamCompare与UCSC bedGraphToBigWig生成并标准化4列bedGraph连续信号轨道，比较CPM/RPKM/BPM/RPGC在全局扰动下的适用性，并严守非重叠排序及chrom.sizes契约。",
+    "whenToUseZh": "适用于从BAM构建跨样本可比覆盖度或信号轨道、计算样本间差值轨道，以及无损转换为浏览器可用的bigWig文件。"
+  },
+  "skills/bioSkills/genome-intervals/bigwig-tracks/SKILL.md": {
+    "titleZh": "bigWig二进制信号轨道高速查询与元图谱构建（pyBigWig）",
+    "summaryZh": "通过pyBigWig、UCSC Kent工具集与deepTools读写并查询索引化bigWig信号轨道，重点警示大区间查询默认返回缩放层级均值导致窄峰被抹平的陷阱，规范exact=True精确读取、NaN缺口处理及统计量选择。",
+    "whenToUseZh": "适用于提取基因或峰区域精确信号、构建TSS/基因体平均分布曲线、制作基因组浏览器轨道及比对多轨道信号。"
+  },
+  "skills/bioSkills/genome-intervals/coverage-analysis/SKILL.md": {
+    "titleZh": "测序深度与靶向覆盖均匀度定量分析（mosdepth/bedtools）",
+    "summaryZh": "借助mosdepth、bedtools coverage及samtools depth/coverage计算全基因组、滑窗或靶向区域测序深度与覆盖广度，量化CV/fold-80/Gini均匀度，区分工具对重复、MAPQ及双端重叠的静默计数规则并规避8000深度截断陷阱。",
+    "whenToUseZh": "适用于评估测序深度充分性与外显子/Panel捕获均一性、划定可检出（callable）区域BED及生成覆盖深度分布曲线。"
+  },
+  "skills/bioSkills/genome-intervals/gtf-gff-handling/SKILL.md": {
+    "titleZh": "GTF/GFF3基因模型解析、修复与序列提取（gffutils/gffread）",
+    "summaryZh": "结合gffutils（SQLite层级查询）、gffread（格式转换与转录本/CDS/蛋白FASTA提取）、pyranges与AGAT清洗及解析GTF/GFF3注释，派生内含子/UTR/TSS隐含特征并排查chr前缀或基因ID版本号不一致导致的零计数问题。",
+    "whenToUseZh": "适用于遍历基因-转录本-外显子层级、提取目标序列、GTF与GFF3/BED互转以及修复上游定量前的注释匹配故障。"
+  },
+  "skills/bioSkills/genome-intervals/interval-arithmetic/SKILL.md": {
+    "titleZh": "基因组区间集合运算与交并差分析（bedtools/pyranges）",
+    "summaryZh": "利用bedtools与pybedtools/pyranges/bioframe执行基因组区间交集（-wa/-wb/-wo/-v）、差集、合并（merge）、补集、多样本并集及映射聚合，涵盖预排序流式性能契约、双向重叠比例非对称性及-split剪接感知选项。",
+    "whenToUseZh": "适用于查找多组peak或特征文件间的重叠与特有区域、构建一致性峰集、过滤黑名单区域及跨区间传递注释数值。"
+  },
+  "skills/bioSkills/genome-intervals/overlap-significance/SKILL.md": {
+    "titleZh": "基因组区间共定位与富集统计学显著性检验（regioneR/GAT）",
+    "summaryZh": "依托结构化基因组零模型通过置换检验评估两个区间集的重叠显著性，覆盖bedtools fisher、GAT（GC/等位区校正）、regioneR（环状/区域置换）、LOLA与rGREAT，强调背景宇宙集选定、黑名单排除及多重检验校正。",
+    "whenToUseZh": "适用于检验调控峰是否在增强子或特定特征区显著富集、评估区域集共定位p值或比较CNV/SV一致性。"
+  },
+  "skills/bioSkills/genome-intervals/proximity-operations/SKILL.md": {
+    "titleZh": "基因组区间邻近查询、启动子构建与侧翼扩展（bedtools）",
+    "summaryZh": "利用bedtools closest、window、flank与slop及pybedtools完成链感知最近邻距离查询、固定半径窗口检索、启动子区构造与边界安全扩展，厘清-D ref符号翻转及“几何最近TSS”与“生物学靶基因调控”的本质差异。",
+    "whenToUseZh": "适用于将调控峰或变异关联至邻近基因、基于基因模型定义启动子、绘制TSS距离分布及批量扩展基因组区间。"
+  },
+  "skills/bioSkills/hi-c-analysis/compartment-analysis/SKILL.md": {
+    "titleZh": "Hi-C染色质A/B区室识别与马鞍图强度定量（cooltools）",
+    "summaryZh": "使用cooltools eigs_cis对均衡化Hi-C接触矩阵进行距离归一化与特征向量分解以识别A/B区室，利用bioframe.frac_gc或基因密度轨道定向E1符号，结合分臂视图、马鞍图（saddle plot）及亚区室工具定量区室化强度与状态转换。",
+    "whenToUseZh": "适用于计算Hi-C A/B区室E1向量、正确校准活性区室正负号、绘制马鞍图量化区室强度及比较处理间区室转换。"
+  },
+  "skills/bioSkills/hi-c-analysis/contact-pairs/SKILL.md": {
+    "titleZh": "Hi-C/Micro-C原始测序读段成对解析与文库质控（pairtools）",
+    "summaryZh": "通过bwa mem -SP5M或chromap进行单端独立比对，配合pairtools完成多重连接解析（parse/parse2）、UU/UC有效对筛选、PCR与光学去重、酶切边界处理及等位基因分相，并以长距离cis比例与方向均衡性评估文库质量。",
+    "whenToUseZh": "适用于将Hi-C、Micro-C或Omni-C原始FASTQ转换为高质量去重.pairs文件、评估建库成功率及生成单倍型接触对。"
+  },
+  "skills/bioSkills/hi-c-analysis/hic-data-io/SKILL.md": {
+    "titleZh": "Hi-C接触矩阵cooler与Juicer .hic读写转换（cooler/hictk）",
+    "summaryZh": "使用cooler、hic2cool与hictk读取、构建、粗粒化及转换.cool/.mcool/.scool与.hic矩阵，阐明多分辨率URI访问、Juicer除法权重与cooler乘法权重命名差异、格式转换保留边界及染色体命名不匹配排查。",
+    "whenToUseZh": "适用于加载单/多分辨率Hi-C矩阵、将.hic与.mcool互转、从.pairs构建矩阵及诊断均衡权重全NaN或空提取异常。"
+  },
+  "skills/bioSkills/hi-c-analysis/hic-differential/SKILL.md": {
+    "titleZh": "跨条件三维基因组接触、区室与环结构差异分析（cooltools/multiHiCcompare）",
+    "summaryZh": "分尺度开展Hi-C组间差异检验，涵盖差异bin对（multiHiCcompare、diffHic）、差异A/B区室（dcHiC）、差异TAD边界与差异染色质环（diffloop），整合距离分层归一化、HiCRep SCC重复性门槛及肿瘤CNV畸变校正。",
+    "whenToUseZh": "适用于比较处理与对照组间的三维染色质互作变化、消除测序深度差异影响、评估生物学重复一致性及纠正肿瘤拷贝数假象。"
+  },
+  "skills/bioSkills/hi-c-analysis/hic-visualization/SKILL.md": {
+    "titleZh": "Hi-C接触热图、虚拟4C与APA多轨道出版级可视化（matplotlib/cooltools）",
+    "summaryZh": "结合matplotlib、cooltools、pyGenomeTracks、CoolBox及plotgardener渲染原始/ICE/O/E Hi-C热图，严格匹配特征尺度与分辨率，支持正方形及旋转三角多组学叠图、虚拟4C、APA/边界堆叠及条件间log2比值对比图。",
+    "whenToUseZh": "适用于绘制高保真Hi-C接触矩阵、挑选对数或对称发散色标、制作环/边界APA聚合图及多轨三维基因组组合图。"
+  },
+  "skills/bioSkills/hi-c-analysis/hichip-plac-loops/SKILL.md": {
+    "titleZh": "HiChIP/PLAC-seq 染色质环检出与分析",
+    "summaryZh": "使用 FitHiChIP、MAPS、hichipper、CHiCAGO 和 diffloop 从蛋白靶向 3C 数据中检出显著染色质环，涵盖锚点偏差建模、背景策略选择、文库质控及条件间差异环分析。",
+    "whenToUseZh": "适用于 HiChIP、PLAC-seq 或 Capture Hi-C 染色质环检出、工具选型、FDR 设定、文库质控或组间差异比较。"
+  },
+  "skills/bioSkills/hi-c-analysis/loop-calling/SKILL.md": {
+    "titleZh": "Hi-C/Micro-C 染色质环检出与验证",
+    "summaryZh": "基于 cooltools dots、chromosight 和 Mustache 在均衡化 Hi-C/Micro-C 互作矩阵中检出染色质环，并通过 cooltools pileup 聚合峰分析（APA）及 CTCF 趋同基序进行验证和定量比较。",
+    "whenToUseZh": "适用于基于 cooler 文件从头检出染色质环、评估测序深度与分辨率是否充足、绘制 APA 聚合图或比较组间环差异。"
+  },
+  "skills/bioSkills/hi-c-analysis/matrix-operations/SKILL.md": {
+    "titleZh": "Hi-C 互作矩阵均衡化与预期值计算",
+    "summaryZh": "利用 cooler 和 cooltools 执行 ICE 矩阵均衡化、计算距离衰减预期值 P(s) 及 O/E 比值矩阵，并解析对数导数判断染色质聚合物状态，同时处理黑名单屏蔽与顺式均衡。",
+    "whenToUseZh": "适用于 .cool/.mcool 矩阵均衡化、计算 P(s) 与 O/E 矩阵、选择 ICE/KR/SCALE 方法或排查矩阵全 NaN 问题。"
+  },
+  "skills/bioSkills/hi-c-analysis/tad-detection/SKILL.md": {
+    "titleZh": "Hi-C 拓扑相关结构域（TAD）边界识别",
+    "summaryZh": "通过 cooltools insulation 绝缘评分与 HiCExplorer hicFindTADs 在多尺度窗口下识别 TAD 边界，输出连续绝缘轨迹、边界强度及阈值化边界标记，并支持跨条件绝缘评分差异对比。",
+    "whenToUseZh": "适用于识别 TAD 或结构域边界、计算多尺度绝缘评分、排序边界强度或对比不同条件下的 TAD 边界变化。"
+  },
+  "skills/bioSkills/imaging-mass-cytometry/cell-segmentation/SKILL.md": {
+    "titleZh": "IMC/MIBI 多重组织成像单细胞分割",
+    "summaryZh": "使用 Mesmer/DeepCell、Cellpose 及 ilastik+CellProfiler 对多重成像质谱流式（IMC/MIBI）图像进行细胞核与全细胞分割，涵盖膜通道融合、核外扩偏差、横向溢出评估与掩膜质量排查。",
+    "whenToUseZh": "适用于 IMC/MIBI 图像预处理后的细胞轮廓分割、分割模型选型、构建定量细胞掩膜或排查过分割与假双阳性问题。"
+  },
+  "skills/bioSkills/imaging-mass-cytometry/data-preprocessing/SKILL.md": {
+    "titleZh": "IMC/MIBI 原始成像数据预处理",
+    "summaryZh": "基于 readimc、steinbock、CATALYST（NNLS 溢出补偿）和 IMC-Denoise 完成 MCD/TXT 原始数据读取、热像素去除、通道溢出校正及 arcsinh 方差稳定化转换，输出单细胞定量矩阵。",
+    "whenToUseZh": "适用于从原始 MCD 文件启动 IMC/MIBI 分析、生成多通道 TIFF 图像、校正通道串扰或确定 arcsinh 转换系数。"
+  },
+  "skills/bioSkills/imaging-mass-cytometry/differential-analysis/SKILL.md": {
+    "titleZh": "IMC/MIBI 队列细胞组成与空间差异分析",
+    "summaryZh": "以患者为实验单元，结合 diffcyt、Dirichlet/scCODA 成分分析、混合效应模型及 SpaceANOVA 空间检验比较组间细胞丰度与空间生态位差异，并控制假重复、批次协变量与 FDR。",
+    "whenToUseZh": "适用于检验 IMC/MIBI 队列中组间细胞类型丰度或空间结构差异、规避细胞水平假重复及开展队列统计检验。"
+  },
+  "skills/bioSkills/imaging-mass-cytometry/interactive-annotation/SKILL.md": {
+    "titleZh": "IMC/MIBI 交互式细胞标注与图像质控",
+    "summaryZh": "利用 napari、napari-imc、Mantis Viewer 与 cytomapper 将分割掩膜叠加至原始像素图像，实现交互式细胞表型标注、分割及溢出伪影目视核查，并构建类别均衡的真值训练集。",
+    "whenToUseZh": "适用于手动标注 IMC/MIBI 细胞、生成分类器训练数据集、核查分割掩膜准确性或验证聚类结果的空间真实性。"
+  },
+  "skills/bioSkills/imaging-mass-cytometry/phenotyping/SKILL.md": {
+    "titleZh": "IMC/MIBI 单细胞表型聚类与分类注释",
+    "summaryZh": "结合 PhenoGraph、FlowSOM、Leiden、Pixie 聚类以及 Astir、CellSighter 概率与深度学习分类器进行细胞类型鉴定，区分谱系与功能标志物并排查分割诱导的双阳性伪影。",
+    "whenToUseZh": "适用于对分割后的 IMC/MIBI 细胞进行表型分群与类型注释、选择聚类或分类策略及跨队列迁移细胞标签。"
+  },
+  "skills/bioSkills/imaging-mass-cytometry/quality-metrics/SKILL.md": {
+    "titleZh": "IMC/MIBI 多层级图像与通道质量控制",
+    "summaryZh": "依托 CATALYST 从像素、通道、图像、切片及批次维度评估 IMC/MIBI 数据质量，包括泊松信噪比检验、溢出矩阵三类物理来源核查、信号漂移监测与采集伪影识别。",
+    "whenToUseZh": "适用于决定保留或剔除通道与 ROI 区域、区分抗体弱染与染色失败、解读溢出矩阵或排查批次效应聚类。"
+  },
+  "skills/bioSkills/imaging-mass-cytometry/spatial-analysis/SKILL.md": {
+    "titleZh": "IMC/MIBI 细胞空间互作与生态位分析",
+    "summaryZh": "使用 squidpy 与 imcRtools 构建细胞接触或邻近图，开展邻域富集置换检验、非齐次 Ripley's K 分析及细胞微环境（CN）发现，并区分真实空间共定位与密度或分割假象。",
+    "whenToUseZh": "适用于检验细胞类型间空间共定位、构建邻近网络图、识别组织生态位或验证空间模式是否受细胞密度干扰。"
+  },
+  "skills/bioSkills/immunoinformatics/epitope-prediction/SKILL.md": {
+    "titleZh": "B 细胞与 T 细胞表位预测及抗原筛选",
+    "summaryZh": "利用 BepiPred-3.0、AlphaFold 结构驱动的 DiscoTope-3.0 及 IEDB/EL 模式 MHC 呈递工具预测 B 细胞构象表位与 T 细胞表位，强调构象表位结构建模相较线性序列的必要性。",
+    "whenToUseZh": "适用于疫苗抗原筛选或蛋白表位定位，需要基于序列与三维结构预测 B 细胞及 T 细胞潜在免疫表位时。"
+  },
+  "skills/bioSkills/immunoinformatics/immunogenicity-scoring/SKILL.md": {
+    "titleZh": "新抗原免疫原性评分与候选排序",
+    "summaryZh": "集成 NeoFox 特征注释、PRIME2.0、BigMHC-IM、Łuksza/Balachandran 适应度模型及 pVACtools 分级，对同一患者体内的候选新抗原进行 T 细胞应答潜力排序，并规避 DAI 分母陷阱。",
+    "whenToUseZh": "适用于为个性化肿瘤疫苗对同一患者的候选新抗原列表进行优先级排序，而非跨患者比较或绝对阈值筛选。"
+  },
+  "skills/bioSkills/immunoinformatics/mhc-binding-prediction/SKILL.md": {
+    "titleZh": "MHC I 类分子肽段结合与呈递预测",
+    "summaryZh": "通过 MHCflurry、NetMHCpan-4.1 与 MixMHCpred 预测肽段与 MHC I 类分子的结合亲和力（BA）及天然洗脱呈递（EL），结合 %Rank 校正跨等位基因偏差并评估表达丰度影响。",
+    "whenToUseZh": "适用于扫描蛋白或肽段库预测 CD8+ T 细胞表位、评估肿瘤新抗原结合呈递潜力或选择 I 类结合预测工具。"
+  },
+  "skills/bioSkills/immunoinformatics/mhc-class-ii-prediction/SKILL.md": {
+    "titleZh": "MHC II 类分子（HLA-DR/DQ/DP）呈递预测",
+    "summaryZh": "采用 NetMHCIIpan-4.3 与 MixMHC2pred-2.0 预测 CD4+ T 细胞表位与 HLA-DR/DQ/DP 的结合及呈递，处理开放结合沟、9-mer 核心区寄存器模糊性及 DQ/DP 异二聚体配对难题。",
+    "whenToUseZh": "适用于预测疫苗辅助性 CD4+ T 细胞表位、定位 MHC II 类新抗原或评估长肽与 DR/DQ/DP 等位基因的结合。"
+  },
+  "skills/bioSkills/immunoinformatics/neoantigen-prediction/SKILL.md": {
+    "titleZh": "肿瘤新抗原全流程识别与筛选（pVACtools）",
+    "summaryZh": "利用 pVACtools（pVACseq/pVACfuse 等）从体细胞变异中鉴定候选肿瘤新抗原，围绕克隆性（CCF）、HLA 杂合性缺失（LOH）、基因表达、近端变异定相及免疫原性分级筛选真阳性靶点。",
+    "whenToUseZh": "适用于构建肿瘤测序到疫苗靶点的完整流程、筛选候选肿瘤新抗原或评估免疫检查点治疗生物标志物。"
+  },
+  "skills/bioSkills/immunoinformatics/tcr-epitope-binding/SKILL.md": {
+    "titleZh": "TCR 抗原特异性聚类与表位结合预测",
+    "summaryZh": "结合 TCRdist/tcrdist3、GLIPH2、clusTCR、GIANA 无监督聚类与 VDJdb/IEDB/McPAS-TCR 数据库比对注释 TCR 组库特异性，并在明确外推局限下辅助使用 ERGO-II 等监督模型排序。",
+    "whenToUseZh": "适用于注释 T 细胞受体（TCR）组库抗原特异性、聚类发现共享反应性克隆群或评估已知表位结合候选。"
+  },
+  "skills/bioSkills/liquid-biopsy/analytical-validation/SKILL.md": {
+    "titleZh": "ctDNA 检测分析性能验证与检出限评估",
+    "summaryZh": "基于基因组当量（GE）与泊松采样极限（scipy 建模），依据 CLSI EP17 框架评估 ctDNA 测定的 LoB/LoD/LoQ，涵盖单链/双链 UMI 降噪阶梯、单位点与多基因面板联合检出限及参考品验证。",
+    "whenToUseZh": "适用于设计 ctDNA 梯度稀释分析验证实验、核算目标 VAF 所需上样 DNA 当量或审查检测灵敏度声明。"
+  },
+  "skills/bioSkills/liquid-biopsy/cfdna-preprocessing/SKILL.md": {
+    "titleZh": "血浆游离 DNA（cfDNA）测序预处理与 UMI 共识",
+    "summaryZh": "利用 fgbio 对血浆 cfDNA 测序数据进行 UMI 提取、配对双链分组与单链/双链一致性序列生成（align→group→consensus→re-align），避免坐标去重误删核小体末端重合分子，并质控片段长度分布。",
+    "whenToUseZh": "适用于在进行片段组学、ctDNA 突变检出或肿瘤比例估算前，对血浆 cfDNA 进行 UMI 去重与一致性序列预处理。"
+  },
+  "skills/bioSkills/liquid-biopsy/ctdna-mutation-detection/SKILL.md": {
+    "titleZh": "循环肿瘤 DNA（ctDNA）低频突变检出与追踪",
+    "summaryZh": "结合 VarDict、Mutect2、UMI 感知检出工具及 pysam 已知位点追踪器区分从头突变检出与肿瘤先验知情追踪（MRD），并通过配对白细胞（WBC）过滤克隆性造血（CHIP）假阳性。",
+    "whenToUseZh": "适用于从血浆 cfDNA 中检出或追踪低 VAF 体细胞突变、设定检出阈值或鉴别肿瘤突变与克隆性造血。"
+  },
+  "skills/bioSkills/liquid-biopsy/fragment-analysis/SKILL.md": {
+    "titleZh": "cfDNA 片段组学特征提取与组织溯源",
+    "summaryZh": "运行 FinaleToolkit 与 Griffin 流程从血浆 WGS 中提取 DELFI 短长片段比、WPS 核小体定位、GC 校正染色质可及性及末端基序等片段组学特征，强调强制 GC 校正与跨方案不可比性。",
+    "whenToUseZh": "适用于从血浆 cfDNA 提取片段组学癌症检测或组织溯源信号、选择特征家族或排查模型验证失效原因。"
+  },
+  "skills/bioSkills/liquid-biopsy/longitudinal-monitoring/SKILL.md": {
+    "titleZh": "基于纵向 ctDNA 的 MRD 与治疗应答监测",
+    "summaryZh": "使用 pandas 将多时间点液体活检 MRD 建模为跨变异集的整合二分类检出事件，将未检出样本视为按样本检出限左删失而非零值，支持肿瘤知情/不知情策略、分子复发预警及清除动力学分析。",
+    "whenToUseZh": "适用于治疗期间连续监测 ctDNA 动态、在影像学之前识别分子复发或基于序列样本估算 ctDNA 清除半衰期。"
+  },
+  "skills/bioSkills/liquid-biopsy/methylation-based-detection/SKILL.md": {
+    "titleZh": "cfDNA 甲基化癌症早筛与组织溯源反卷积",
+    "summaryZh": "指导亚硫酸氢盐、EM-seq、TAPS 与 cfMeDIP 化学法选型，利用 MethylDackel 提取读段级甲基化单倍型（或 MEDIPS/QSEA 处理富集数据），并借助 scipy.optimize.nnls 对参考甲基化图谱反卷积溯源。",
+    "whenToUseZh": "适用于构建多癌种早筛（MCED）或甲基化 MRD 检测方案、为低起始量血浆选择建库方法或解析组织来源比例。"
+  },
+  "skills/bioSkills/liquid-biopsy/tumor-fraction-estimation/SKILL.md": {
+    "titleZh": "液体活检血浆肿瘤比例（TF）定量估算",
+    "summaryZh": "通过 ichorCNA 隐马尔可夫模型从浅层全基因组测序（sWGS）中联合估算肿瘤比例、倍性与亚克隆比例，并根据数据模态在 sWGS、高深度突变面板与甲基化/片段组学方法间匹配最佳估算器。",
+    "whenToUseZh": "适用于定量评估液体活检样本的循环肿瘤负荷、选择适配检测模态的 TF 估算方法或核对 TF 与突变 VAF 的一致性。"
+  },
+  "skills/bioSkills/long-read-sequencing/basecalling/SKILL.md": {
+    "titleZh": "Oxford Nanopore 原始信号碱基识别（Dorado）",
+    "summaryZh": "使用 Dorado 将 POD5/FAST5 原始电信号转换为测序读段，匹配测序化学型号与精度等级（fast/hac/sup），支持在碱基识别阶段同步输出 5mC/5hmC/6mA/m6A 修饰碱基、双链识别、样本拆分与 HERRO 纠错。",
+    "whenToUseZh": "适用于将 ONT POD5/FAST5 转换为测序读段、为 R9/R10 或 RNA004 匹配 Dorado 模型、开启修饰碱基识别或双链拆分。"
+  },
+  "skills/bioSkills/long-read-sequencing/clair3-variants/SKILL.md": {
+    "titleZh": "长读长测序胚系小变异检出（Clair3）",
+    "summaryZh": "采用两阶段深度学习模型 Clair3 从 ONT 和 PacBio HiFi 长读长 BAM 中检出胚系 SNP 与 Indel，强调严格匹配化学与碱基识别版本模型、结合读段定相并基于 GIAB 分层基准评估。",
+    "whenToUseZh": "适用于从 ONT 或 PacBio HiFi 比对文件检出胚系 SNV/Indel、挑选匹配的 Clair3 模型、变异定相或基准测试。"
+  },
+  "skills/bioSkills/long-read-sequencing/haplotype-phasing/SKILL.md": {
+    "titleZh": "长读长单倍型物理定相与读段标记",
+    "summaryZh": "使用 WhatsHap、LongPhase 或 HiPhase 对 ONT/PacBio 长读长中的小变异、结构变异及甲基化进行物理定相，并为 BAM 添加 HP/PS 单倍型标签，同时支持家系 Trio 金标准定相与块长/转换错误率评估。",
+    "whenToUseZh": "适用于长读长变异物理定相、为等位基因特异性甲基化或表达分析标记 BAM 读段、选择定相工具或评估定相质量。"
+  },
+  "skills/bioSkills/long-read-sequencing/isoseq-analysis/SKILL.md": {
+    "titleZh": "长读长全长转录本异构体分析（Iso-Seq/ONT）",
+    "summaryZh": "整合 isoseq+pigeon、SQANTI3 及 IsoQuant/FLAIR/Bambu/StringTie2 对 PacBio Iso-Seq/Kinnex 与 ONT cDNA/直接 RNA 数据进行全长转录本发现、结构分类、假阳性过滤及 EM 定量。",
+    "whenToUseZh": "适用于构建全长转录本异构体目录、运行 PacBio Iso-Seq 或 ONT 转录组分析、评估新异构体可靠性并过滤假象。"
+  },
+  "skills/bioSkills/long-read-sequencing/long-read-alignment/SKILL.md": {
+    "titleZh": "长读长序列参考基因组比对（minimap2）",
+    "summaryZh": "利用 minimap2 根据平台与错误率选择对应预设参数（如 map-ont、map-hifi、splice 等）将 ONT/PacBio 读段或组装序列比对至参考基因组，通过 -y 保留 MM/ML 修饰标签并规范输出排序索引 BAM。",
+    "whenToUseZh": "适用于 ONT/PacBio 长读长比对、按平台选配 minimap2 预设参数、为下游变异/甲基化工具备好 BAM 或剪接比对。"
+  },
+  "skills/bioSkills/long-read-sequencing/long-read-qc/SKILL.md": {
+    "titleZh": "长读长测序数据质控与按需过滤",
+    "summaryZh": "通过 NanoPlot、cramino、NanoComp、pycoQC/toulligQC 与 seqkit 全面评估 ONT/PacBio 测序读长 N50、测序运行健康度及比对准确度，并依下游任务（组装或变异检出）用 chopper/Filtlong 差异化过滤。",
+    "whenToUseZh": "适用于评估长读长测序质量、统计读长 N50 与一致度、在组装或变异分析前合理过滤读段或排查测序异常。"
+  },
+  "skills/bioSkills/long-read-sequencing/medaka-polishing/SKILL.md": {
+    "titleZh": "ONT 从头组装神经网络抛光与一致性序列（medaka）",
+    "summaryZh": "使用与碱基识别模型严格匹配的 medaka 对 Flye 等 ONT 从头组装草图进行单轮神经网络一致性抛光，并支持微生物、线粒体或病毒的单倍体变异检出及扩增子一致性序列生成（禁用于 HiFi）。",
+    "whenToUseZh": "适用于 ONT 纯长读长组装草图抛光、生成病毒/扩增子一致性序列、单倍体变异检出或比较 medaka 与 dorado polish。"
+  },
+  "skills/bioSkills/long-read-sequencing/nanopore-methylation/SKILL.md": {
+    "titleZh": "长读长 DNA 碱基修饰提取与单倍型甲基化（modkit）",
+    "summaryZh": "利用 modkit（或 PacBio pb-CpG-tools）从含 MM/ML 标签的 modBAM 中解析 5mC、5hmC、6mA 和 4mC 修饰，生成每位点 bedMethyl 报告，保留比对修饰标签并结合单倍型标签开展等位基因特异性甲基化分析。",
+    "whenToUseZh": "适用于从 modBAM 提取 DNA 修饰水平、生成 bedMethyl 文件、保留比对过程中的修饰标签或开展差异/等位甲基化分析。"
+  },
+  "skills/bioSkills/long-read-sequencing/structural-variants/SKILL.md": {
+    "titleZh": "长读长基因组结构变异（SV）检出与联合分型",
+    "summaryZh": "使用 Sniffles2、cuteSV 和 SVIM 从长读长比对数据中检出缺失、插入、倒位、重复和易位等结构变异，借助 .snf 流程完成队列联合分型，并配合串联重复区间 BED 与 Truvari 对照 GIAB 基准评估。",
+    "whenToUseZh": "适用于从 ONT/HiFi 读段检出胚系或体细胞结构变异、队列联合分型、调优 SV 检出工具参数或执行 Truvari 基准评估。"
+  },
+  "skills/bioSkills/machine-learning/atlas-mapping/SKILL.md": {
+    "titleZh": "单细胞参考图谱映射与标签迁移",
+    "summaryZh": "借助 scArches（scVI/scANVI）、Symphony、Azimuth、CellTypist、scPoli、popV 及基础模型将查询单细胞数据映射至预训练参考图谱，在迁移细胞类型标签的同时量化分布外（OOD）风险与不确定性。",
+    "whenToUseZh": "适用于利用已有参考图谱快速注释新单细胞数据集、选择适配的图谱映射算法或评估迁移细胞标签的可信度。"
+  },
+  "skills/bioSkills/machine-learning/biomarker-discovery/SKILL.md": {
+    "titleZh": "高维组学机器学习生物标志物筛选",
+    "summaryZh": "应用 Boruta 全相关特征选择、mRMR、LASSO/弹性网络及稳定性选择从高维组学数据中筛选候选生物标志物，重点防控数据泄漏、样本量不足导致的不稳定及高度共线性特征陷阱。",
+    "whenToUseZh": "适用于从高维组学数据中鉴定候选生物标志物、权衡全相关与最小最优特征集或评估候选基因特征的可重复性。"
+  },
+  "skills/bioSkills/machine-learning/model-validation/SKILL.md": {
+    "titleZh": "生物医学预测模型严谨验证与泄漏防控",
+    "summaryZh": "基于 sklearn 实施嵌套交叉验证及分组/批次/时间感知划分，系统防范数据泄漏，完成概率校准、决策曲线净获益评估、乐观度校正、样本量规划及 TRIPOD+AI 规范报告。",
+    "whenToUseZh": "适用于无偏估计生物医学机器学习模型性能、设计交叉验证策略、排查数据泄漏或评估模型临床实用价值。"
+  },
+  "skills/bioSkills/machine-learning/omics-classifiers/SKILL.md": {
+    "titleZh": "高维组学诊断与预后分类模型构建",
+    "summaryZh": "针对大特征小样本（p>>n）的表达谱、甲基化或变异矩阵，使用正则化逻辑回归、随机森林及梯度提升树构建诊断或预后分类器，处理批次捷径学习、类别不平衡与预测概率校准。",
+    "whenToUseZh": "适用于基于组学矩阵构建疾病诊断或分型分类器、为小样本高维数据选型算法或诊断异常偏高的 AUC 指标。"
+  },
+  "skills/bioSkills/machine-learning/prediction-explanation/SKILL.md": {
+    "titleZh": "组学机器学习模型可解释性分析（SHAP/LIME）",
+    "summaryZh": "采用 SHAP、LIME 与置换特征重要性解释组学分类模型预测机制，妥善应对相关特征共线性及条件/干预 Shapley 值差异，排查批次捷径信号并明确特征归因不等同于因果关系。",
+    "whenToUseZh": "适用于解释组学机器学习模型输出、排查模型是否依赖批次等虚假信号或评估特征归因排名的生物学合理性。"
+  },
+  "skills/bioSkills/machine-learning/survival-analysis/SKILL.md": {
+    "titleZh": "组学机器学习生存预测模型构建与评估",
+    "summaryZh": "基于 scikit-survival 构建惩罚 Cox 回归、随机生存森林、梯度提升及深度生存模型，并采用 Uno's C 指数、时间依赖 AUC、综合 Brier 评分、校准曲线及竞争风险框架评估个体化生存预测效能。",
+    "whenToUseZh": "适用于构建个体化生存风险预测器或组学预后评分、选择机器学习生存模型或开展超越常规 C-index 的全面验证。"
+  },
+  "skills/bioSkills/metabolomics/isotope-tracing/SKILL.md": {
+    "titleZh": "稳定同位素示踪代谢流分析（IsoCor）",
+    "summaryZh": "设计与分析 13C/15N/2H 稳定同位素示踪（SIRM）实验以测定真实代谢通量活性，借助 IsoCor/AccuCor 强制校正天然同位素丰度与示踪剂纯度，计算质量同位素异构体分布（MID）并区分稳态与非稳态示踪。",
+    "whenToUseZh": "适用于开展稳定同位素标记追踪代谢流、校正原始同位素体强度、计算或绘制 MID 分布图及解读标记动力学。"
+  },
+  "skills/bioSkills/metabolomics/lipidomics/SKILL.md": {
+    "titleZh": "脂质组学规范注释、定量与差异分析（lipidr）",
+    "summaryZh": "基于 Goslin 脂质命名规范赋予可靠结构注释层级，设计按脂质类别匹配的同位素内标定量方案，并通过 lipidr 执行脂质差异与富集分析，规避源内裂解假象、sn 位点过度推断及跨类错误定量。",
+    "whenToUseZh": "适用于规范化脂质命名与注释层级、规划 LC-MS 脂质组内标定量、解读 MS-DIAL/LipidSearch 结果或比较脂质类别差异。"
+  },
+  "skills/bioSkills/metabolomics/metabolite-annotation/SKILL.md": {
+    "titleZh": "非靶向代谢物谱图注释与置信度分级（matchms/SIRIUS）",
+    "summaryZh": "利用 matchms 谱库匹配、SIRIUS/CSI:FingerID 与 MetFrag 计算机辅助注释及分子网络，将非靶向 LC-MS/MS 特征（m/z、RT、二级谱）转化为遵循 MSI/Schymanski 标准的置信度分级代谢物注释。",
+    "whenToUseZh": "适用于为非靶向代谢组检出特征定性注释、开展 MS/MS 谱图比对、运行 SIRIUS 推断结构或界定注释证据置信等级。"
+  },
+  "skills/bioSkills/metabolomics/msdial-preprocessing/SKILL.md": {
+    "titleZh": "MS-DIAL 质谱数据预处理与特征矩阵导出",
+    "summaryZh": "运行 MS-DIAL 工作流完成峰提取、MS2Dec 二级谱图解卷积、保留时间对齐与缺峰填补（支持 MsdialConsoleApp 命令行批量运行），并将对齐结果严谨过滤后导入 R 或 Python 生成特征矩阵。",
+    "whenToUseZh": "适用于使用 MS-DIAL 处理 LC-MS DDA/DIA（SWATH）原始数据、配置命令行批处理或在 MS-DIAL 与 XCMS 间做方案选型。"
+  },
+  "skills/bioSkills/metabolomics/normalization-qc/SKILL.md": {
+    "titleZh": "代谢组学质控、漂移校正与样本归一化（pmp）",
+    "summaryZh": "使用 pmp 等工具为非靶向 LC-MS/GC-MS 特征表实施信号漂移校正、批次效应消除、基于 QC RSD 与 D-ratio 的特征过滤、样本归一化及左删失缺失值填补，平衡去噪与保留真实生物信号。",
+    "whenToUseZh": "适用于在统计建模前清洗代谢组特征矩阵、选择信号漂移校正或归一化算法、过滤低质量特征及处理缺失值。"
+  },
+  "skills/bioSkills/metabolomics/pathway-mapping/SKILL.md": {
+    "titleZh": "代谢组学通路映射与富集分析（MetaboAnalystR）",
+    "summaryZh": "利用 MetaboAnalystR 与 FELLA 通过过表征分析（ORA）、代谢物集富集（MSEA/QEA）、基于原始 m/z 的 mummichog/PSEA 及网络扩散算法解析代谢通路，严格构建背景集并控制注释层级带来的解读上限。",
+    "whenToUseZh": "适用于在生物学通路层面解读差异代谢物或未定性 LC-MS 特征峰、选择 ORA/MSEA/mummichog 方法及设定背景集。"
+  },
+  "skills/bioSkills/metabolomics/statistical-analysis/SKILL.md": {
+    "titleZh": "代谢组学多变量与单变量统计检验（ropls）",
+    "summaryZh": "依托 ropls 等工具完成代谢组强度表的数据转换与尺度缩放（Pareto 与单位方差）、PCA/HCA 质控探索、置换检验验证的 PLS-DA/OPLS-DA 判别建模，以及协变量校正单变量检验与多重检验校正。",
+    "whenToUseZh": "适用于筛选组间显著差异代谢物、构建并验证 PLS-DA/OPLS-DA 判别模型、选择特征缩放方式或控制多重检验假阳性。"
+  },
+  "skills/bioSkills/metabolomics/targeted-analysis/SKILL.md": {
+    "titleZh": "靶向代谢组学绝对定量与方法学验证（Skyline）",
+    "summaryZh": "结合 Skyline 指导三重四极杆 MRM/SRM 与高分辨 PRM 靶向定量分析，涵盖同位素内标选择、加权标准曲线（以回算相对误差 %RE 评估）、定性/定量离子对比例核查及依据 ICH M10 的基质效应与方法验证。",
+    "whenToUseZh": "适用于建立或验证绝对定量 LC-MS/MS 靶向代谢物检测方法、优化内标与校准权重或审核定量浓度的可靠性。"
+  },
+  "skills/bioSkills/metabolomics/xcms-preprocessing/SKILL.md": {
+    "titleZh": "基于 xcms 4.x 的非靶向 LC-MS 特征提取",
+    "summaryZh": "采用 R 语言现代 xcms 4.x（MsExperiment/XcmsExperiment）API 编程处理 mzML 原始数据，依次完成 CentWave 峰检测、保留时间对齐、峰密度分组匹配、缺峰填补及 CAMERA 冗余合并，输出规范特征表。",
+    "whenToUseZh": "适用于在 R 中自动化处理质心化 LC-MS 原始文件生成样本-特征矩阵，以及调优 CentWave 峰提取与对齐参数。"
+  },
+  "skills/bioSkills/metagenomics/abundance-estimation/SKILL.md": {
+    "titleZh": "宏基因组物种丰度重估算（Bracken）",
+    "summaryZh": "基于 Kraken2 的分类统计报告运行 Bracken，通过贝叶斯策略将比对到更高分类阶元（如属、科）的读段重新分配至物种水平，从而获得更准确的物种相对丰度估计。",
+    "whenToUseZh": "适用于在获得 Kraken2 宏基因组分类结果后，进一步计算准确的物种级相对丰度分布。"
+  },
+  "skills/bioSkills/metagenomics/amr-detection/SKILL.md": {
+    "titleZh": "宏基因组与分离株耐药基因（AMR）检测",
+    "summaryZh": "利用 AMRFinderPlus、ResFinder 与 CARD 数据库筛查细菌分离株基因组或宏基因组数据中的抗菌药物耐药基因与抗性决定簇，全面解析样本耐药谱。",
+    "whenToUseZh": "适用于临床分离株、监测样本或宏基因组测序数据的耐药基因筛查与抗菌素耐药谱表征。"
+  },
+  "skills/bioSkills/metagenomics/functional-profiling/SKILL.md": {
+    "titleZh": "宏基因组功能通路与基因家族定量（HUMAnN3）",
+    "summaryZh": "使用 HUMAnN3 等工具对鸟枪法宏基因组测序数据进行高效比对与功能定量，精确解析微生物群落的基因家族丰度、代谢通路覆盖度与丰度分布，并关联至具体物种贡献。",
+    "whenToUseZh": "适用于从鸟枪法宏基因组读段中获取代谢通路丰度、基因家族计数及群落功能潜能注释。"
+  },
+  "skills/bioSkills/metagenomics/kraken-classification/SKILL.md": {
+    "titleZh": "宏基因组读段快速物种分类（Kraken2）",
+    "summaryZh": "使用 Kraken2 基于精确 k-mer 匹配将鸟枪法宏基因组测序读段快速比对至 RefSeq 等参考数据库，实现高通量、低内存开销的微生物群落分类学归属，为后续 Bracken 丰度校正提供基础。",
+    "whenToUseZh": "适用于在使用 Bracken 估算丰度前，对鸟枪法宏基因组测序读段执行快速的初步物种分类注释。"
+  },
+  "skills/bioSkills/metagenomics/metagenome-visualization/SKILL.md": {
+    "titleZh": "宏基因组群落组成与多样性可视化",
+    "summaryZh": "结合 R（phyloseq、microbiome）与 Python（matplotlib、seaborn）对 MetaPhlAn、Bracken 等物种及功能定量结果进行整合与绘图，生成发表级的堆叠柱状图、热图、PCA 降维图及多样性图谱。",
+    "whenToUseZh": "适用于将 MetaPhlAn、Bracken 或其他分类学定量结果转化为发表级群落结构与多样性可视化图表。"
+  },
+  "skills/bioSkills/metagenomics/metaphlan-profiling/SKILL.md": {
+    "titleZh": "基于标志基因的宏基因组分类定量（MetaPhlAn 4）",
+    "summaryZh": "使用 MetaPhlAn 4 依托分支特异性标志基因数据库对鸟枪法宏基因组进行精准的物种级相对丰度定量，计算资源消耗低且支持与人类微生物组计划（HMP）等标准队列直接对比。",
+    "whenToUseZh": "适用于在算力有限时开展高精度物种级相对丰度分析，或需与 HMP 等已有 MetaPhlAn 研究进行跨队列比较。"
+  },
+  "skills/bioSkills/metagenomics/strain-tracking/SKILL.md": {
+    "titleZh": "细菌菌株水平追踪与基因组比较（MASH/inStrain）",
+    "summaryZh": "联合 MASH、sourmash、fastANI 与 inStrain 在亚种及菌株分辨率上比对细菌基因组、评估平均核苷酸一致性（ANI）、筛查污染并监测微进化变异，助力暴发溯源与宿主内动态追踪。",
+    "whenToUseZh": "适用于需要亚种/菌株级分辨率的疫情暴发溯源、传播链分析、污染检测或宿主内菌株微多样性监测。"
+  },
+  "skills/bioSkills/methylation-analysis/bismark-alignment/SKILL.md": {
+    "titleZh": "亚硫酸氢盐测序读段比对（Bismark）",
+    "summaryZh": "利用 Bismark 协同 bowtie2 或 hisat2 完成全基因组亚硫酸氢盐测序（WGBS）及简化代表性甲基化测序（RRBS）的参考基因组索引构建与三碱基转换比对，输出携带甲基化状态标记的 BAM 文件。",
+    "whenToUseZh": "适用于将 WGBS、RRBS 或其他亚硫酸氢盐转化测序读段精准比对至参考基因组并准备甲基化提取输入。"
+  },
+  "skills/bioSkills/methylation-analysis/differential-cpg-testing/SKILL.md": {
+    "titleZh": "单碱基 CpG 位点差异甲基化统计检验",
+    "summaryZh": "基于亚硫酸氢盐测序计数数据或 beta 值矩阵开展单 CpG 位点差异检验，涵盖 beta/M 值转换、覆盖深度过滤、Welch t 检验/Mann-Whitney/limma/DSS beta-二项模型、多重检验校正与效应量计算。",
+    "whenToUseZh": "适用于在 WGBS、RRBS 或靶向亚硫酸氢盐测序中比较实验组间单个 CpG 位点的甲基化水平差异。"
+  },
+  "skills/bioSkills/methylation-analysis/dmr-detection/SKILL.md": {
+    "titleZh": "差异甲基化区域（DMR）识别与建模",
+    "summaryZh": "采用 methylKit 滑动窗口、bsseq BSmooth 局部平滑及 DMRcate 等方法从全基因组或区域甲基化数据中检出在实验条件或细胞类型间存在连续一致差异的甲基化区域（DMR）。",
+    "whenToUseZh": "适用于在不同实验条件、疾病状态或细胞类型间识别具有连续甲基化差异的基因组区域（DMR）。"
+  },
+  "skills/bioSkills/methylation-analysis/methylation-calling/SKILL.md": {
+    "titleZh": "Bismark 比对结果甲基化位点提取",
+    "summaryZh": "通过 bismark_methylation_extractor 从 Bismark 输出的 BAM 文件中提取胞嘧啶甲基化状态，分链并按 CpG、CHG 与 CHH 三种序列上下文生成全基因组单碱基甲基化覆盖报告。",
+    "whenToUseZh": "适用于从已完成 Bismark 比对的亚硫酸氢盐测序 BAM 文件中提取 CpG/CHG/CHH 甲基化水平用于下游分析。"
+  },
+  "skills/bioSkills/methylation-analysis/methylkit-analysis/SKILL.md": {
+    "titleZh": "基于 methylKit 的 R 语言 DNA 甲基化分析",
+    "summaryZh": "使用 R 包 methylKit 导入 Bismark 覆盖度文件，执行读段深度过滤、样本间覆盖度归一化、样本相关性探索及单碱基差异甲基化统计检验，并衔接下游 DMR 区域检测。",
+    "whenToUseZh": "适用于在 R 中分析单碱基分辨率 DNA 甲基化模式、执行多样本质控对比或为 DMR 识别准备标准化数据。"
+  },
+  "skills/bioSkills/microbiome/amplicon-processing/SKILL.md": {
+    "titleZh": "16S/ITS 扩增子序列降噪与 ASV 推断（DADA2）",
+    "summaryZh": "在 R 中运行 DADA2 对 16S rRNA 或 ITS 扩增子测序数据进行质量过滤、碱基错误率学习、精确降噪及嵌合体去除，生成单核苷酸分辨率的扩增子序列变异（ASV）丰度表。",
+    "whenToUseZh": "适用于处理已完成样本拆分的 16S/ITS 扩增子 FASTQ 数据，构建精确去噪的 ASV 特征表以供下游微生物组分析。"
+  },
+  "skills/bioSkills/microbiome/differential-abundance/SKILL.md": {
+    "titleZh": "微生物组成分感知差异丰度检验（ALDEx2/ANCOM-BC2）",
+    "summaryZh": "应用 ALDEx2、ANCOM-BC2 和 MaAsLin2 等成分数据感知统计方法对微生物组丰度表进行组间差异分析，有效校正测序深度差异与相对丰度闭合效应导致的假阳性偏差。",
+    "whenToUseZh": "适用于在充分考虑微生物组数据成分特性及协变量影响的前提下，筛选实验组间显著差异的菌群分类单元。"
+  },
+  "skills/bioSkills/microbiome/diversity-analysis/SKILL.md": {
+    "titleZh": "微生物组 Alpha 与 Beta 多样性统计分析",
+    "summaryZh": "借助 R 包 phyloseq 与 vegan 计算微生物群落样本内丰富度、均匀度等 Alpha 多样性指标，并基于 Bray-Curtis、UniFrac 等距离矩阵开展 Beta 多样性排序分析与 PERMANOVA 组间检验。",
+    "whenToUseZh": "适用于比较不同样本间的微生物群落物种组成特征或检验实验分组对整体菌群结构的影响是否显著。"
+  },
+  "skills/bioSkills/microbiome/functional-prediction/SKILL.md": {
+    "titleZh": "基于 16S rRNA 扩增子的菌群功能预测（PICRUSt2）",
+    "summaryZh": "使用 PICRUSt2 将 16S rRNA ASV 代表序列及丰度表放置于参考系统发育树中，推断群落的 KEGG 同源基因、MetaCyc 代谢通路及 EC 酶编号丰度分布，填补无鸟枪法宏基因组时的功能注释空白。",
+    "whenToUseZh": "适用于在仅有 16S rRNA 扩增子测序数据、缺乏鸟枪法宏基因组测序时，预测微生物群落的功能代谢潜能。"
+  },
+  "skills/bioSkills/microbiome/qiime2-workflow/SKILL.md": {
+    "titleZh": "QIIME2 扩增子微生物组命令行全流程",
+    "summaryZh": "基于 QIIME2 命令行生态完成 16S/ITS 扩增子数据的导入、DADA2/Deblur 降噪、物种注释及多样性分析，内置完整的数据溯源（Provenance）追踪机制，替代 R 语言手工脚本流程。",
+    "whenToUseZh": "适用于偏好命令行操作、需要严格可追溯分析谱系或在 QIIME2 生态内完成 16S/ITS 扩增子全流程分析。"
+  },
+  "skills/bioSkills/microbiome/taxonomy-assignment/SKILL.md": {
+    "titleZh": "微生物扩增子 ASV 物种分类注释",
+    "summaryZh": "结合 SILVA、GTDB 或 UNITE 参考数据库，应用朴素贝叶斯分类器（DADA2 assignTaxonomy、DECIPHER IDTAXA）及精确序列匹配算法为扩增子 ASV 赋予多层级分类学标签。",
+    "whenToUseZh": "适用于在 DADA2 扩增子降噪生成 ASV 序列后，匹配参考数据库为其分配属/种级分类学注释。"
+  },
+  "skills/bioSkills/multi-omics-integration/data-harmonization/SKILL.md": {
+    "titleZh": "多组学整合前的数据预处理与协调对齐",
+    "summaryZh": "利用 R/Bioconductor 的 MultiAssayExperiment 框架对转录组、蛋白组、代谢组等多组学数据进行整合前标准化、批次效应校正、跨平台样本/特征 ID 对齐及缺失值处理。",
+    "whenToUseZh": "适用于在执行 MOFA、mixOmics 等联合建模前，清洗、对齐并统一管理异质性多组学数据集。"
+  },
+  "skills/bioSkills/multi-omics-integration/mixomics-analysis/SKILL.md": {
+    "titleZh": "基于 mixOmics 的有监督与无监督多组学整合",
+    "summaryZh": "使用 R 包 mixOmics 开展多组学多元联合分析，包括用于成对组学关联的稀疏偏最小二乘（sPLS）以及用于多模块疾病分型与特征筛选的 DIABLO 有监督判别整合框架。",
+    "whenToUseZh": "适用于开展有监督多组学联合建模、解析跨组学关联模式或筛选能够区分临床分组的多组学联合生物标志物。"
+  },
+  "skills/bioSkills/multi-omics-integration/mofa-integration/SKILL.md": {
+    "titleZh": "MOFA2 多组学因子分析整合",
+    "summaryZh": "基于 MOFA2 对多模态组学数据进行无监督整合，识别跨组学共享及各视图特有的变异来源并提取潜因子。",
+    "whenToUseZh": "适用于整合 RNA-seq、蛋白质组学与甲基化等多组学数据以发现跨模态潜在变异因子。"
+  },
+  "skills/bioSkills/multi-omics-integration/similarity-network/SKILL.md": {
+    "titleZh": "SNFtool 相似性网络融合患者分层",
+    "summaryZh": "利用相似性网络融合（SNF）与 SNFtool 将多组学数据类型整合为统一的患者相似性网络以实现亚型分层。",
+    "whenToUseZh": "适用于基于多组学数据进行患者亚型分层，或构建统一的患者相似性融合网络。"
+  },
+  "skills/bioSkills/pathway-analysis/enrichment-visualization/SKILL.md": {
+    "titleZh": "enrichplot 富集分析结果可视化",
+    "summaryZh": "使用 enrichplot 对 clusterProfiler 富集分析结果绘图，涵盖 dotplot、barplot、cnetplot、emapplot、gseaplot2、ridgeplot 与 treeplot。",
+    "whenToUseZh": "适用于为 clusterProfiler 富集结果制作发表级多样式可视化图形。"
+  },
+  "skills/bioSkills/pathway-analysis/go-enrichment/SKILL.md": {
+    "titleZh": "clusterProfiler GO 富集分析",
+    "summaryZh": "基于 clusterProfiler 的 enrichGO 执行 GO 过表征分析，支持 BP、MF、CC 三大本体、多种基因 ID 类型及自定义统计阈值。",
+    "whenToUseZh": "适用于从差异表达等基因列表中识别显著富集的 Gene Ontology 生物学功能。"
+  },
+  "skills/bioSkills/pathway-analysis/gsea/SKILL.md": {
+    "titleZh": "clusterProfiler GSEA 富集",
+    "summaryZh": "使用 clusterProfiler 的 gseGO 与 gseKEGG 进行 GSEA 分析，无需人为设定显著性阈值即可检出基因集中细微而协同的表达变化。",
+    "whenToUseZh": "适用于分析排序基因列表，挖掘通路或基因集中协同且细微的表达变化趋势。"
+  },
+  "skills/bioSkills/pathway-analysis/kegg-pathways/SKILL.md": {
+    "titleZh": "clusterProfiler KEGG 富集",
+    "summaryZh": "借助 clusterProfiler 的 enrichKEGG 与 enrichMKEGG 开展 KEGG 通路和模块富集分析，依托 KEGG 在线数据库支持逾 4000 个物种。",
+    "whenToUseZh": "适用于识别目标基因列表中显著过表征的 KEGG 代谢通路与信号转导通路。"
+  },
+  "skills/bioSkills/pathway-analysis/reactome-pathways/SKILL.md": {
+    "titleZh": "ReactomePA 通路富集与层级分析",
+    "summaryZh": "使用 ReactomePA 对基因列表进行 Reactome 权威审校通路富集，支持过表征分析、GSEA 检验、结果可视化及通路层级探索。",
+    "whenToUseZh": "适用于基于 Reactome 通路数据库开展基因集富集分析并探索通路层级关系。"
+  },
+  "skills/bioSkills/pathway-analysis/wikipathways/SKILL.md": {
+    "titleZh": "WikiPathways 开源通路富集分析",
+    "summaryZh": "结合 clusterProfiler 与 rWikiPathways 开展 WikiPathways 社区开源通路富集，支持逾 30 个物种的过表征分析及 GSEA。",
+    "whenToUseZh": "适用于针对 WikiPathways 社区维护通路对基因列表进行过表征与 GSEA 分析。"
+  },
+  "skills/bioSkills/phasing-imputation/genotype-imputation/SKILL.md": {
+    "titleZh": "Beagle/Minimac4 基因型填充",
+    "summaryZh": "使用 Beagle 或 Minimac4 结合参考面板对缺失基因型进行填充，以提升变异密度并推断芯片未直接分型的位点。",
+    "whenToUseZh": "适用于提升 GWAS 变异密度、跨平台数据对齐或填充芯片未覆盖的遗传位点。"
+  },
+  "skills/bioSkills/phasing-imputation/haplotype-phasing/SKILL.md": {
+    "titleZh": "Beagle/SHAPEIT 单倍型定相分析",
+    "summaryZh": "利用 Beagle 或 SHAPEIT 将基因型定相为单倍型，解析同一染色体上共同遗传的等位基因组合。",
+    "whenToUseZh": "适用于为基因型填充、HLA 分型及需要单倍型信息的群体遗传分析准备 VCF 文件。"
+  },
+  "skills/bioSkills/phasing-imputation/imputation-qc/SKILL.md": {
+    "titleZh": "bcftools 定相与填充质量控制",
+    "summaryZh": "基于 bcftools 等工具对定相与基因型填充结果进行质控，按 INFO 分数过滤低质量位点并评估填充准确性。",
+    "whenToUseZh": "适用于在开展 GWAS 等下游分析前过滤低质量填充变异并验证填充准确度。"
+  },
+  "skills/bioSkills/phasing-imputation/reference-panels/SKILL.md": {
+    "titleZh": "基因型定相与填充参考面板管理",
+    "summaryZh": "下载、整理并管理用于定相和填充的参考面板，涵盖 1000 Genomes、HRC 与 TOPMed 等大型参考数据集。",
+    "whenToUseZh": "适用于搭建基因型填充流程或为特定目标人群筛选与准备适配的参考面板。"
+  },
+  "skills/bioSkills/phylogenetics/bayesian-inference/SKILL.md": {
+    "titleZh": "贝叶斯系统发育推断与模型比较",
+    "summaryZh": "使用 MrBayes、BEAST2、RevBayes 及 PhyloBayes 开展贝叶斯系统发育分析，涵盖 MCMC 收敛诊断与踏脚石抽样模型比较。",
+    "whenToUseZh": "适用于获取后验概率支持度、采用位点异质性模型构建深层系统发育或评估模型优劣。"
+  },
+  "skills/bioSkills/phylogenetics/distance-calculations/SKILL.md": {
+    "titleZh": "Biopython 进化距离与距离树构建",
+    "summaryZh": "利用 Biopython Bio.Phylo.TreeConstruction 从序列比对计算进化距离矩阵，构建 NJ/UPGMA 树及自举检验一致树。",
+    "whenToUseZh": "适用于快速构建探索性距离系统发育树，或在运行完整最大似然分析前评估拓扑。"
+  },
+  "skills/bioSkills/phylogenetics/divergence-dating/SKILL.md": {
+    "titleZh": "BEAST2 等分子钟分化时间估算",
+    "summaryZh": "使用 BEAST2、MCMCTree 与 TreePL 基于分子钟模型估算物种分化时间，支持化石校准以及严格或宽松分子钟选择。",
+    "whenToUseZh": "适用于结合化石校准推断物种分化年代、比较分子钟模型或估算谱系进化速率。"
+  },
+  "skills/bioSkills/phylogenetics/modern-tree-inference/SKILL.md": {
+    "titleZh": "IQ-TREE2/RAxML-NG 最大似然建树",
+    "summaryZh": "使用 IQ-TREE2 与 RAxML-NG 构建最大似然系统发育树，支持自动替代模型选择、分支支持度评估及拓扑结构检验。",
+    "whenToUseZh": "适用于构建发表级最大似然树、筛选替代模型、解读一致度因子或开展分区系统基因组分析。"
+  },
+  "skills/bioSkills/phylogenetics/species-trees/SKILL.md": {
+    "titleZh": "ASTRAL-III 等溯祖法物种树推断",
+    "summaryZh": "使用 ASTRAL-III、wASTRAL、ASTRAL-Pro、SVDQuartets 与 BPP 基于溯祖模型由多基因位点推断物种树。",
+    "whenToUseZh": "适用于不完全谱系分选导致基因树冲突、存在异常区偏差或需计算拓扑一致度因子时。"
+  },
+  "skills/bioSkills/phylogenetics/tree-io/SKILL.md": {
+    "titleZh": "Bio.Phylo 系统发育树文件读写转换",
+    "summaryZh": "使用 Biopython Bio.Phylo 读取、写入并转换 Newick、Nexus、PhyloXML 和 NeXML 等系统发育树文件格式。",
+    "whenToUseZh": "适用于解析常见系统发育树格式、实现多格式互转或批量读写多个树文件。"
+  },
+  "skills/bioSkills/phylogenetics/tree-manipulation/SKILL.md": {
+    "titleZh": "Bio.Phylo 系统发育树结构编辑",
+    "summaryZh": "基于 Biopython Bio.Phylo 修改系统发育树结构，支持外群/中点/MAD 定根、修剪分类单元、折叠分支、阶梯化与子树提取。",
+    "whenToUseZh": "适用于对系统发育树进行定根策略选择、物种修剪、支系折叠或提取特定子树。"
+  },
+  "skills/bioSkills/phylogenetics/tree-visualization/SKILL.md": {
+    "titleZh": "Bio.Phylo 等系统发育树可视化导出",
+    "summaryZh": "使用 Biopython Bio.Phylo 结合 matplotlib 绘制并导出系统发育树，同时提供与 ggtree、ETE4 及 iTOL 的选型对比。",
+    "whenToUseZh": "适用于定制系统发育树配色与标签、导出图像格式或选择发表级树图绘制工具。"
+  },
+  "skills/bioSkills/population-genetics/association-testing/SKILL.md": {
+    "titleZh": "PLINK 全基因组关联分析 GWAS",
+    "summaryZh": "利用 PLINK 执行病例对照与数量性状的逻辑/线性回归 GWAS 关联检验，支持协变量校正并绘制 Manhattan 图与 QQ 图。",
+    "whenToUseZh": "适用于开展全基因组关联分析（GWAS）、协变量回归检验及可视化显著关联信号。"
+  },
+  "skills/bioSkills/population-genetics/linkage-disequilibrium/SKILL.md": {
+    "titleZh": "连锁不平衡 LD 计算与修剪分析",
+    "summaryZh": "使用 PLINK、scikit-allel 与 LDBlockShow 计算 r² 和 D' 连锁不平衡统计量、执行 LD 修剪、识别单倍型块并可视化。",
+    "whenToUseZh": "适用于计算连锁不平衡指标、开展群体结构分析前的 LD 剪枝或绘制单倍型块图。"
+  },
+  "skills/bioSkills/population-genetics/plink-basics/SKILL.md": {
+    "titleZh": "PLINK 基因型格式转换与质控过滤",
+    "summaryZh": "使用 PLINK 1.9 与 2.0 在 VCF、BED/BIM/FAM 和 PED/MAP 格式间转换，并执行 MAF、检出率与 HWE 质控过滤。",
+    "whenToUseZh": "适用于处理 PLINK 格式基因型文件、转换常见变异格式或开展群体遗传基础质控。"
+  },
+  "skills/bioSkills/population-genetics/population-structure/SKILL.md": {
+    "titleZh": "PLINK/ADMIXTURE 群体结构解析",
+    "summaryZh": "结合 PLINK 与 ADMIXTURE 开展 PCA 主成分分析与祖先成分推断，识别群体聚类、评估混血比例并确定最优 K 值。",
+    "whenToUseZh": "适用于利用 PCA 或 ADMIXTURE 解析样本群体分层结构与祖先来源组成。"
+  },
+  "skills/bioSkills/population-genetics/scikit-allel-analysis/SKILL.md": {
+    "titleZh": "scikit-allel 群体遗传分析",
+    "summaryZh": "基于 scikit-allel 的 GenotypeArray 与 HaplotypeArray 结构在 Python 中读取 VCF，计算等位基因频率、遗传多样性及 PCA。",
+    "whenToUseZh": "适用于在 Python 环境中开展 VCF 读取、群体多样性统计及选择信号扫描。"
+  },
+  "skills/bioSkills/population-genetics/selection-statistics/SKILL.md": {
+    "titleZh": "Fst/Tajima's D 选择信号检测",
+    "summaryZh": "借助 scikit-allel 与 vcftools 计算 Fst、Tajima's D、iHS 和 XP-EHH 等统计量，评估群体分化、中性检验及选择性清除。",
+    "whenToUseZh": "适用于量化群体间遗传分化程度、检验中性进化偏离或定位基因组受选择区域。"
+  },
+  "skills/bioSkills/primer-design/primer-basics/SKILL.md": {
+    "titleZh": "primer3-py 标准 PCR 引物设计",
+    "summaryZh": "使用 primer3-py 为目标序列设计 PCR 引物，可设定目标区域、产物长度及退火温度等约束并输出带质量指标的排序候选引物对。",
+    "whenToUseZh": "适用于根据目标区间与热力学约束条件批量设计常规 PCR 扩增引物对。"
+  },
+  "skills/bioSkills/primer-design/primer-validation/SKILL.md": {
+    "titleZh": "primer3-py PCR 引物验证",
+    "summaryZh": "基于 primer3-py 热力学模型评估 PCR 引物的自互补、异源二聚体、发夹结构及 3' 端稳定性等理化与特异性指标。",
+    "whenToUseZh": "适用于在实验合成前验证候选 PCR 引物的特异性与二级结构形成风险。"
+  },
+  "skills/bioSkills/primer-design/qpcr-primers/SKILL.md": {
+    "titleZh": "primer3-py qPCR 引物与探针设计",
+    "summaryZh": "使用 primer3-py 设计实时定量 qPCR 引物及 TaqMan/分子信标探针，支持配置探针 Tm 值、引物探针间距与水解探针约束。",
+    "whenToUseZh": "适用于设计用于实时荧光定量 PCR 检测的扩增引物及水解探针组合。"
+  },
+  "skills/bioSkills/proteomics/data-import/SKILL.md": {
+    "titleZh": "pyOpenMS 质谱与蛋白定量数据导入",
+    "summaryZh": "加载并解析 mzML、mzXML 原始质谱文件及 MaxQuant proteinGroups.txt 等定量输出，支持污染蛋白过滤与缺失值评估。",
+    "whenToUseZh": "适用于蛋白质组学分析起步阶段读取原始质谱数据或定量软件结果矩阵。"
+  },
+  "skills/bioSkills/proteomics/dia-analysis/SKILL.md": {
+    "titleZh": "DIA-NN 数据非依赖采集质谱分析",
+    "summaryZh": "利用 DIA-NN 等工具分析数据非依赖采集（DIA）质谱数据，支持无库（library-free）与建库检索流程以实现深度蛋白质组覆盖。",
+    "whenToUseZh": "适用于采用 DIA-NN 对高通量 DIA 质谱数据进行深度蛋白鉴定与定量分析。"
+  },
+  "skills/bioSkills/proteomics/differential-abundance/SKILL.md": {
+    "titleZh": "limma/DEqMS 蛋白质差异丰度分析",
+    "summaryZh": "涵盖 log2 转换与归一化预处理，采用 limma、DEqMS 经验贝叶斯调节及倍数变化收缩方法，并提供 Python 替代方案以检验差异蛋白。",
+    "whenToUseZh": "适用于在不同实验组间统计检验具有显著丰度变化的差异表达蛋白质。"
+  },
+  "skills/bioSkills/proteomics/peptide-identification/SKILL.md": {
+    "titleZh": "pyOpenMS 质谱肽段谱图匹配鉴定",
+    "summaryZh": "基于 MS/MS 二级质谱数据执行肽段-谱图匹配与蛋白鉴定，覆盖数据库检索、谱图库匹配及目标-诱饵库 FDR 假发现率控制。",
+    "whenToUseZh": "适用于从串联质谱（MS/MS）数据中检索匹配肽段序列并控制鉴定假阳性率。"
+  },
+  "skills/bioSkills/proteomics/protein-inference/SKILL.md": {
+    "titleZh": "pyOpenMS 共享肽段蛋白推断与分组",
+    "summaryZh": "从肽段鉴定结果开展蛋白分组与推断，采用简约原则和概率模型消解共享肽段引起的蛋白归属歧义并控制蛋白水平 FDR。",
+    "whenToUseZh": "适用于解决多肽共享造成的蛋白鉴定歧义，完成蛋白分组与蛋白水平质控。"
+  },
+  "skills/bioSkills/proteomics/proteomics-qc/SKILL.md": {
+    "titleZh": "蛋白质组学数据质量控制与评估",
+    "summaryZh": "在下游分析前评估蛋白质组数据质量，全面检查样本指标、缺失值模式、生物学重复相关性、批次效应及信号强度分布。",
+    "whenToUseZh": "适用于差异分析前系统排查蛋白质组样本质量、缺失模式与潜在批次效应。"
+  },
+  "skills/bioSkills/proteomics/ptm-analysis/SKILL.md": {
+    "titleZh": "蛋白质翻译后修饰 PTM 组学分析",
+    "summaryZh": "支持磷酸化、乙酰化及泛素化等翻译后修饰（PTM）分析，覆盖修饰位点精确定位、基序富集与定量修饰差异分析。",
+    "whenToUseZh": "适用于磷酸化蛋白质组学或其他富集修饰样本的位点定位、基序及定量解析。"
+  },
+  "skills/bioSkills/proteomics/quantification/SKILL.md": {
+    "titleZh": "MSstats 多策略质谱蛋白定量",
+    "summaryZh": "基于质谱数据完成无标记（LFQ）、同位素等重标签（TMT/iTRAQ）及代谢标记（SILAC）蛋白定量提取，支撑后续差异比较。",
+    "whenToUseZh": "适用于从质谱原始或汇总结果中提取 LFQ、TMT 或 SILAC 蛋白丰度矩阵。"
+  },
+  "skills/bioSkills/proteomics/spectral-libraries/SKILL.md": {
+    "titleZh": "蛋白质组学谱图库构建与检索",
+    "summaryZh": "构建、管理并检索用于 DIA 分析的质谱图库，涵盖 DDA 实测建库、Prosit/DeepLC 预测建库及常见库格式转换。",
+    "whenToUseZh": "适用于为 DIA 蛋白质组学分析构建 DDA 实测谱图库或深度学习预测谱图库。"
+  },
+  "skills/bioSkills/read-alignment/bowtie2-alignment/SKILL.md": {
+    "titleZh": "Bowtie2 短读段基因组比对",
+    "summaryZh": "使用 Bowtie2 以局部（local）或端到端（end-to-end）模式将短读段比对至参考基因组，支持带空位（gapped）比对。",
+    "whenToUseZh": "适用于 ChIP-seq、ATAC-seq 数据比对或需要灵活局部比对模式的场景。"
+  },
+  "skills/bioSkills/read-alignment/bwa-alignment/SKILL.md": {
+    "titleZh": "bwa-mem2 DNA 短读段快速比对",
+    "summaryZh": "使用 BWA-MEM 的高速继任工具 bwa-mem2 将 DNA 短读段精准比对至参考基因组，显著缩短大规模重测序比对耗时。",
+    "whenToUseZh": "适用于全基因组或外显子组等 DNA 短读段向参考基因组的高效比对。"
+  },
+  "skills/bioSkills/read-alignment/hisat2-alignment/SKILL.md": {
+    "titleZh": "HISAT2 剪接感知 RNA-seq 比对",
+    "summaryZh": "采用内存高效的剪接感知比对工具 HISAT2 比对 RNA-seq 读段，在较低内存开销下精准跨越外显子-内含子剪接位点。",
+    "whenToUseZh": "适用于计算节点内存受限无法运行 STAR 或开展常规 RNA-seq 读段比对。"
+  },
+  "skills/bioSkills/read-alignment/star-alignment/SKILL.md": {
+    "titleZh": "STAR 两步法剪接感知 RNA-seq 比对",
+    "summaryZh": "使用 STAR（Spliced Transcripts Alignment to a Reference）比对 RNA-seq 读段，支持 two-pass 模式以发现新剪接位点。",
+    "whenToUseZh": "适用于需要高精度剪接感知及新剪接位点发现的 RNA-seq 读段比对任务。"
+  },
+  "skills/bioSkills/read-qc/adapter-trimming/SKILL.md": {
+    "titleZh": "Cutadapt/Trimmomatic 剪接头",
+    "summaryZh": "使用 Cutadapt 与 Trimmomatic 去除 FASTQ 测序接头，全面兼容单端与双端读段及 TruSeq、Nextera 和自定义接头序列。",
+    "whenToUseZh": "适用于 FastQC 提示接头污染，或在短读段比对前清除测序接头残留。"
+  },
+  "skills/bioSkills/read-qc/contamination-screening/SKILL.md": {
+    "titleZh": "FastQ Screen 跨物种与微生物污染筛查",
+    "summaryZh": "使用 FastQ Screen 将测序读段比对至多物种参考基因组，快速排查细菌、病毒、接头残留或样本混淆导致的跨物种污染。",
+    "whenToUseZh": "适用于怀疑存在样本交叉污染或处理易混入微生物序列的测序文库。"
+  },
+  "skills/bioSkills/read-qc/fastp-workflow/SKILL.md": {
+    "titleZh": "fastp 一站式测序读段预处理",
+    "summaryZh": "基于 fastp 完成一站式 FASTQ 预处理，集成接头修剪、质量过滤、去重、碱基校正及交互式 HTML 质控报告生成。",
+    "whenToUseZh": "适用于预处理 Illumina 测序数据，以单一高速工具替代多步质控剪裁流程。"
+  },
+  "skills/bioSkills/read-qc/quality-filtering/SKILL.md": {
+    "titleZh": "Trimmomatic/fastp 读段质量过滤",
+    "summaryZh": "结合 Trimmomatic 与 fastp 按碱基质量分、读段长度及 N 碱基比例过滤读段，支持滑动窗口修剪并切除低质量末端。",
+    "whenToUseZh": "适用于测序读段末端质量较差，或下游分析对最低碱基质量有严格要求时。"
+  },
+  "skills/bioSkills/read-qc/quality-reports/SKILL.md": {
+    "titleZh": "FastQC/MultiQC 测序质量报告生成",
+    "summaryZh": "使用 FastQC 与 MultiQC 生成并解读 FASTQ 质控报告，评估碱基质量、接头含量、GC 分布、重复率及过表征序列。",
+    "whenToUseZh": "适用于对原始测序数据进行初始质量评估，或验证预处理剪裁前后的质控改善。"
+  },
+  "skills/bioSkills/read-qc/rnaseq-qc/SKILL.md": {
+    "titleZh": "RSeQC RNA-seq 专项文库质量控制",
+    "summaryZh": "执行 RNA-seq 专项质控，涵盖 rRNA 污染检测、链特异性验证、基因体覆盖均匀度及转录本完整性（TIN）指标评估。",
+    "whenToUseZh": "适用于在开展差异表达分析前全面验证 RNA-seq 比对文库的建库质量。"
+  },
+  "skills/bioSkills/read-qc/umi-processing/SKILL.md": {
+    "titleZh": "umi_tools 唯一分子标签 UMI 去重",
+    "summaryZh": "利用 umi_tools 提取、处理并基于唯一分子标签（UMI）对读段去重，精准区分 PCR 扩增重复与真实生物学分子计数。",
+    "whenToUseZh": "适用于含 UMI 的单细胞 RNA-seq、低起始量 RNA-seq 或靶向测序精确计数。"
+  },
+  "skills/bioSkills/reporting/automated-qc-reports/SKILL.md": {
+    "titleZh": "MultiQC 多工具质控指标汇总报告",
+    "summaryZh": "使用 MultiQC 自动聚合 FastQC、比对及其他生信工具的质控指标，生成标准化且易于分享的跨样本交互式质控报告。",
+    "whenToUseZh": "适用于汇总多样本质控结果、生成可分享报告或搭建自动化生信质控流水线。"
+  },
+  "skills/bioSkills/reporting/figure-export/SKILL.md": {
+    "titleZh": "matplotlib 发表级科研图表规范导出",
+    "summaryZh": "以正确的分辨率、物理尺寸与字体排版规范导出多格式发表级科研图表，保障跨分析流程的图形样式一致性。",
+    "whenToUseZh": "适用于准备期刊投稿高清插图、制作演示矢量图或统一项目图表视觉规范。"
+  },
+  "skills/bioSkills/reporting/jupyter-reports/SKILL.md": {
+    "titleZh": "papermill Jupyter 可重复报告",
+    "summaryZh": "利用 papermill 构建参数化的可重复 Jupyter Notebook 生信分析流程，支持批量传参执行并输出完整计算报告。",
+    "whenToUseZh": "适用于生成自动化生信分析报告、运行基于 Notebook 的流程或共享分析文档。"
+  },
+  "skills/bioSkills/reporting/quarto-reports/SKILL.md": {
+    "titleZh": "Quarto 多语言可重复科研文档构建",
+    "summaryZh": "基于 Quarto 构建可重复科学报告、演示文稿与静态网站，原生融合 R、Python、Julia 及 Observable JS 代码与结果。",
+    "whenToUseZh": "适用于使用 Quarto 编写跨语言、图文并茂的可重复生物信息学研究报告。"
+  },
+  "skills/bioSkills/reporting/rmarkdown-reports/SKILL.md": {
+    "titleZh": "R Markdown 可重复生信报告生成",
+    "summaryZh": "使用 R Markdown 编写可重复生信分析报告，将分析代码、运行结果与可视化图表无缝整合导出为 HTML、PDF 或 Word。",
+    "whenToUseZh": "适用于在 R 环境中通过 R Markdown 自动化生成结构化生信分析交付报告。"
+  },
+  "skills/bioSkills/restriction-analysis/enzyme-selection/SKILL.md": {
+    "titleZh": "Bio.Restriction 限制性内切酶筛选",
+    "summaryZh": "基于 Biopython Bio.Restriction 按条件筛选限制性内切酶，查找单酶切、无酶切、特定粘性末端、商品化及兼容末端酶。",
+    "whenToUseZh": "适用于分子克隆实验设计或序列酶切分析前精准筛选合适的限制性内切酶。"
+  },
+  "skills/bioSkills/restriction-analysis/fragment-analysis/SKILL.md": {
+    "titleZh": "Bio.Restriction 酶切片段模拟",
+    "summaryZh": "利用 Biopython Bio.Restriction 分析限制性酶切片段，支持片段长度预测、序列提取、凝胶电泳模拟及双酶切分析。",
+    "whenToUseZh": "适用于预测 DNA 单/双酶切产物大小、获取片段序列或模拟琼脂糖凝胶条带。"
+  },
+  "skills/bioSkills/restriction-analysis/restriction-mapping/SKILL.md": {
+    "titleZh": "Bio.Restriction 酶切图谱绘制",
+    "summaryZh": "借助 Biopython Bio.Restriction 构建 DNA 序列限制性酶切图谱，可视化酶切位点分布、计算位点间距并输出文本或图形图谱。",
+    "whenToUseZh": "适用于构建质粒或目标 DNA 序列的限制性内切酶酶切位点图谱并分析间距。"
+  },
+  "skills/bioSkills/restriction-analysis/restriction-sites/SKILL.md": {
+    "titleZh": "Bio.Restriction 酶切位点精准检索",
+    "summaryZh": "使用 Biopython Bio.Restriction 在线性或环状 DNA 序列中检索单酶、批量酶或商品化酶集的识别及切割位点位置。",
+    "whenToUseZh": "适用于快速定位线性或环状 DNA 序列上各类限制性内切酶的具体切割坐标。"
+  },
+  "skills/bioSkills/ribo-seq/orf-detection/SKILL.md": {
+    "titleZh": "RiboCode/ORFquant ORF 检测",
+    "summaryZh": "结合 RiboCode 与 ORFquant 从 Ribo-seq 数据中检测并定量活跃翻译的开放阅读框，涵盖 uORF 及未注释的新型 ORF。",
+    "whenToUseZh": "适用于在注释编码区外发掘 uORF 或新型翻译区，并对 ORF 水平进行定量。"
+  },
+  "skills/bioSkills/ribo-seq/riboseq-preprocessing/SKILL.md": {
+    "titleZh": "Ribo-seq 核糖体印迹数据预处理",
+    "summaryZh": "完成核糖体印迹测序（Ribo-seq）数据的完整预处理，包括接头修剪、片段长度筛选、rRNA 序列去除及基因组比对。",
+    "whenToUseZh": "适用于将原始 Ribo-seq 测序读段清洗并比对，为下游翻译动态分析做准备。"
+  },
+  "skills/bioSkills/ribo-seq/ribosome-periodicity/SKILL.md": {
+    "titleZh": "Plastid 核糖体三核苷酸周期性质控",
+    "summaryZh": "利用 Plastid 检验 Ribo-seq 数据的三核苷酸（3-nt）周期性特征并计算 P 位点偏移量，以评估核糖体足迹文库质量。",
+    "whenToUseZh": "适用于评估 Ribo-seq 文库质量并确定不同读段长度对应的精确 P-site 偏移。"
+  },
+  "skills/bioSkills/ribo-seq/ribosome-stalling/SKILL.md": {
+    "titleZh": "Plastid 密码子水平核糖体停滞检测",
+    "summaryZh": "基于 Plastid 在单密码子分辨率下检测 Ribo-seq 数据中的核糖体暂停与停滞位点，解析局部翻译延伸动力学。",
+    "whenToUseZh": "适用于研究翻译延伸调控机制、定位核糖体停滞位点或分析密码子翻译速率。"
+  },
+  "skills/bioSkills/ribo-seq/translation-efficiency/SKILL.md": {
+    "titleZh": "riborex 翻译效率 TE 计算与比较",
+    "summaryZh": "使用 riborex 等工具将核糖体占据度与 mRNA 丰度的比值作为翻译效率（TE），定量比较不同条件下的翻译水平调控差异。",
+    "whenToUseZh": "适用于比较不同处理组间的翻译调控变化，识别独立于转录水平的翻译效率改变基因。"
+  },
+  "skills/bioSkills/rna-quantification/alignment-free-quant/SKILL.md": {
+    "titleZh": "Salmon/kallisto 无比对转录本定量",
+    "summaryZh": "利用 Salmon 或 kallisto 基于伪比对（pseudo-alignment）算法快速定量转录本表达水平，无需生成庞大的基因组 BAM 文件。",
+    "whenToUseZh": "适用于需要借助 Salmon 或 kallisto 对 RNA-seq 转录本进行高速定量时。"
+  },
+  "skills/bioSkills/rna-quantification/count-matrix-qc/SKILL.md": {
+    "titleZh": "DESeq2 RNA-seq 计数矩阵质控",
+    "summaryZh": "在差异表达分析前对 RNA-seq 计数矩阵进行质量控制与探索性分析，系统排查离群样本、批次效应及样本间聚类相关性。",
+    "whenToUseZh": "适用于在运行 DESeq2 或 edgeR 差异分析前全面评估表达计数矩阵质量。"
+  },
+  "skills/bioSkills/rna-quantification/featurecounts-counting/SKILL.md": {
+    "titleZh": "featureCounts 基因水平读段计数",
+    "summaryZh": "使用 Subread featureCounts 从比对后的 BAM 文件高效统计落入各基因的读段数目，输出适配差异分析的整数计数矩阵。",
+    "whenToUseZh": "适用于处理 STAR 或 HISAT2 输出的 BAM 文件，为 DESeq2/edgeR 生成基因计数。"
+  },
+  "skills/bioSkills/rna-quantification/tximport-workflow/SKILL.md": {
+    "titleZh": "tximport 转录本定量导入至基因水平",
+    "summaryZh": "利用 tximport 或 tximeta 将 Salmon/kallisto 的转录本定量结果汇总导入 R 语言，以对接 DESeq2 或 edgeR 基因级差异分析。",
+    "whenToUseZh": "适用于将 Salmon 或 kallisto 的转录本定量结果导入 R 开展 DESeq2/edgeR 分析。"
+  },
+  "skills/bioSkills/rna-structure/ncrna-search/SKILL.md": {
+    "titleZh": "Infernal Rfam 非编码 RNA 检索",
+    "summaryZh": "利用 Infernal 协方差模型结合 Rfam 数据库检索非编码 RNA 同源序列并分类家族，同时依据序列与二级结构保守性识别结构化 RNA。",
+    "whenToUseZh": "适用于在 Rfam 中检索序列、为新 RNA 家族构建协方差模型或对非编码转录本分类。"
+  },
+  "skills/bioSkills/rna-structure/secondary-structure-prediction/SKILL.md": {
+    "titleZh": "ViennaRNA 预测 RNA 二级结构",
+    "summaryZh": "使用 ViennaRNA（RNAfold、RNAalifold、RNAcofold）基于最小自由能折叠与配分函数分析预测 RNA 二级结构，计算碱基配对概率、质心结构及多序列比对的共有结构。",
+    "whenToUseZh": "适用于预测 RNA 折叠构象、评估结构稳定性或跨同源序列比较 RNA 二级结构。"
+  },
+  "skills/bioSkills/rna-structure/structure-probing/SKILL.md": {
+    "titleZh": "ShapeMapper2 分析 RNA 结构探测数据",
+    "summaryZh": "使用 ShapeMapper2 分析 SHAPE-MaP 和 DMS-MaPseq 实验的 RNA 结构探测测序数据，将突变率转换为单核苷酸反应活性谱以约束二级结构预测。",
+    "whenToUseZh": "适用于处理 SHAPE-MaP 或 DMS-MaPseq 测序数据以获取实验测定的 RNA 结构信息。"
+  },
+  "skills/bioSkills/sequence-io/batch-processing/SKILL.md": {
+    "titleZh": "Biopython 批量处理生物序列文件",
+    "summaryZh": "利用 Biopython 的 Bio.SeqIO 模块批量处理多个生物序列文件，支持多文件合并、序列拆分以及跨目录自动化文件读写操作。",
+    "whenToUseZh": "适用于批量处理大量序列文件、合并或拆分序列以及跨目录自动化文件操作。"
+  },
+  "skills/bioSkills/sequence-io/compressed-files/SKILL.md": {
+    "titleZh": "Biopython 读写压缩格式序列文件",
+    "summaryZh": "使用 Biopython（Bio.bgzf 等模块）读取和写入 gzip、bzip2 与 BGZF 等压缩序列文件，支持构建可随机索引的高效 BGZF 压缩文件。",
+    "whenToUseZh": "适用于处理 .gz 或 .bz2 压缩序列文件，或需要生成支持索引的 BGZF 压缩文件。"
+  },
+  "skills/bioSkills/sequence-io/fastq-quality/SKILL.md": {
+    "titleZh": "Biopython 分析与过滤 FASTQ 碱基质量",
+    "summaryZh": "通过 Biopython Bio.SeqIO 处理 FASTQ 测序质量值，支持读取质量评估、按质量阈值过滤序列、修剪低质量末端碱基并生成质量统计报告。",
+    "whenToUseZh": "适用于分析测序 reads 质量、按质量分数筛选序列、修剪低质量碱基或输出质控报告。"
+  },
+  "skills/bioSkills/sequence-io/filter-sequences/SKILL.md": {
+    "titleZh": "Biopython 按条件筛选与提取序列",
+    "summaryZh": "使用 Biopython Bio.SeqIO 根据序列长度、序列 ID、GC 含量或特定模式匹配等条件对生物序列数据集进行精准筛选与子集提取。",
+    "whenToUseZh": "适用于提取特定序列子集、剔除不需要的记录或按自定义条件筛选序列。"
+  },
+  "skills/bioSkills/sequence-io/format-conversion/SKILL.md": {
+    "titleZh": "Biopython 转换常见生物序列格式",
+    "summaryZh": "借助 Biopython Bio.SeqIO 在 FASTA、FASTQ、GenBank 和 EMBL 等主流生物序列文件格式之间进行高效、无损的批量转换。",
+    "whenToUseZh": "适用于需要转换序列文件格式或为不同下游生信工具准备兼容输入数据的场景。"
+  },
+  "skills/bioSkills/sequence-io/paired-end-fastq/SKILL.md": {
+    "titleZh": "Biopython 处理双端 FASTQ 测序数据",
+    "summaryZh": "使用 Biopython Bio.SeqIO 管理双端测序 FASTQ 文件（R1/R2），支持 Illumina 双端 reads 同步配对、交错合并（interleave）与拆分以及联合过滤。",
+    "whenToUseZh": "适用于处理 Illumina 双端测序数据、保持 R1/R2 同步配对、交错转换或双端过滤。"
+  },
+  "skills/bioSkills/sequence-io/read-sequences/SKILL.md": {
+    "titleZh": "Biopython 解析与读取生物序列文件",
+    "summaryZh": "使用 Biopython Bio.SeqIO 读取 FASTA、FASTQ、GenBank、EMBL、ABI 和 SFF 等序列文件，支持流式迭代、大文件随机索引访问及高性能解析。",
+    "whenToUseZh": "适用于解析多种格式序列文件、遍历多序列文件、随机访问大型文件或高性能读取。"
+  },
+  "skills/bioSkills/sequence-io/sequence-statistics/SKILL.md": {
+    "titleZh": "Biopython 计算序列数据集统计指标",
+    "summaryZh": "使用 Biopython Bio.SeqIO 计算组装与序列集的关键统计指标，包括 N50、长度分布、GC 含量及汇总质控报告，便于定量评估序列质量。",
+    "whenToUseZh": "适用于分析序列数据集特征、生成质量控制汇总报告或横向比较不同基因组组装结果。"
+  },
+  "skills/bioSkills/sequence-io/write-sequences/SKILL.md": {
+    "titleZh": "Biopython 导出与写入生物序列文件",
+    "summaryZh": "通过 Biopython Bio.SeqIO 将生物序列及注释记录写入 FASTA、FASTQ、GenBank 或 EMBL 等格式文件，支持新建文件与修改后记录的规范化输出。",
+    "whenToUseZh": "适用于保存处理后的序列、创建新的序列文件或导出经过编辑的序列注释记录。"
+  },
+  "skills/bioSkills/sequence-manipulation/codon-usage/SKILL.md": {
+    "titleZh": "Biopython 分析密码子使用偏好性",
+    "summaryZh": "使用 Biopython Bio.SeqUtils.CodonUsage 分析编码序列的密码子使用频率，计算密码子适应指数（CAI）并评估同义密码子的使用偏好。",
+    "whenToUseZh": "适用于优化外源基因表达、分析编码区密码子偏好或开展分子进化相关研究。"
+  },
+  "skills/bioSkills/sequence-manipulation/motif-search/SKILL.md": {
+    "titleZh": "Biopython 搜索序列基序与调控模式",
+    "summaryZh": "借助 Biopython Bio.motifs 在 DNA、RNA 或蛋白质序列中检索特定基序（motif）、模式及子序列，辅助识别转录因子结合位点与调控元件。",
+    "whenToUseZh": "适用于检索转录因子结合位点、顺式调控元件或任意自定义生物序列模式（酶切分析除外）。"
+  },
+  "skills/bioSkills/sequence-manipulation/reverse-complement/SKILL.md": {
+    "titleZh": "Biopython 生成核酸反向互补序列",
+    "summaryZh": "使用 Biopython Bio.Seq 快速生成 DNA 或 RNA 序列的互补链与反向互补序列，确保正负链坐标与碱基配对转换准确无误。",
+    "whenToUseZh": "适用于处理核酸双链中的反向链、辅助引物设计或在模板链与编码链之间进行转换。"
+  },
+  "skills/bioSkills/sequence-manipulation/seq-objects/SKILL.md": {
+    "titleZh": "Biopython 创建与操作序列核心对象",
+    "summaryZh": "使用 Biopython Bio.Seq 创建并操作 Seq、MutableSeq 与 SeqRecord 对象，支持从字符串构建序列、原地编辑碱基及封装丰富的元数据注释。",
+    "whenToUseZh": "适用于从原始字符串构建序列对象、原地修改序列数据或构建带完整注释的序列记录。"
+  },
+  "skills/bioSkills/sequence-manipulation/sequence-properties/SKILL.md": {
+    "titleZh": "Biopython 计算序列理化与组成特征",
+    "summaryZh": "利用 Biopython Bio.SeqUtils 计算生物序列的基础组成与理化性质，包括 GC 含量、GC 偏斜（GC skew）、分子量及蛋白质等电点（pI）等参数。",
+    "whenToUseZh": "适用于分析序列碱基或氨基酸组成、计算分子理化属性或对多条序列进行特征对比。"
+  },
+  "skills/bioSkills/sequence-manipulation/sequence-slicing/SKILL.md": {
+    "titleZh": "Biopython 实现序列切片提取与拼接",
+    "summaryZh": "使用 Biopython Bio.Seq 对生物序列进行基于坐标的切片、子序列提取与多序列拼接操作，完整保留坐标对应关系及关联特征信息。",
+    "whenToUseZh": "适用于按位置截取特定基因区域、提取局部子序列或将多段序列连接组合。"
+  },
+  "skills/bioSkills/sequence-manipulation/transcription-translation/SKILL.md": {
+    "titleZh": "Biopython 执行序列转录与密码子翻译",
+    "summaryZh": "使用 Biopython Bio.Seq 实现 DNA 转录为 RNA 以及向蛋白质序列的翻译转换，支持开放阅读框（ORF）识别及指定多种生物体密码子表。",
+    "whenToUseZh": "适用于 DNA、RNA 与蛋白质序列间的相互转换、寻找潜在 ORF 或使用非标准密码子表翻译。"
+  },
+  "skills/bioSkills/single-cell/batch-integration/SKILL.md": {
+    "titleZh": "scRNA-seq 多批次样本数据整合",
+    "summaryZh": "利用 Harmony、scVI、Seurat anchors 及 fastMNN 等主流算法整合多批次或多样本 scRNA-seq 数据，在消除技术批次效应的同时保留真实生物学差异。",
+    "whenToUseZh": "适用于整合来自不同实验批次、测序平台或研究队列的多个单细胞转录组数据集。"
+  },
+  "skills/bioSkills/single-cell/cell-annotation/SKILL.md": {
+    "titleZh": "基于参考集的单细胞类型自动注释",
+    "summaryZh": "使用 CellTypist、scPred、SingleR 和 Azimuth 等参考图谱映射工具对 scRNA-seq 数据进行自动化细胞类型注释，实现稳定、可重复的细胞分群标记。",
+    "whenToUseZh": "适用于借助已发表参考数据集快速且客观地完成单细胞数据中的细胞类型自动识别。"
+  },
+  "skills/bioSkills/single-cell/cell-communication/SKILL.md": {
+    "titleZh": "scRNA-seq 细胞间通讯网络推断",
+    "summaryZh": "结合 CellChat、NicheNet 与 LIANA 等工具从 scRNA-seq 数据中推断细胞间通讯网络，系统解析不同细胞亚群间的配体-受体互作及下游信号通路。",
+    "whenToUseZh": "适用于研究微环境中不同细胞类型之间的配体-受体信号互作与细胞通讯调控。"
+  },
+  "skills/bioSkills/single-cell/clustering/SKILL.md": {
+    "titleZh": "Seurat 与 Scanpy 单细胞降维聚类",
+    "summaryZh": "使用 Seurat（R）和 Scanpy（Python）对 scRNA-seq 数据进行 PCA 降维、邻域图构建、Leiden/Louvain 聚类、UMAP/tSNE 嵌入及细胞亚群可视化。",
+    "whenToUseZh": "适用于单细胞转录组数据的特征降维、无监督细胞聚类分群及二维空间可视化展示。"
+  },
+  "skills/bioSkills/single-cell/data-io/SKILL.md": {
+    "titleZh": "Seurat 与 Scanpy 单细胞数据读写转换",
+    "summaryZh": "使用 Seurat（R）和 Scanpy（Python）加载 10X Genomics 矩阵，读写 h5ad 与 RDS 文件，构建 Seurat 或 AnnData 对象并实现跨平台格式互转。",
+    "whenToUseZh": "适用于加载单细胞原始矩阵、保存分析对象或在 R 与 Python 生态间转换单细胞数据格式。"
+  },
+  "skills/bioSkills/single-cell/doublet-detection/SKILL.md": {
+    "titleZh": "scRNA-seq 双细胞检测与剔除质控",
+    "summaryZh": "利用 Scrublet（Python）、DoubletFinder（R）和 scDblFinder（R）识别并剔除单细胞液滴中的双细胞（doublets），防止聚类产生虚假过渡细胞群。",
+    "whenToUseZh": "适用于单细胞测序数据聚类前的关键质控阶段，用于检测并过滤潜在的双细胞污染。"
+  },
+  "skills/bioSkills/single-cell/lineage-tracing/SKILL.md": {
+    "titleZh": "Cassiopeia 重建单细胞发育谱系树",
+    "summaryZh": "使用 Cassiopeia 等工具基于 CRISPR 条形码追踪或线粒体突变信息重建单细胞谱系演化树，定量解析细胞克隆动态与发育分化路径。",
+    "whenToUseZh": "适用于结合单细胞组学研究克隆演化动态、细胞命运决定机制及胚胎发育谱系轨迹。"
+  },
+  "skills/bioSkills/single-cell/markers-annotation/SKILL.md": {
+    "titleZh": "单细胞标志基因筛选与手动注释",
+    "summaryZh": "通过 Seurat（R）和 Scanpy（Python）执行细胞群间差异表达分析，筛选亚群特异性标志基因（marker genes）、计算基因集评分并赋予细胞类型标签。",
+    "whenToUseZh": "适用于鉴定各单细胞聚类的特异性标志基因，并结合生物学知识完成细胞亚群注释。"
+  },
+  "skills/bioSkills/single-cell/metabolite-communication/SKILL.md": {
+    "titleZh": "MeboCost 推断代谢物介导的细胞通讯",
+    "summaryZh": "使用 MeboCost 从 scRNA-seq 数据中推断代谢物介导的细胞间通讯网络，预测不同细胞类型分泌与感知特定代谢物的模式及代谢信号互作。",
+    "whenToUseZh": "适用于研究细胞群体间的代谢串扰（crosstalk）及代谢物-受体信号调控关系。"
+  },
+  "skills/bioSkills/single-cell/multimodal-integration/SKILL.md": {
+    "titleZh": "多模态单细胞组学数据联合分析",
+    "summaryZh": "使用 Seurat 等框架整合分析 CITE-seq、10X Multiome 及空间多模态单细胞数据，实现同一细胞内转录组与表面蛋白或染色质开放性的联合解析。",
+    "whenToUseZh": "适用于分析 CITE-seq（RNA+蛋白）、Multiome（RNA+ATAC）等多模态单细胞测定数据。"
+  },
+  "skills/bioSkills/single-cell/perturb-seq/SKILL.md": {
+    "titleZh": "Pertpy 分析单细胞 CRISPR 扰动筛选",
+    "summaryZh": "利用 Pertpy 对整合 scRNA-seq 的 Perturb-seq 和 CROP-seq 高通量 CRISPR 扰动筛选数据进行质控、扰动效应评估及下游基因调控解析。",
+    "whenToUseZh": "适用于通过单细胞水平的混合遗传扰动筛选实验鉴定关键基因功能与调控通路。"
+  },
+  "skills/bioSkills/single-cell/preprocessing/SKILL.md": {
+    "titleZh": "单细胞转录组质控、过滤与标准化",
+    "summaryZh": "使用 Seurat（R）和 Scanpy（Python）计算单细胞质控指标、过滤低质量细胞与低表达基因、进行文库标准化、筛选高变基因并执行数据缩放。",
+    "whenToUseZh": "适用于单细胞 RNA-seq 数据在降维聚类前的基础质控过滤、归一化及高变特征选择。"
+  },
+  "skills/bioSkills/single-cell/scatac-analysis/SKILL.md": {
+    "titleZh": "Signac 与 ArchR 分析单细胞 ATAC-seq",
+    "summaryZh": "使用 Signac（R/Seurat）和 ArchR 处理 10X Genomics scATAC-seq 数据，完成质控、LSI 降维聚类、峰区（peak）识别及 chromVAR 转录因子基序活性评分。",
+    "whenToUseZh": "适用于单细胞染色质开放性（scATAC-seq）测序数据的表观调控分析与细胞类型解析。"
+  },
+  "skills/bioSkills/single-cell/trajectory-inference/SKILL.md": {
+    "titleZh": "单细胞发育轨迹与拟时序推断",
+    "summaryZh": "借助 Monocle3、Slingshot 及 scVelo（RNA 速率分析）等工具从 scRNA-seq 数据中重构细胞分化发育轨迹，计算连续拟时序（pseudotime）并预测分化方向。",
+    "whenToUseZh": "适用于推断细胞状态连续转变过程、重构发育分化轨迹或分析动态拟时序变化。"
+  },
+  "skills/bioSkills/small-rna-seq/differential-mirna/SKILL.md": {
+    "titleZh": "DESeq2 与 edgeR 分析 miRNA 差异表达",
+    "summaryZh": "结合小 RNA 测序数据特征，使用 DESeq2 或 edgeR 执行不同生物学条件下 miRNA 的差异表达分析，识别显著上调或下调的关键 miRNA 分子。",
+    "whenToUseZh": "适用于比较不同处理组、疾病状态或发育阶段之间的 miRNA 表达水平显著差异。"
+  },
+  "skills/bioSkills/small-rna-seq/mirdeep2-analysis/SKILL.md": {
+    "titleZh": "miRDeep2 发现新 miRNA 并定量表达",
+    "summaryZh": "使用 miRDeep2 对小 RNA 测序数据进行从头（de novo）预测与定量分析，在精准定量已知 miRNA 的同时结合发夹前体结构特征发现全新 miRNA。",
+    "whenToUseZh": "适用于挖掘基因组中尚未注释的新 miRNA，或开展兼顾新分子发现的全面 miRNA 表达谱分析。"
+  },
+  "skills/bioSkills/small-rna-seq/mirge3-analysis/SKILL.md": {
+    "titleZh": "miRge3 快速定量 miRNA 与异构体分析",
+    "summaryZh": "利用 miRge3 对小 RNA-seq 数据进行高速 miRNA 定量分析，并同步检测 isomiR 序列异构体及腺苷至肌苷（A-to-I）RNA 编辑事件。",
+    "whenToUseZh": "适用于快速定量已知 miRNA 表达量，或深入分析 isomiR 异构体分布与 RNA 编辑修饰。"
+  },
+  "skills/bioSkills/small-rna-seq/smrna-preprocessing/SKILL.md": {
+    "titleZh": "cutadapt 预处理小 RNA 测序原始数据",
+    "summaryZh": "使用 cutadapt 对小 RNA 测序 reads 进行针对性接头修剪与长度区间筛选，优化适配 miRNA、piRNA 等短片段非编码 RNA 的质量控制需求。",
+    "whenToUseZh": "适用于小 RNA-seq 下游定量或新分子发现前的原始测序数据去接头与长度过滤预处理。"
+  },
+  "skills/bioSkills/small-rna-seq/target-prediction/SKILL.md": {
+    "titleZh": "miRanda 等工具预测 miRNA 靶基因",
+    "summaryZh": "综合利用 miRanda 等序列互补配对算法与靶标数据库检索预测 miRNA 的潜在调控靶基因，评估种子区结合自由能及跨物种保守性。",
+    "whenToUseZh": "适用于为差异表达或关键功能 miRNA 筛选潜在下游 mRNA 调控靶标以指导实验验证。"
+  },
+  "skills/bioSkills/spatial-transcriptomics/image-analysis/SKILL.md": {
+    "titleZh": "Squidpy 处理空间转录组组织影像",
+    "summaryZh": "使用 Squidpy 处理空间转录组配套的 H&E 染色或免疫荧光（IF）组织切片图像，实现图像特征提取、细胞与细胞核分割及空间形态学参数计算。",
+    "whenToUseZh": "适用于处理空间转录组高分辨率组织学影像、开展细胞核分割或提取图像形态学特征。"
+  },
+  "skills/bioSkills/spatial-transcriptomics/spatial-communication/SKILL.md": {
+    "titleZh": "Squidpy 解析空间微环境细胞通讯",
+    "summaryZh": "利用 Squidpy 在空间转录组数据中开展受空间位置约束的配体-受体互作分析，推断组织微环境内的细胞间信号通讯通路并可视化互作网络。",
+    "whenToUseZh": "适用于结合真实组织空间邻近关系分析细胞间通讯机制与局部信号微环境。"
+  },
+  "skills/bioSkills/spatial-transcriptomics/spatial-data-io/SKILL.md": {
+    "titleZh": "Squidpy 与 SpatialData 加载空间组学数据",
+    "summaryZh": "使用 Squidpy 和 SpatialData 加载 Visium、Xenium、MERFISH、Slide-seq 等空间转录组平台及 Space Ranger 输出结果，统一管理空间坐标与格式转换。",
+    "whenToUseZh": "适用于读取 Visium、Xenium、MERFISH 等主流空间转录组数据或提取组织空间坐标信息。"
+  },
+  "skills/bioSkills/spatial-transcriptomics/spatial-deconvolution/SKILL.md": {
+    "titleZh": "空间转录组细胞类型解卷积推断",
+    "summaryZh": "使用 cell2location、RCTD、SPOTlight 或 Tangram 等基于单细胞参考图谱的解卷积算法，推断空间转录组捕获点（spot）内部各类细胞的比例构成。",
+    "whenToUseZh": "适用于结合 scRNA-seq 参考数据估算非单细胞分辨率空间点阵中的细胞类型组成比例。"
+  },
+  "skills/bioSkills/spatial-transcriptomics/spatial-domains/SKILL.md": {
+    "titleZh": "Squidpy 与 Scanpy 识别空间功能域",
+    "summaryZh": "借助 Squidpy 和 Scanpy 联合基因表达谱与空间坐标邻域信息对组织点阵进行空间聚类，识别具有生物学与解剖学意义的组织空间结构域。",
+    "whenToUseZh": "适用于划分组织切片中的空间功能区域、肿瘤微环境分层或连续解剖学结构域。"
+  },
+  "skills/bioSkills/spatial-transcriptomics/spatial-multiomics/SKILL.md": {
+    "titleZh": "高分辨率与亚细胞空间组学数据分析",
+    "summaryZh": "使用 Squidpy 分析 Slide-seq、Stereo-seq 和 Visium HD 等超高分辨率及高密度空间转录组平台数据，应对大规模点阵与亚细胞尺度特征提取需求。",
+    "whenToUseZh": "适用于处理亚细胞级分辨率或超高点阵密度的前沿空间转录组测序数据集。"
+  },
+  "skills/bioSkills/spatial-transcriptomics/spatial-neighbors/SKILL.md": {
+    "titleZh": "Squidpy 构建空间转录组邻域图",
+    "summaryZh": "使用 Squidpy 为空间转录组数据构建空间邻近连接图，支持 k 近邻（kNN）、Delaunay 三角剖分及固定半径连接等算法，支撑下游空间统计建模。",
+    "whenToUseZh": "适用于基于二维或三维组织坐标构建空间邻域拓扑图以开展后续空间特征分析。"
+  },
+  "skills/bioSkills/spatial-transcriptomics/spatial-preprocessing/SKILL.md": {
+    "titleZh": "空间转录组数据质控与标准化流程",
+    "summaryZh": "借助 Squidpy 对空间转录组数据开展质量控制、低质量点或细胞过滤、表达量归一化及空间高变基因筛选，保障下游空间建模的数据可靠性。",
+    "whenToUseZh": "适用于空间转录组原始计数矩阵的质控过滤、标准化处理及关键变异基因挑选。"
+  },
+  "skills/bioSkills/spatial-transcriptomics/spatial-proteomics/SKILL.md": {
+    "titleZh": "Scimap 分析空间蛋白质组多重成像",
+    "summaryZh": "使用 Scimap 分析 CODEX、IMC 和 MIBI 等多重组织成像空间蛋白质组数据，涵盖单细胞分割、蛋白共定位分析及与空间转录组的多组学整合。",
+    "whenToUseZh": "适用于处理多重免疫组化或质谱成像数据、分析蛋白空间分布或整合空间蛋白与转录组。"
+  },
+  "skills/bioSkills/spatial-transcriptomics/spatial-statistics/SKILL.md": {
+    "titleZh": "Squidpy 计算空间自相关与共现统计",
+    "summaryZh": "使用 Squidpy 计算空间转录组的关键空间统计量，包括 Moran's I 与 Geary's C 空间自相关指数、细胞类型空间共现分析及邻域富集度检验。",
+    "whenToUseZh": "适用于定量评估基因表达的空间自相关性、细胞空间共定位模式及邻域富集特征。"
+  },
+  "skills/bioSkills/spatial-transcriptomics/spatial-visualization/SKILL.md": {
+    "titleZh": "Squidpy 与 Scanpy 绘制空间表达图谱",
+    "summaryZh": "利用 Squidpy 和 Scanpy 对空间转录组数据进行高质量可视化，在组织学切片底图上精确叠加展示基因表达梯度、空间聚类分群及区域注释信息。",
+    "whenToUseZh": "适用于在组织形态学背景上直观呈现基因空间表达模式、细胞分布及功能域划分。"
+  },
+  "skills/bioSkills/structural-biology/alphafold-predictions/SKILL.md": {
+    "titleZh": "获取与分析 AlphaFold 蛋白预测结构",
+    "summaryZh": "通过 API 请求获取 AlphaFold 数据库预测的蛋白质三维结构模型与残基级置信度评分（pLDDT）及预测对齐误差（PAE），评估结构局部可靠性。",
+    "whenToUseZh": "适用于缺乏实验解析晶体或冷冻电镜结构时获取预测模型，或评估 AlphaFold 结构置信度。"
+  },
+  "skills/bioSkills/structural-biology/geometric-analysis/SKILL.md": {
+    "titleZh": "Biopython Bio.PDB 蛋白质几何特征计算",
+    "summaryZh": "使用 Biopython Bio.PDB 对蛋白质三维结构执行精确几何计算，包括原子间距、键角与二面角测定、结构叠合（superimposition）、RMSD 及溶剂可及表面积（SASA）计算。",
+    "whenToUseZh": "适用于测量蛋白残基距离与二面角、比较结构叠合后的 RMSD 差异或计算表面可及性。"
+  },
+  "skills/bioSkills/structural-biology/modern-structure-prediction/SKILL.md": {
+    "titleZh": "新一代深度学习模型预测蛋白结构",
+    "summaryZh": "调用 AlphaFold3、ESMFold、Chai-1 和 Boltz-1 等前沿机器学习结构预测模型，从序列出发预测单体蛋白及多聚体复合物的三维空间构象。",
+    "whenToUseZh": "适用于预测全新蛋白序列或生物分子复合物的三维结构，以及横向对比多种预测模型结果。"
+  },
+  "skills/bioSkills/structural-biology/structure-io/SKILL.md": {
+    "titleZh": "Biopython Bio.PDB 读写蛋白结构文件",
+    "summaryZh": "使用 Biopython Bio.PDB 解析并写出 PDB、mmCIF 与 MMTF 等标准大分子结构文件，支持直接从 RCSB PDB 数据库下载结构并实现格式转换。",
+    "whenToUseZh": "适用于读取 PDB/mmCIF 三维结构文件、批量下载 RCSB 实验结构或导出转换后的结构文件。"
+  },
+  "skills/bioSkills/structural-biology/structure-modification/SKILL.md": {
+    "titleZh": "Biopython Bio.PDB 编辑与改造蛋白结构",
+    "summaryZh": "利用 Biopython Bio.PDB 对蛋白质三维结构进行编程式编辑，包括坐标平移旋转变换、增删原子或残基实体、修改 B 因子（B-factor）与占有率等属性。",
+    "whenToUseZh": "适用于对蛋白结构执行空间坐标变换、清理水分子或配体原子以及批量修改结构属性。"
+  },
+  "skills/bioSkills/structural-biology/structure-navigation/SKILL.md": {
+    "titleZh": "Biopython Bio.PDB 遍历 SMCRA 结构层级",
+    "summaryZh": "基于 Biopython Bio.PDB 的 SMCRA（结构-模型-链-残基-原子）层级架构高效导航蛋白结构，支持逐层遍历访问、特定残基检索及直接从 PDB 提取氨基酸序列。",
+    "whenToUseZh": "适用于在程序中按模型、肽链、残基和原子层级访问三维结构数据或从 PDB 文件抽取序列。"
+  },
+  "skills/bioSkills/systems-biology/context-specific-models/SKILL.md": {
+    "titleZh": "COBRApy 构建组织特异性代谢模型",
+    "summaryZh": "使用 COBRApy 结合 GIMME、iMAT 和 INIT 等算法将转录组表达约束整合至通用代谢网络，构建反映特定组织、细胞类型或病理状态的上下文特异性代谢模型。",
+    "whenToUseZh": "适用于将 RNA-seq 表达数据整合进流平衡分析，构建特定组织或细胞专属代谢网络。"
+  },
+  "skills/bioSkills/systems-biology/flux-balance-analysis/SKILL.md": {
+    "titleZh": "COBRApy 基因组尺度代谢流平衡分析",
+    "summaryZh": "利用 COBRApy 对基因组尺度代谢网络模型执行流平衡分析（FBA）和流变异性分析（FVA），定量预测细胞生长速率、胞内代谢通量及最优资源分配。",
+    "whenToUseZh": "适用于预测微生物或细胞代谢表型、求解最优代谢通量分布及评估反应通量弹性。"
+  },
+  "skills/bioSkills/systems-biology/gene-essentiality/SKILL.md": {
+    "titleZh": "COBRApy 基因敲除必需性与合成致死分析",
+    "summaryZh": "使用 COBRApy 执行计算机模拟单基因与双基因敲除筛选，系统评估代谢基因的生长必需性并挖掘具有抗癌或抗菌潜力的合成致死（synthetic lethal）基因对。",
+    "whenToUseZh": "适用于在代谢网络层面高通量筛选必需基因或发现潜在的合成致死药物靶点组合。"
+  },
+  "skills/bioSkills/systems-biology/metabolic-reconstruction/SKILL.md": {
+    "titleZh": "CarveMe 与 gapseq 自动化代谢网络重建",
+    "summaryZh": "使用 CarveMe 和 gapseq 直接从基因组序列自动化重建基因组尺度代谢网络（GEMs），快速生成结构完整、可用于后续人工校订与通量模拟的草图模型。",
+    "whenToUseZh": "适用于为缺乏现成高质量代谢模型的物种从头构建基因组尺度代谢网络草图。"
+  },
+  "skills/bioSkills/systems-biology/model-curation/SKILL.md": {
+    "titleZh": "memote 与 COBRApy 代谢模型质控校订",
+    "summaryZh": "结合 memote 标准化质量评估基准与 COBRApy 手动填补缺口（gap-filling），全面校验、修复并规范化代谢模型，使其符合 SBML 标准并输出合理生物学预测。",
+    "whenToUseZh": "适用于优化代谢模型草图质量、修复元素或电荷不平衡以及发表前标准化模型质控。"
+  },
+  "skills/bioSkills/tcr-bcr-analysis/immcantation-analysis/SKILL.md": {
+    "titleZh": "Immcantation 分析 B 细胞受体体细胞高频突变",
+    "summaryZh": "使用 Immcantation 框架（含 alakazam 等 R 包）分析 BCR 免疫组库数据，定量评估体细胞高频突变（SHM）、重构克隆谱系树并研究 B 细胞系统发育进化。",
+    "whenToUseZh": "适用于研究 B 细胞亲和力成熟过程、生发中心克隆演化动态及抗体序列进化特征。"
+  },
+  "skills/bioSkills/tcr-bcr-analysis/mixcr-analysis/SKILL.md": {
+    "titleZh": "MiXCR 免疫组库 V(D)J 比对与克隆组装",
+    "summaryZh": "利用 MiXCR 对原始 TCR-seq 或 BCR-seq 测序数据进行高效 V(D)J 胚系基因比对与 CDR3 克隆型组装，准确鉴定各克隆型序列及其丰度频率分布。",
+    "whenToUseZh": "适用于从原始免疫组库测序数据中提取 TCR/BCR 克隆型序列并定量统计克隆丰度。"
+  },
+  "skills/bioSkills/tcr-bcr-analysis/repertoire-visualization/SKILL.md": {
+    "titleZh": "VDJtools 免疫组库发表级图表可视化",
+    "summaryZh": "借助 VDJtools 及配套工具生成高质量免疫组库可视化图表，涵盖弦图（circos）、克隆动态追踪图、多样性评估曲线及克隆关系网络图等。",
+    "whenToUseZh": "适用于为多样本免疫组库对比、克隆扩增动态或 V(D)J 基因使用偏好制作出版级图表。"
+  },
+  "skills/bioSkills/tcr-bcr-analysis/scirpy-analysis/SKILL.md": {
+    "titleZh": "scirpy 联合分析单细胞免疫组库与转录组",
+    "summaryZh": "使用 scirpy 将单细胞 TCR/BCR 免疫受体测序数据与 scRNA-seq 基因表达谱无缝整合，基于 AnnData 框架揭示特定克隆型对应的细胞状态与表型特征。",
+    "whenToUseZh": "适用于整合分析 10X Genomics 单细胞 VDJ 与转录组数据，关联受体克隆与细胞功能状态。"
+  },
+  "skills/bioSkills/tcr-bcr-analysis/vdjtools-analysis/SKILL.md": {
+    "titleZh": "VDJtools 免疫组库多样性与共享克隆分析",
+    "summaryZh": "使用 VDJtools 计算免疫组库的多样性指标（如 Shannon、Chao1 等），实现多样本间组库相似性比较、共享公共克隆型检索以及克隆扩增动态追踪。",
+    "whenToUseZh": "适用于定量比较不同临床组别或时间点的免疫组库多样性、重叠度及克隆动态变化。"
+  },
+  "skills/bioSkills/temporal-genomics/circadian-rhythms/SKILL.md": {
+    "titleZh": "CosinorPy 与 MetaCycle 昼夜节律振荡分析",
+    "summaryZh": "利用 CosinorPy 余弦模型、MetaCycle（JTK_CYCLE、ARSER）及 RAIN 非参数检验分析时间序列组学中的昼夜与超日节律，拟合相位、振幅并检验已知周期的节律显著性。",
+    "whenToUseZh": "适用于检验昼夜节律、进食-禁食或光暗周期实验中已知周期（如 24 小时）的基因表达振荡。"
+  },
+  "skills/bioSkills/temporal-genomics/periodicity-detection/SKILL.md": {
+    "titleZh": "时间序列组学未知周期信号检测",
+    "summaryZh": "采用 Lomb-Scargle 周期图（scipy）、自相关分析与小波时频分解（pywt）从时间序列组学数据中挖掘未知周期长度的周期性信号，兼容非均匀采样及瞬态节律检测。",
+    "whenToUseZh": "适用于在未知周期时长前提下探索细胞周期振荡、非等距采样时间序列或瞬态节律模式。"
+  },
+  "skills/bioSkills/temporal-genomics/temporal-clustering/SKILL.md": {
+    "titleZh": "Mfuzz 与 TCseq 时序表达模式模糊聚类",
+    "summaryZh": "结合 Mfuzz 模糊 c 均值软聚类、TCseq 与 DEGreport degPatterns 按时间表达曲线形态对动态差异基因进行聚类，将共调控基因归类为一致的时序响应轨迹模块。",
+    "whenToUseZh": "适用于对已筛选出的时序动态变化基因按表达趋势分组，或识别跨时间点共表达调控模块。"
+  },
+  "skills/bioSkills/temporal-genomics/temporal-grn/SKILL.md": {
+    "titleZh": "时间序列动态基因调控网络因果推断",
+    "summaryZh": "基于 statsmodels 格兰杰因果检验、dynGENIE3（ODE 导数随机森林）及 bnlearn 动态贝叶斯网络从时序转录组推断动态基因调控网络，捕捉时滞调控与网络重连。",
+    "whenToUseZh": "适用于从时间序列表达数据中推断因果调控关系、时滞转录因子影响或跨条件网络重构。"
+  },
+  "skills/bioSkills/temporal-genomics/trajectory-modeling/SKILL.md": {
+    "titleZh": "时序组学连续轨迹建模 (mgcv)",
+    "summaryZh": "基于广义加性模型 (mgcv)、样条回归与变点检测 (segmented、ruptures) 构建批量或时间分辨组学的连续时序轨迹，拟合平滑基因表达曲线并检验条件间轨迹差异。",
+    "whenToUseZh": "适用于对批量时间序列数据拟合非线性时序模型或比较不同条件下的发育轨迹（单细胞拟时序除外）。"
+  },
+  "skills/bioSkills/variant-calling/clinical-interpretation/SKILL.md": {
+    "titleZh": "临床变异解读与致病性评估 (InterVar)",
+    "summaryZh": "结合 ClinVar、ACMG 指南及致病性预测工具进行临床变异解读，完成致病性分级与优先级排序，服务于临床诊断与转化研究。",
+    "whenToUseZh": "适用于需要依据临床指南评估基因变异临床意义与致病性等级的场景。"
+  },
+  "skills/bioSkills/variant-calling/consensus-sequences/SKILL.md": {
+    "titleZh": "一致性序列生成与单倍型重建 (bcftools)",
+    "summaryZh": "使用 bcftools consensus 将 VCF 变异位点应用至参考基因组，生成样本特异的一致性 FASTA 序列并支持单倍型序列重建。",
+    "whenToUseZh": "适用于构建样本特异性参考序列或基于变异结果重建单倍型序列时。"
+  },
+  "skills/bioSkills/variant-calling/deepvariant/SKILL.md": {
+    "titleZh": "DeepVariant 深度学习胚系变异检测",
+    "summaryZh": "利用 Google DeepVariant 深度学习模型检测变异，面向 Illumina、PacBio 和 ONT 测序数据提供高精度的胚系 SNP 与 Indel 识别。",
+    "whenToUseZh": "适用于需要高精度胚系 SNP/Indel 检测或采用 DeepVariant 进行变异识别时。"
+  },
+  "skills/bioSkills/variant-calling/filtering-best-practices/SKILL.md": {
+    "titleZh": "变异过滤最佳实践与质控评估 (bcftools)",
+    "summaryZh": "涵盖 GATK VQSR、硬过滤、bcftools 表达式过滤及 SNP/Indel 质量指标解读，实现系统化的变异质控与假阳性剔除。",
+    "whenToUseZh": "适用于遵循 GATK 最佳实践对原始变异集进行质量过滤与评估时。"
+  },
+  "skills/bioSkills/variant-calling/gatk-variant-calling/SKILL.md": {
+    "titleZh": "GATK 胚系 SNP/Indel 检测",
+    "summaryZh": "遵循最佳实践使用 GATK HaplotypeCaller 进行胚系 SNP/Indel 检测，涵盖队列 GVCF 工作流、联合基因分型及 VQSR 质量重校准。",
+    "whenToUseZh": "适用于使用 GATK HaplotypeCaller 执行标准胚系变异检测与队列 GVCF 流程时。"
+  },
+  "skills/bioSkills/variant-calling/joint-calling/SKILL.md": {
+    "titleZh": "多样本队列联合基因分型 (GATK)",
+    "summaryZh": "使用 GATK CombineGVCFs 与 GenotypeGVCFs 对多样本执行联合基因分型，支持大规模队列研究、群体遗传学分析及 VQSR 建模。",
+    "whenToUseZh": "适用于跨多个样本执行联合基因分型以构建队列一致变异集时。"
+  },
+  "skills/bioSkills/variant-calling/structural-variant-calling/SKILL.md": {
+    "titleZh": "基因组结构变异检测与整合 (Manta)",
+    "summaryZh": "利用 Manta、Delly、GRIDSS 和 LUMPY 检测基因组结构变异 (SV)，识别常规 SNV 工具难以检出的缺失、插入、倒位、重复和易位。",
+    "whenToUseZh": "适用于从短读长或长读长测序数据中检测结构变异并构建一致性 SV 结果集。"
+  },
+  "skills/bioSkills/variant-calling/variant-annotation/SKILL.md": {
+    "titleZh": "变异功能与临床注释全流程 (VEP)",
+    "summaryZh": "整合 bcftools annotate/csq、VEP、SnpEff 和 ANNOVAR 进行变异注释，补充数据库信息、预测功能影响并结合 MANE 转录本评估致病性。",
+    "whenToUseZh": "适用于为变异位点添加基因功能后果、转录本及临床致病性注释信息时。"
+  },
+  "skills/bioSkills/variant-calling/variant-calling/SKILL.md": {
+    "titleZh": "bcftools 基础变异检测",
+    "summaryZh": "使用 bcftools mpileup 与 call 命令从比对后的 BAM 文件中直接检测 SNP 和 Indel 位点并生成标准 VCF 文件。",
+    "whenToUseZh": "适用于从比对后的 BAM 文件快速检测变异并生成 VCF 格式结果时。"
+  },
+  "skills/bioSkills/variant-calling/variant-normalization/SKILL.md": {
+    "titleZh": "VCF 变异标准化与拆分 (bcftools)",
+    "summaryZh": "通过 bcftools norm 实现 Indel 左对齐标准化、多核苷酸多态性 (MNP) 分解及多等位基因位点拆分，确保变异表示唯一规范。",
+    "whenToUseZh": "适用于比较不同工具的变异结果、准备数据库注释或合并多来源 VCF 文件前。"
+  },
+  "skills/bioSkills/variant-calling/vcf-basics/SKILL.md": {
+    "titleZh": "VCF/BCF 文件查询 (bcftools)",
+    "summaryZh": "使用 bcftools 与 cyvcf2 高效查看、查询和解析 VCF/BCF 变异文件，支持按区域或标签提取字段并理解 VCF 格式结构。",
+    "whenToUseZh": "适用于检查变异位点详情、提取特定注释字段或快速熟悉 VCF 文件结构时。"
+  },
+  "skills/bioSkills/variant-calling/vcf-manipulation/SKILL.md": {
+    "titleZh": "VCF 合并与集合运算 (bcftools)",
+    "summaryZh": "使用 bcftools 对 VCF/BCF 文件执行合并、拼接、排序、取交集及样本或区域子集提取，满足多样化的变异集整理需求。",
+    "whenToUseZh": "适用于合并多样本变异文件、比对不同变异结果集或重构 VCF 数据时。"
+  },
+  "skills/bioSkills/variant-calling/vcf-statistics/SKILL.md": {
+    "titleZh": "VCF 统计与一致性评估 (bcftools)",
+    "summaryZh": "利用 bcftools stats 和 gtcheck 生成变异统计指标、Ti/Tv 比例及样本基因型一致性评估，全面衡量 VCF 变异集质量。",
+    "whenToUseZh": "适用于评估变异检测质量、验证样本一致性或汇总 VCF 文件统计特征时。"
+  },
+  "skills/bioSkills/workflow-management/cwl-workflows/SKILL.md": {
+    "titleZh": "CWL 跨平台生信流程构建 (cwltool)",
+    "summaryZh": "采用通用工作流语言 (CWL) 与 cwltool 编写标准化、可移植的生信分析流程，确保在不同计算平台与容器环境间无缝运行。",
+    "whenToUseZh": "适用于构建高可移植性、跨系统共享或提交至社区流程库的标准分析管线时。"
+  },
+  "skills/bioSkills/workflow-management/nextflow-pipelines/SKILL.md": {
+    "titleZh": "Nextflow DSL2 可扩展生信流程构建",
+    "summaryZh": "使用 Nextflow DSL2 构建可扩展的容器化生信流程，原生支持 Docker、Singularity、云计算平台调度及 nf-core 生态规范。",
+    "whenToUseZh": "适用于开发支持容器化与云端执行（AWS/GCP）或复用 nf-core 社区流程时。"
+  },
+  "skills/bioSkills/workflow-management/snakemake-workflows/SKILL.md": {
+    "titleZh": "Snakemake 可复现生信工作流构建",
+    "summaryZh": "基于 Snakemake 规则、通配符与自动依赖解析构建可复现的 Python 生信流程，支持本地多步自动化与 SLURM 集群调度。",
+    "whenToUseZh": "适用于编写基于 Python 的生信管线、自动化多步分析或在 SLURM 集群运行时。"
+  },
+  "skills/bioSkills/workflow-management/wdl-workflows/SKILL.md": {
+    "titleZh": "WDL 生信工作流构建 (Cromwell)",
+    "summaryZh": "使用工作流描述语言 (WDL) 配合 Cromwell 或 miniwdl 引擎构建可移植生信管线，完美契合 GATK 最佳实践及云原生执行环境。",
+    "whenToUseZh": "适用于运行 GATK 官方流程、对接 Terra/AnVIL 平台或部署至云端执行时。"
+  },
+  "skills/bioSkills/workflows/atacseq-pipeline/SKILL.md": {
+    "titleZh": "ATAC-seq 端到端分析流程 (MACS3)",
+    "summaryZh": "覆盖从原始 FASTQ 到差异染色质开放区与转录因子足迹分析的完整 ATAC-seq 流程，集成比对、MACS3 峰识别、质控及 TOBIAS 足迹分析。",
+    "whenToUseZh": "适用于执行从 FASTQ 原始数据到差异可及性与 TF 足迹的完整 ATAC-seq 分析时。"
+  },
+  "skills/bioSkills/workflows/biomarker-pipeline/SKILL.md": {
+    "titleZh": "生物标志物筛选与验证流程 (sklearn)",
+    "summaryZh": "从表达谱数据出发构建并验证生物标志物组合，涵盖 Boruta/LASSO 特征选择、防泄露交叉验证、概率校准及 SHAP 可解释性分析。",
+    "whenToUseZh": "适用于基于组学表达数据筛选并验证诊断或预后生物标志物特征组合时。"
+  },
+  "skills/bioSkills/workflows/causal-genomics-pipeline/SKILL.md": {
+    "titleZh": "TwoSampleMR 因果推断流程",
+    "summaryZh": "串联遗传力划分、孟德尔随机化 (CAUSE/LHC-MR)、共定位、SuSiE/FOCUS 精细定位、TWAS、效应基因优先级排序及 GenomicSEM 等 GWAS 后因果推断。",
+    "whenToUseZh": "适用于从 GWAS 汇总统计量出发开展多方法三角验证、靶点评估及效应基因定位时。"
+  },
+  "skills/bioSkills/workflows/chipseq-pipeline/SKILL.md": {
+    "titleZh": "ChIP-seq 端到端分析流程 (MACS3)",
+    "summaryZh": "提供从原始 FASTQ 到注释峰结果的完整 ChIP-seq 流程，涵盖数据质控、序列比对、MACS3/HOMER 峰识别及 ChIPseeker 基因组注释。",
+    "whenToUseZh": "适用于处理从 FASTQ 比对到 Peak 识别及基因组功能注释的 ChIP-seq 全流程时。"
+  },
+  "skills/bioSkills/workflows/clinical-trial-pipeline/SKILL.md": {
+    "titleZh": "临床试验统计分析 (statsmodels)",
+    "summaryZh": "从 CDISC SDTM/ADaM 数据加载到符合 ICH E9(R1) 与 CONSORT 2025 规范的统计报告，涵盖多重性控制、敏感性分析、生存分析及基线表生成。",
+    "whenToUseZh": "适用于执行符合监管申报标准的完整临床试验统计分析与报告生成时。"
+  },
+  "skills/bioSkills/workflows/clip-pipeline/SKILL.md": {
+    "titleZh": "CLIP-seq 峰分析流程 (CLIPper)",
+    "summaryZh": "端到端分析 eCLIP/iCLIP/PAR-CLIP 数据，涵盖 UMI 提取、ENCODE STAR 参数比对、CLIPper/Skipper 峰识别、IDR 质控及基序富集分析。",
+    "whenToUseZh": "适用于从 FASTQ 运行符合 ENCODE 规范的 CLIP-seq 结合位点与交联图谱分析时。"
+  },
+  "skills/bioSkills/workflows/cnv-pipeline/SKILL.md": {
+    "titleZh": "拷贝数变异端到端检测流程 (CNVkit)",
+    "summaryZh": "基于 BAM 文件执行全流程拷贝数变异 (CNV) 检测，针对外显子或靶向测序数据使用 CNVkit 完成 CNV 识别、结果可视化与注释。",
+    "whenToUseZh": "适用于从外显子组或靶向测序 BAM 数据中检测并注释拷贝数变异时。"
+  },
+  "skills/bioSkills/workflows/crispr-editing-pipeline/SKILL.md": {
+    "titleZh": "CRISPR 编辑实验设计 (CRISPOR)",
+    "summaryZh": "统筹从靶基因到可交付编辑载体的 CRISPR 实验设计，串联向导 RNA 设计、脱靶评估、编辑模态选择及供体模板设计，并在关键节点设置质控检查。",
+    "whenToUseZh": "适用于规划基因敲除、点突变修复或敲入标记等完整 CRISPR 实验设计方案时。"
+  },
+  "skills/bioSkills/workflows/crispr-screen-pipeline/SKILL.md": {
+    "titleZh": "CRISPR 筛选分析流程 (MAGeCK)",
+    "summaryZh": "支持混合及单细胞 CRISPR 筛选全流程分析，整合文库质控、计数、MAGeCK/BAGEL2/Chronos 命中基因识别、拷贝数校正及 Perturb-seq/碱基编辑等分支。",
+    "whenToUseZh": "适用于分析全基因组或单细胞 CRISPR 筛选数据并依实验设计选择命中基因算法时。"
+  },
+  "skills/bioSkills/workflows/cytometry-pipeline/SKILL.md": {
+    "titleZh": "流式与质谱流式细胞分析流程 (CATALYST)",
+    "summaryZh": "从原始 FCS 文件出发，串联补偿去混、转化质控、双细胞剔除及聚类分群，使用 flowCore/CATALYST/diffcyt 完成差异细胞群与表达分析。",
+    "whenToUseZh": "适用于流式、光谱流式或 CyTOF 质谱流式实验从原始数据到样本级统计分析全流程。"
+  },
+  "skills/bioSkills/workflows/edna-pipeline/SKILL.md": {
+    "titleZh": "eDNA 生态分析流程 (OBITools3)",
+    "summaryZh": "覆盖从扩增子原始数据到群落生态分析的 eDNA 全流程，涵盖引物切除、OBITools3/DADA2 去噪、decontam 去污筛选、Hill 数多样性与 PERMANOVA/PERMDISP 检验。",
+    "whenToUseZh": "适用于开展 eDNA 生物多样性评估、决定 ASV/OTU 策略及进行严谨群落差异检验时。"
+  },
+  "skills/bioSkills/workflows/expression-to-pathways/SKILL.md": {
+    "titleZh": "clusterProfiler 通路富集流程",
+    "summaryZh": "衔接差异表达分析结果与下游功能富集分析，使用 clusterProfiler 完成 GO、KEGG 及 Reactome 通路富集检验并生成多维度可视化图表。",
+    "whenToUseZh": "适用于将差异表达基因列表转化为 GO/KEGG/Reactome 通路富集结果与图表时。"
+  },
+  "skills/bioSkills/workflows/fastq-to-variants/SKILL.md": {
+    "titleZh": "DNA 测序变异检测流程 (bcftools)",
+    "summaryZh": "提供从原始 FASTQ 到变异结果的端到端 DNA 测序流程，集成测序质控、BWA 比对、BAM 预处理以及 bcftools 或 GATK HaplotypeCaller 变异检测。",
+    "whenToUseZh": "适用于从原始 DNA 测序读段出发一站式完成质控、比对与变异检测时。"
+  },
+  "skills/bioSkills/workflows/genome-annotation-pipeline/SKILL.md": {
+    "titleZh": "新组装基因组注释全流程 (Bakta)",
+    "summaryZh": "提供从组装重叠群 (Contig) 到功能注释的端到端基因组注释流程，覆盖重复序列屏蔽、基因结构预测及原核与真核基因组功能分配。",
+    "whenToUseZh": "适用于对从头组装完成的新物种或新菌株基因组执行系统性结构与功能注释时。"
+  },
+  "skills/bioSkills/workflows/genome-assembly-pipeline/SKILL.md": {
+    "titleZh": "基因组从头组装全流程编排 (Flye)",
+    "summaryZh": "统筹从原始读段到完整基因组的从头组装流程：先做 k-mer 特征评估，再按数据类型选择 SPAdes/Flye/hifiasm 组装，衔接抛光、去污、Hi-C 挂载及三维质控。",
+    "whenToUseZh": "适用于从原始测序数据从头组装基因组、选择组装策略并验证组装质量时。"
+  },
+  "skills/bioSkills/workflows/grn-pipeline/SKILL.md": {
+    "titleZh": "单细胞基因调控网络推断 (pySCENIC)",
+    "summaryZh": "基于处理后的单细胞转录组或 Multiome 数据构建基因调控网络 (GRN)，支持 pySCENIC 与 SCENIC+ 两条路径以识别调控子并模拟基因扰动。",
+    "whenToUseZh": "适用于利用单细胞 RNA-seq 或多组学数据推断转录因子调控网络与关键调控子时。"
+  },
+  "skills/bioSkills/workflows/gwas-pipeline/SKILL.md": {
+    "titleZh": "GWAS 全基因组关联分析流程 (PLINK2)",
+    "summaryZh": "提供从 VCF 文件到关联检验结果的端到端 GWAS 工作流，涵盖 PLINK2 数据质控、群体分层校正以及针对病例对照或数量性状的关联检验。",
+    "whenToUseZh": "适用于开展标准全基因组关联分析 (GWAS) 并完成群体结构校正与统计检验时。"
+  },
+  "skills/bioSkills/workflows/hic-pipeline/SKILL.md": {
+    "titleZh": "Hi-C 三维基因组分析全流程 (cooler)",
+    "summaryZh": "涵盖 FASTQ 至 A/B 区室、TAD 及染色质环的全流程 Hi-C 分析，集成 pairtools 质控、cooler 矩阵构建与 ICE 平衡，并依测序深度指导特征分辨率与工具选择。",
+    "whenToUseZh": "适用于端到端处理 Hi-C 数据、按深度确定合理分辨率或区分全基因组与蛋白介导环分析时。"
+  },
+  "skills/bioSkills/workflows/imc-pipeline/SKILL.md": {
+    "titleZh": "成像质谱流式空间分析流程 (steinbock)",
+    "summaryZh": "提供从原始图像采集到空间细胞分析的成像质谱流式 (IMC) 全流程，串联图像预处理、细胞分割、表型注释及空间统计建模。",
+    "whenToUseZh": "适用于对成像质谱流式 (IMC) 多重空间蛋白影像执行端到端细胞分割与空间分析时。"
+  },
+  "skills/bioSkills/workflows/liquid-biopsy-pipeline/SKILL.md": {
+    "titleZh": "cfDNA 液体活检流程 (ichorCNA)",
+    "summaryZh": "针对血浆游离 DNA (cfDNA) 测序的肿瘤监测流程，集成读段预处理、片段组学模式分析、基于 ichorCNA 的 sWGS 肿瘤分数估算及靶向突变检测。",
+    "whenToUseZh": "适用于分析癌症液体活检血浆样本以进行肿瘤负荷估算、早期筛查或动态监测时。"
+  },
+  "skills/bioSkills/workflows/longread-sv-pipeline/SKILL.md": {
+    "titleZh": "长读长结构变异检测流程 (Sniffles)",
+    "summaryZh": "面向 ONT 与 PacBio 长读长测序数据的结构变异检测全流程，串联 minimap2 序列比对及 Sniffles 或 cuteSV 高灵敏度结构变异识别。",
+    "whenToUseZh": "适用于从三代长读长测序数据中检测并整理基因组结构变异时。"
+  },
+  "skills/bioSkills/workflows/merip-pipeline/SKILL.md": {
+    "titleZh": "MeRIP-seq m6A 甲基化分析",
+    "summaryZh": "串联 fastp 去接头、STAR 比对、deepTools 与 PreSeq 质控、exomePeak2 峰检测与差异 m6A 分析、DRACH 基序验证、ChIPseeker 注释及 Guitar 元基因绘图。",
+    "whenToUseZh": "适用于从原始 FASTQ 运行完整 MeRIP-seq 分析或串联表观转录组各模块流程时。"
+  },
+  "skills/bioSkills/workflows/metabolic-modeling-pipeline/SKILL.md": {
+    "titleZh": "基因组规模代谢网络建模 (cobrapy)",
+    "summaryZh": "实现从基因组序列到代谢通量预测的全流程建模，包含 CarveMe 自动重构、memote 模型验证、cobrapy FBA/FVA 通量分析及必需基因预测。",
+    "whenToUseZh": "适用于从基因组数据构建代谢网络模型并预测细胞代谢表型或关键基因时。"
+  },
+  "skills/bioSkills/workflows/metabolomics-pipeline/SKILL.md": {
+    "titleZh": "非靶向 LC-MS 代谢组学流程 (xcms)",
+    "summaryZh": "编排非靶向 LC-MS 代谢组学端到端分析，串联 xcms 4.x 特征提取、漂移校正与归一化、分层级代谢物注释、置换检验及通路映射。",
+    "whenToUseZh": "适用于从原始 mzML 文件开展非靶向 LC-MS 代谢组学分析并严控各阶段衔接风险时。"
+  },
+  "skills/bioSkills/workflows/metagenomics-pipeline/SKILL.md": {
+    "titleZh": "宏基因组物种与功能分析 (Kraken2)",
+    "summaryZh": "提供从原始 FASTQ 到物种组成与功能谱的宏基因组分析流程，整合 Kraken2 物种分类、Bracken 丰度估算与 HUMAnN 功能通路定量。",
+    "whenToUseZh": "适用于对全基因组鸟枪法宏基因组样本进行物种构成与代谢功能定量分析时。"
+  },
+  "skills/bioSkills/workflows/methylation-pipeline/SKILL.md": {
+    "titleZh": "重亚硫酸盐甲基化分析流程 (Bismark)",
+    "summaryZh": "覆盖从 FASTQ 到差异甲基化区域 (DMR) 的全流程重亚硫酸盐测序分析，集成 Bismark 比对、甲基化位点提取及 methylKit 差异检验。",
+    "whenToUseZh": "适用于分析 WGBS/RRBS 等重亚硫酸盐测序数据并鉴定差异甲基化区域时。"
+  },
+  "skills/bioSkills/workflows/microbiome-pipeline/SKILL.md": {
+    "titleZh": "16S/ITS 微生物组流程 (dada2)",
+    "summaryZh": "提供从 FASTQ 读段到差异丰度的 16S/ITS 扩增子全流程，串联 DADA2 ASV 推断、物种注释、多样性计算及 ALDEx2 成分差异检验。",
+    "whenToUseZh": "适用于处理 16S/ITS 扩增子测序数据并完成群落多样性与差异菌群分析时。"
+  },
+  "skills/bioSkills/workflows/multi-omics-pipeline/SKILL.md": {
+    "titleZh": "多组学数据整合分析流程 (MOFA2)",
+    "summaryZh": "编排跨组学数据的端到端整合分析，涵盖数据对齐标准化、MOFA2/mixOmics 多模态因子分解、潜因子生物学解释及联合下游分析。",
+    "whenToUseZh": "适用于联合分析转录组、蛋白组、代谢组等多模态生物组学数据时。"
+  },
+  "skills/bioSkills/workflows/multiome-pipeline/SKILL.md": {
+    "titleZh": "单细胞多组学联合分析流程 (Seurat)",
+    "summaryZh": "面向 scRNA-seq 与 scATAC-seq 配对数据的端到端多组学分析，涵盖数据加载、单模态独立质控处理及基于 Seurat/Signac 的 WNN 加权最近邻整合。",
+    "whenToUseZh": "适用于整合分析同细胞测序获取的 scRNA-seq 与 scATAC-seq 联合数据时。"
+  },
+  "skills/bioSkills/workflows/neoantigen-pipeline/SKILL.md": {
+    "titleZh": "肿瘤新抗原预测与排序流程 (pVACtools)",
+    "summaryZh": "从体细胞突变出发挖掘个性化新抗原疫苗候选，整合 HLA 分型、MHC 亲和力预测、pVACtools 新抗原识别及免疫原性综合打分。",
+    "whenToUseZh": "适用于筛选肿瘤新抗原以指导个性化癌症疫苗设计或免疫检查点标志物研究时。"
+  },
+  "skills/bioSkills/workflows/outbreak-pipeline/SKILL.md": {
+    "titleZh": "病原体疫情溯源与传播链分析 (mlst)",
+    "summaryZh": "从病原菌分离株出发重构疫情传播网络，集成 MLST 分型、耐药基因监测、系统发育定年及基于 TransPhylo 的传播链推断。",
+    "whenToUseZh": "适用于开展传染病暴发溯源调查与病原体传播路径及动力学重建时。"
+  },
+  "skills/bioSkills/workflows/proteomics-pipeline/SKILL.md": {
+    "titleZh": "质谱蛋白质组学差异分析流程 (limma)",
+    "summaryZh": "提供从 MaxQuant 定量输出到差异蛋白鉴定的端到端流程，涵盖数据导入、归一化、缺失值插补及基于 limma 或 MSstats 的统计检验。",
+    "whenToUseZh": "适用于对质谱蛋白质组学定量数据进行标准化、插补与差异表达蛋白筛选时。"
+  },
+  "skills/bioSkills/workflows/riboseq-pipeline/SKILL.md": {
+    "titleZh": "核糖体印迹测序分析流程 (Plastid)",
+    "summaryZh": "覆盖从原始 FASTQ 到翻译效率计算及开放阅读框 (ORF) 识别的端到端 Ribo-seq 分析流程，助力精准解析细胞翻译组动态。",
+    "whenToUseZh": "适用于分析核糖体印迹测序 (Ribo-seq) 数据以研究 mRNA 翻译效率与新 ORF 时。"
+  },
+  "skills/bioSkills/workflows/rnaseq-to-de/SKILL.md": {
+    "titleZh": "RNA-seq 差异表达流程 (DESeq2)",
+    "summaryZh": "实现从原始 FASTQ 到差异表达结果的 RNA-seq 全流程分析，涵盖数据质控、Salmon 或 STAR+featureCounts 定量及 DESeq2 检验与绘图。",
+    "whenToUseZh": "适用于从 RNA-seq 原始测序读段一站式完成定量、差异分析与结果可视化时。"
+  },
+  "skills/bioSkills/workflows/scrnaseq-pipeline/SKILL.md": {
+    "titleZh": "单细胞转录组端到端流程 (Seurat)",
+    "summaryZh": "面向 10X Genomics 单细胞转录组数据的完整分析流程，涵盖细胞质控过滤、数据归一化、降维聚类、标志基因鉴定及细胞类型注释。",
+    "whenToUseZh": "适用于对单细胞 RNA-seq 表达矩阵进行系统化聚类分群与细胞类型注释时。"
+  },
+  "skills/bioSkills/workflows/smrna-pipeline/SKILL.md": {
+    "titleZh": "小 RNA 测序端到端分析 (miRDeep2)",
+    "summaryZh": "提供从原始 FASTQ 到差异 miRNA 表达定量的完整小 RNA 测序分析流程，集成 miRDeep2 等工具支持已知与新 miRNA 鉴定。",
+    "whenToUseZh": "适用于分析 miRNA、piRNA 及其他小分子非编码 RNA 测序数据时。"
+  },
+  "skills/bioSkills/workflows/somatic-variant-pipeline/SKILL.md": {
+    "titleZh": "体细胞突变配对分析流程 (Mutect2)",
+    "summaryZh": "针对肿瘤-正常配对样本的端到端体细胞变异检测流程，采用 GATK Mutect2 或 Strelka2 完成数据预处理、突变检测、严格过滤及功能注释。",
+    "whenToUseZh": "适用于肿瘤-正常配对测序样本的体细胞突变检测、过滤与癌症基因组注释时。"
+  },
+  "skills/bioSkills/workflows/spatial-pipeline/SKILL.md": {
+    "titleZh": "空间转录组学端到端分析 (Squidpy)",
+    "summaryZh": "面向 Visium/Xenium 平台数据的空间转录组分析流程，使用 Squidpy 完成数据加载、预处理、空间邻域分析、空间域识别与可视化。",
+    "whenToUseZh": "适用于解析空间转录组数据中的组织结构域、细胞空间共定位及空间表达模式时。"
+  },
+  "skills/bioSkills/workflows/splicing-pipeline/SKILL.md": {
+    "titleZh": "rMATS-turbo 可变剪接分析流程",
+    "summaryZh": "针对短读长 RNA-seq 的端到端可变剪接流程，集成 STAR 两步比对、剪接位点质控、rMATS-turbo/leafcutter 差异分析、IsoformSwitchAnalyzeR 转换及 sashimi 绘图。",
+    "whenToUseZh": "适用于从批量 RNA-seq 原始数据开展全面差异剪接、异构体转换及可视化分析时。"
+  },
+  "skills/bioSkills/workflows/tcr-pipeline/SKILL.md": {
+    "titleZh": "TCR/BCR 免疫组库分析流程 (MiXCR)",
+    "summaryZh": "提供从原始 FASTQ 到克隆型多样性指标的端到端 TCR/BCR 免疫组库分析流程，利用 MiXCR 完成 V(D)J 重排组装与克隆扩增评估。",
+    "whenToUseZh": "适用于分析批量或单细胞来源的 TCR/BCR 免疫组库测序数据与克隆多样性时。"
+  },
+  "skills/bioSkills/workflows/timecourse-pipeline/SKILL.md": {
+    "titleZh": "时序表达谱全流程分析 (Mfuzz)",
+    "summaryZh": "从表达矩阵出发解析时间序列动态模式与通路富集，整合时序差异分析、Mfuzz 软聚类、节律检测、GAM 轨迹拟合及分簇功能富集。",
+    "whenToUseZh": "适用于对多组学平台的批量时间序列实验数据进行动态趋势聚类与功能解析时。"
+  },
+  "skills/ncbi-reference-to-cluster/SKILL.md": {
+    "titleZh": "HPC 集群 NCBI 参考基因组获取",
+    "summaryZh": "在 HPC 集群上自动遴选、记录、下载并校验和验证最匹配的 NCBI 参考基因组、FASTA 序列及注释文件，支持可复现的远程集群缓存管理。",
+    "whenToUseZh": "适用于分析缺失已核准参考基因组、需从 NCBI 拉取物种组装或缓存集群索引时。"
+  },
+  "skills/cluster-bio-router/SKILL.md": {
+    "titleZh": "cluster 集群生信分析路由与脚本",
+    "summaryZh": "面向 cluster 计算集群的生信任务路由工具，负责将用户的分析需求自动转化为集群本地软件选型、计算资源规划及标准 LSF 作业提交脚本。",
+    "whenToUseZh": "适用于在 cluster 集群开展生信分析并需匹配本地软件环境与生成 LSF 脚本时。"
+  },
+  "skills/provision-bioinformatics-software/SKILL.md": {
+    "titleZh": "HPC 集群生信软件审计与可复现部署",
+    "summaryZh": "针对 Linux HPC 集群审计 Lmod/Environment Modules 工具链，排查缺失或版本冲突，并通过 EasyBuild、Spack、Bioconda 或 Apptainer 实现可回滚部署。",
+    "whenToUseZh": "适用于在 Slurm/PBS 集群排查生信工具环境、批量部署软件并发布验证模块文件时。"
+  }
+}

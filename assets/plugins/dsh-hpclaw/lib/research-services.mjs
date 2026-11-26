@@ -40,6 +40,18 @@ const RECOMMENDED_STARTER_HINTS = [
   'hpc/job-review',
   'hpc/file-integrity',
   'research/reproducibility',
+  'cluster-bio-router',
+  'cluster-lsf',
+  'provision-bioinformatics-software',
+  'bio/analysis-report',
+  'hpc/lsf-memory-scaling',
+  'fastp-workflow',
+  'deseq2-basics',
+  'single-cell/preprocessing',
+  'model-validation',
+  'rnaseq-to-de',
+  'snakemake-workflows',
+  'nextflow-pipelines',
 ];
 const CONTEXT_KIND_META = Object.freeze({
   file: { label: '文件参考', prompt: '请结合下方来自科研工作台的文件参考内容进行分析与解答。' },
