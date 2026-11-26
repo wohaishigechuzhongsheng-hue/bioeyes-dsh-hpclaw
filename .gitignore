@@ -1,0 +1,8 @@
+/HPClaw/
+/staging/
+/dist/
+/assets/plugins/dsh-hpclaw/payload/
+node_modules/
+*.tgz
+.env*
+.npmrc

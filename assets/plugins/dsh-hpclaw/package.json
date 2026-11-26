@@ -1,0 +1,41 @@
+{
+  "name": "dsh-hpclaw",
+  "version": "0.1.1-beta.2",
+  "private": true,
+  "type": "module",
+  "main": "lib/index.mjs",
+  "description": "BioEyes research workbench plugin for DeepSeek Harness",
+  "exports": {
+    ".": "./lib/index.mjs",
+    "./client": "./lib/client.js",
+    "./package.json": "./package.json",
+    "./cordis.patch.yml": "./cordis.patch.yml",
+    "./research-evidence-session": "./lib/research-evidence-session.mjs"
+  },
+  "files": [
+    "lib",
+    "payload",
+    "LICENSE",
+    "README.md",
+    "cordis.patch.yml"
+  ],
+  "dsh": {
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    },
+    "client": {
+      "inject": [
+        "@deepseek-ai/dsh-client-ui-layout",
+        "@deepseek-ai/dsh-client-ui-renderer",
+        "@deepseek-ai/dsh-client-ui-sidebar-right",
+        "@deepseek-ai/dsh-client-ui-session"
+      ],
+      "platform": "web"
+    }
+  },
+  "peerDependencies": {
+    "@deepseek-ai/dsh": ">=0.2.2-rc.5",
+    "react": "^18.2.0"
+  },
+  "license": "MIT"
+}

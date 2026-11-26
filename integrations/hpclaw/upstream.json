@@ -1,0 +1,12 @@
+{
+  "repository": "https://github.com/peacezha/HPClaw",
+  "commit": "8da3e690fc284eca404df0796b00bff94cb4a2a0",
+  "version": "0.4.51",
+  "license": "MIT",
+  "packageLockSha256": "70733d566196720a93df5e6c8bd977a35dd9c0d856e2df2d7355a1aff6a8081a",
+  "excluded": [
+    "Official DSH, Node and Electron",
+    "Upstream web UI",
+    "Institution-specific skill packs, example data and pipelines"
+  ]
+}

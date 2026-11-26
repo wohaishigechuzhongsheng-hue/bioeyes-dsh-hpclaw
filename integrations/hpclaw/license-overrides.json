@@ -1,0 +1,16 @@
+{
+  "@ai-sdk/provider-utils@4.0.29": {
+    "file": "integrations/hpclaw/upstream-licenses/vercel-ai-LICENSE",
+    "sha256": "4bd6464daafb3cc689d914b91952313b69be04138e83c3cfc47a486835c06e83",
+    "sourceUrl": "https://raw.githubusercontent.com/vercel/ai/bae9babb22e195e74a9a0c0e26a5e52c8ba8e7f2/LICENSE",
+    "sourceCommit": "bae9babb22e195e74a9a0c0e26a5e52c8ba8e7f2",
+    "reason": "The npm package declares Apache-2.0 and identifies the Vercel AI monorepo packages/provider-utils, but its published tarball omits LICENSE. npm provenance pins this release to the recorded Vercel/ai commit; that commit has no package-local LICENSE, so this is the repository-level Apache-2.0 LICENSE from the same commit."
+  },
+  "socket.io-client@4.8.3": {
+    "file": "integrations/hpclaw/upstream-licenses/socket.io-client-LICENSE",
+    "sha256": "73cb68c437d59e066f9386ef97be57298df4db119fdbd7d7150817c6dbd9f189",
+    "sourceUrl": "https://raw.githubusercontent.com/socketio/socket.io/e9e5bed4f2df269d228573325f25e10ec9dee6f3/packages/socket.io-client/LICENSE",
+    "sourceCommit": "e9e5bed4f2df269d228573325f25e10ec9dee6f3",
+    "reason": "The npm package declares MIT. npm provenance pins socket.io-client@4.8.3 to this Socket.IO repository commit, whose package-local LICENSE is the corresponding MIT text. This pinned copy is included explicitly for strict runtime code-input license collection."
+  }
+}

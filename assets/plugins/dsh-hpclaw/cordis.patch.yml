@@ -1,0 +1,7 @@
+- insert:
+    - id: hpclaw
+      name: dsh-hpclaw
+      config:
+        enabled: true
+        researchMode: true
+        legacyChatTools: false

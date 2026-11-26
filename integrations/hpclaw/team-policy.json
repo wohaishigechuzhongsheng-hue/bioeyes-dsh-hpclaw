@@ -1,0 +1,9 @@
+{
+  "defaultCommands": 12,
+  "maxCommands": 40,
+  "defaultSteps": 32,
+  "maxSteps": 80,
+  "skillContextTokens": 6000,
+  "confirmationPolicy": "state_changes",
+  "pathPolicy": "scoped"
+}
