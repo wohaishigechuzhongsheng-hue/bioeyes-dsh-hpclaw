@@ -18,7 +18,7 @@ BioEyes 科研工作台是 DeepSeek Harness 的第三方插件。0.1.8 内置 TR
 需要 Git、Node.js 24 和 npm。从本仓库根目录执行。
 
 ```powershell
-git clone https://github.com/peacezha/TRACE.git HPClaw
+git clone -c core.autocrlf=true https://github.com/peacezha/TRACE.git HPClaw
 git -C HPClaw checkout --detach 00a5e9ee09fbdc6d685e2ccd9a32cfcbb4687ac5
 npm --prefix HPClaw ci
 node integrations/hpclaw/build.mjs
