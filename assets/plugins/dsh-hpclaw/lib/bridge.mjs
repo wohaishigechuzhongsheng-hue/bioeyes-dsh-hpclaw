@@ -110,6 +110,8 @@ export function createHpclawBridge({ llm, selectDefaultModel, messageHelpers, ds
       const env = Object.fromEntries(Object.entries(process.env).filter(([key]) => !/(KEY|TOKEN|PASSWORD|SECRET|CREDENTIAL|HPCLAW|^TRACE_|DSH_HOME|HOME|USERPROFILE|TEMP|TMP)/i.test(key)));
       Object.assign(env, { NODE_ENV: 'production', PORT: String(port), HPCLAW_HOST: '127.0.0.1', HPCLAW_WEB_MODE: '0', HPCLAW_EDITION: 'full', HPCLAW_AI_ENGINE: 'legacy', HPCLAW_PARENT_PID: String(process.pid),
         HPCLAW_APP_ROOT: payloadRoot, HPCLAW_STATIC_ROOT: payloadRoot, HPCLAW_DATA_ROOT: directories.data,
+        TRACE_WEB_MODE: '0', TRACE_EDITION: 'full', TRACE_AI_ENGINE: 'legacy', TRACE_PARENT_PID: String(process.pid),
+        TRACE_APP_ROOT: payloadRoot, TRACE_STATIC_ROOT: payloadRoot, TRACE_DATA_ROOT: directories.data,
         HPCLAW_TEAM_TOKEN: token, HPCLAW_TEAM_GATEWAY_ORIGIN: gatewayOrigin + '/v1', HPCLAW_TEAM_GATEWAY_TOKEN: gatewayToken,
         HPCLAW_TEAM_PROTECTED_PATHS: JSON.stringify([
           path.join(os.homedir(), '.dsh'), path.join(os.homedir(), '.ssh'),
