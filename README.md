@@ -1,6 +1,6 @@
 # BioEyes dsh-hpclaw
 
-BioEyes 科研工作台是 DeepSeek Harness 的第三方插件。0.1.8 内置 TRACE 0.5.18，以 Windows 和官方 DSH 0.2.2-rc.5 为验证基线。
+BioEyes 科研工作台是 DeepSeek Harness 的第三方插件。0.1.9 内置 TRACE 0.5.18，以 Windows 和官方 DSH 0.2.2-rc.5 为验证基线。
 
 ## 安装
 
