@@ -93,6 +93,7 @@ export function LibraryPage({
   const [catalogPage, setCatalogPage] = useState(null);
   const [catalogFacets, setCatalogFacets] = useState(null);
   const catalogRequest = useRef(null);
+  const pendingSkillJumpRef = useRef('');
   const [resourcesLoading, setResourcesLoading] = useState(false);
   const [loadingMore, setLoadingMore] = useState(false);
   const [resourcesError, setResourcesError] = useState('');
@@ -232,7 +233,13 @@ export function LibraryPage({
       const items = Array.isArray(data?.resources) ? data.resources : [];
       setCatalogPage({ scope: request.scope, data: { ...data, resources: items } });
       if (data.summary) setCatalogFacets({ category: skillCategory, recommended, data: data.summary });
-      setSelectedResourceId(prev => (prev && items.some(i => i.id === prev) ? prev : (items[0]?.id || '')));
+      const pendingId = pendingSkillJumpRef.current;
+      if (pendingId && items.some(i => i.id === pendingId)) {
+        pendingSkillJumpRef.current = '';
+        setSelectedResourceId(pendingId);
+      } else {
+        setSelectedResourceId(prev => (prev && items.some(i => i.id === prev) ? prev : (items[0]?.id || '')));
+      }
       setResourcesLoading(false);
     }).catch(error => {
       if (isCurrent() && !controller.signal.aborted) {
@@ -426,6 +433,35 @@ export function LibraryPage({
     if (category === 'corpus') triggerRetrievalSearch('');
     else if (category === 'templates') setTemplatesQuery('');
     else setResourceQuery('');
+  }
+
+  function copyPromptText(promptText, label = '示例指令') {
+    const clean = String(promptText || '').trim();
+    if (!clean) return;
+    try {
+      const writeText = globalThis.navigator?.clipboard?.writeText;
+      if (typeof writeText === 'function') {
+        void Promise.resolve(writeText.call(globalThis.navigator.clipboard, clean)).catch(() => {});
+      }
+    } catch { /* Ignore clipboard denial in restricted environments. */ }
+    onShowToast?.('ok', `已复制${label}，可直接粘贴到 DSH 会话使用。`);
+  }
+
+  function handleJumpRelatedSkill(rel) {
+    if (!rel?.id) return;
+    setDetailViewMode('zh');
+    if (resourceItems.some(item => item.id === rel.id)) {
+      setSelectedResourceId(rel.id);
+      return;
+    }
+    const queryText = String(rel.query || rel.ref || '').trim();
+    pendingSkillJumpRef.current = rel.id;
+    setCategory('skills');
+    setSkillCategory('');
+    setSkillSubcategory('');
+    setSkillStatus('');
+    setSearchDrafts(prev => ({ ...prev, skills: queryText }));
+    setResourceQuery(queryText);
   }
 
   async function handleLoadMoreSkills() {
@@ -713,7 +749,9 @@ export function LibraryPage({
             return h(React.Fragment, {},
               h('div', { className: 'bioeyes-library-inspector-head' },
                 h('div', { className: 'bioeyes-row-between' },
-                  h('h3', { style: { margin: 0 } }, displayTitle),
+                  h('div', { className: 'bioeyes-stack', style: { gap: '2px' } },
+                    h('h3', { style: { margin: 0 } }, displayTitle),
+                    displayTitle !== technicalTitle && h('span', { className: 'bioeyes-mono bioeyes-muted bioeyes-truncate' }, technicalTitle)),
                   h(Badge, { tone: selectedSkill.active ? 'ok' : statusTone(selectedSkill.status) },
                     selectedSkill.active ? '已添加' : adoptionLabel(selectedSkill) || RESOURCE_LABELS[selectedSkill.status] || '候选')),
                 selectedSkill.content && h('div', { className: 'bioeyes-seg-pill', role: 'group', 'aria-label': '技能详情视图切换' },
@@ -736,39 +774,136 @@ export function LibraryPage({
               h('div', { key: effectiveMode, className: 'bioeyes-library-inspector-body', role: 'region', tabIndex: 0, 'aria-label': '技能说明正文' },
                 selectedSkill.contentUnavailableReason && h('p', { className: 'bioeyes-muted', style: { margin: 0 } }, humanizeReason(selectedSkill.contentUnavailableReason)),
                 effectiveMode === 'zh' && hasChineseIntro
-                  ? h(React.Fragment, {},
-                    h('div', { className: 'bioeyes-intro-section' },
-                      h('h4', {}, '功能简介'),
-                      h('p', { style: { margin: 0 } }, rawText(zh.summary || selectedSkill.description))),
-                    zh.whenToUse && h('div', { className: 'bioeyes-intro-section' },
-                      h('h4', {}, '适用场景'),
-                      h('p', { style: { margin: 0 } }, rawText(zh.whenToUse))),
-                    (zh.primaryTool || zh.toolTypeLabel || zh.versionCompatibility) && h('div', { className: 'bioeyes-intro-section' },
-                      h('h4', {}, '核心工具与运行环境'),
-                      zh.primaryTool && h(Line, { label: '核心工具', raw: true, value: zh.primaryTool }),
-                      zh.toolTypeLabel && h(Line, { label: '工具形态', raw: true, value: zh.toolTypeLabel }),
-                      zh.versionCompatibility && h(Line, { label: '参考验证版本', raw: true, value: zh.versionCompatibility })),
-                    Array.isArray(zh.outline) && zh.outline.length > 0 && h('div', { className: 'bioeyes-intro-section' },
-                      h('h4', {}, '模型调用指南章节大纲'),
-                      h('ul', { style: { margin: '2px 0 0', paddingLeft: '18px' } },
-                        ...zh.outline.map((heading, idx) => h('li', { key: idx }, heading)))),
-                    h('div', { className: 'bioeyes-intro-note' },
-                      '中文仅用于导读。模型使用原文规范，英文技能保持英文。发送到会话时提供有长度上限的原文摘录。采用后会按需转换集群路径。'))
-                  : selectedSkill.content && h('div', { className: 'bioeyes-stack' },
-                    selectedSkill.contentTruncated && h('div', { className: 'bioeyes-row' },
-                      h(Badge, { tone: 'warn' }, '已按 32 KiB 截断')),
-                    skillDetailIsMarkdown && effectiveMode === 'en'
-                      ? h(MarkdownPreview, { content: String(selectedSkill.content), stripFrontmatter: true })
-                      : h('pre', { className: 'bioeyes-pre' }, rawText(typeof selectedSkill.content === 'string' ? selectedSkill.content : safeJson(selectedSkill.content)))),
-                h('div', { className: 'bioeyes-stack bioeyes-library-skill-meta' },
-                  h('span', { className: 'bioeyes-mono bioeyes-muted' },
-                    displayTitle !== technicalTitle ? `${technicalTitle} · ${rawText(selectedSkill.path)}` : rawText(selectedSkill.path)),
-                  h('div', { className: 'bioeyes-row', style: { gap: '5px' } },
-                    catDisplay && h(Badge, { tone: 'neutral' }, catDisplay),
-                    zh?.primaryTool && h(Badge, { tone: 'info' }, `工具：${rawText(zh.primaryTool)}`),
-                    zh?.toolTypeLabel && h(Badge, { tone: 'neutral' }, zh.toolTypeLabel),
-                    selectedSkill.license?.selected && h(Badge, { tone: 'neutral' }, `许可：${rawText(selectedSkill.license.selected)}`),
-                    selectedSkill.source?.version && h(Badge, { tone: 'neutral' }, `版本 ${rawText(selectedSkill.source.version)}`)))),
+                  ? (() => {
+                    const capabilities = Array.isArray(zh.capabilities) ? zh.capabilities : [];
+                    const samplePrompts = Array.isArray(zh.samplePrompts) ? zh.samplePrompts : [];
+                    const outlineGroups = Array.isArray(zh.outlineGroups) ? zh.outlineGroups : [];
+                    const fallbackOutline = Array.isArray(zh.outline) ? zh.outline : [];
+                    const totalGroupedOutline = outlineGroups.reduce((n, g) => n + (Array.isArray(g.items) ? g.items.length : 0), 0);
+                    const relatedSkills = Array.isArray(zh.relatedSkills) ? zh.relatedSkills : [];
+                    const sendSkillPrompt = promptText => skillContent && onSendToChat({
+                      kind: 'custom',
+                      title: `科研技能参考：${technicalTitle}`,
+                      summary: selectedSkill.description || selectedSkill.path,
+                      content: clipUtf8([
+                        `Skill: ${technicalTitle}`,
+                        `Path: ${selectedSkill.path}`,
+                        selectedSkill.description ? `Description: ${selectedSkill.description}` : '',
+                        `\n${skillContent}`,
+                      ].filter(Boolean).join('\n'), 10000),
+                      prompt: promptText,
+                    });
+                    return h(React.Fragment, {},
+                      // Compact metadata strip at top
+                      h('div', { className: 'bioeyes-row bioeyes-intro-meta-bar', style: { gap: '5px' } },
+                        zh.primaryTool && h(Badge, { tone: 'info' }, `工具：${rawText(zh.primaryTool)}`),
+                        zh.toolTypeLabel && h(Badge, { tone: 'neutral' }, zh.toolTypeLabel),
+                        catDisplay && h(Badge, { tone: 'neutral' }, catDisplay),
+                        selectedSkill.license?.selected && h(Badge, { tone: 'neutral' }, `许可：${rawText(selectedSkill.license.selected)}`)),
+
+                      // Primary value lead card
+                      h('div', { className: 'bioeyes-intro-lead' },
+                        h('h4', {}, '功能简介'),
+                        h('p', { style: { margin: 0 } }, rawText(zh.summary || selectedSkill.description))),
+
+                      // When to use block
+                      zh.whenToUse && h('div', { className: 'bioeyes-intro-block' },
+                        h('h4', {}, '适用场景'),
+                        h('p', { style: { margin: 0 } }, rawText(zh.whenToUse))),
+
+                      // Ready-to-use AI prompt starters
+                      samplePrompts.length > 0 && h('div', { className: 'bioeyes-intro-block bioeyes-intro-prompts' },
+                        h('div', { className: 'bioeyes-row-between' },
+                          h('h4', {}, '你可以这样对 AI 说'),
+                          h('span', { className: 'bioeyes-muted' }, '复制或直接发给当前会话')),
+                        ...samplePrompts.map((entry, idx) => h('div', { key: idx, className: 'bioeyes-intro-prompt-card' },
+                          h('div', { className: 'bioeyes-row-between', style: { gap: '6px' } },
+                            entry.tag && h(Badge, { tone: 'info' }, entry.tag),
+                            h('div', { className: 'bioeyes-row', style: { gap: '5px' } },
+                              h('button', {
+                                type: 'button',
+                                className: 'bioeyes-btn-compact',
+                                onClick: () => copyPromptText(entry.text, '对话示例'),
+                              }, '复制'),
+                              sessionId && skillContent && h('button', {
+                                type: 'button',
+                                className: 'bioeyes-link-btn',
+                                disabled: requestBusy,
+                                onClick: () => sendSkillPrompt(entry.text),
+                              }, '带此句发给会话 →'))),
+                          h('p', { style: { margin: 0 } }, `“${rawText(entry.text)}”`)))),
+
+                      // Auto-extracted capability highlights
+                      capabilities.length > 0 && h('div', { className: 'bioeyes-row bioeyes-intro-caps', style: { gap: '6px' } },
+                        h('span', { className: 'bioeyes-muted' }, '指南自带：'),
+                        ...capabilities.map(cap => h(Badge, { key: cap.id || cap.label, tone: 'ok' }, `✓ ${cap.label}`))),
+
+                      // Grouped bilingual outline map (or legacy flat outline fallback)
+                      outlineGroups.length > 0
+                        ? h('details', { className: 'bioeyes-intro-details', open: totalGroupedOutline <= 8 },
+                          h('summary', { className: 'bioeyes-intro-summary' },
+                            h('span', {}, `指南章节导读（共 ${totalGroupedOutline} 节，已按主题分组）`),
+                            skillDetailIsMarkdown && h('button', {
+                              type: 'button',
+                              className: 'bioeyes-link-btn',
+                              onClick: event => {
+                                event.preventDefault();
+                                event.stopPropagation();
+                                setDetailViewMode('en');
+                              },
+                            }, `查看${originalGuideLabel} →`)),
+                          h('div', { className: 'bioeyes-intro-details-body' },
+                            ...outlineGroups.map(grp => h('div', { key: grp.group, className: 'bioeyes-intro-outline-group' },
+                              h('strong', { className: 'bioeyes-muted' }, grp.group),
+                              h('ul', { style: { margin: '2px 0 0', paddingLeft: '18px' } },
+                                ...grp.items.map((heading, idx) => h('li', { key: idx },
+                                  h('span', {}, heading.zh),
+                                  heading.en && h('span', { className: 'bioeyes-muted' }, ` · ${heading.en}`))))))))
+                        : fallbackOutline.length > 0 && h('div', { className: 'bioeyes-intro-section' },
+                          h('h4', {}, '指南章节导读'),
+                          h('ul', { style: { margin: '2px 0 0', paddingLeft: '18px' } },
+                            ...fallbackOutline.map((heading, idx) => h('li', { key: idx }, heading)))),
+
+                      // Clickable related skills chain
+                      relatedSkills.length > 0 && h('div', { className: 'bioeyes-intro-block bioeyes-intro-related' },
+                        h('div', { className: 'bioeyes-row-between' },
+                          h('h4', {}, '推荐配套技能'),
+                          h('span', { className: 'bioeyes-muted' }, '点击直接查看详情')),
+                        h('div', { className: 'bioeyes-row', style: { gap: '6px' } },
+                          ...relatedSkills.map(rel => h('button', {
+                            key: rel.id || rel.ref,
+                            type: 'button',
+                            className: 'bioeyes-btn-compact bioeyes-related-chip',
+                            title: rel.subcategoryLabel ? `${rel.subcategoryLabel} · ${rel.ref}` : rel.ref,
+                            onClick: () => handleJumpRelatedSkill(rel),
+                          }, rel.titleZh || rel.ref)))),
+
+                      // Compact collapsible technical footnote (preserves English-invocation notice clearly without visual clutter)
+                      h('details', { className: 'bioeyes-intro-details bioeyes-intro-footnote' },
+                        h('summary', { className: 'bioeyes-intro-summary bioeyes-muted' },
+                          '中文仅用于导读，模型调用原版规范（英文技能保持英文） · 查看验证版本与路径'),
+                        h('div', { className: 'bioeyes-intro-details-body bioeyes-muted' },
+                          zh.versionCompatibility && h(Line, { label: '参考验证版本', raw: true, value: zh.versionCompatibility }),
+                          h(Line, { label: '资源路径', raw: true, value: selectedSkill.path }),
+                          selectedSkill.source?.version && h(Line, { label: '来源版本', raw: true, value: `v${selectedSkill.source.version}` }),
+                          h('p', { style: { margin: 0 } }, '发送到会话时提供有长度上限的原文摘录；添加到科研模式后，如含硬编码集群路径会按需自动参数化。'))));
+                  })()
+                  : h(React.Fragment, {},
+                    selectedSkill.content && h('div', { className: 'bioeyes-stack' },
+                      selectedSkill.contentTruncated && h('div', { className: 'bioeyes-row' },
+                        h(Badge, { tone: 'warn' }, '已按 32 KiB 截断')),
+                      skillDetailIsMarkdown && effectiveMode === 'en'
+                        ? h(MarkdownPreview, { content: String(selectedSkill.content), stripFrontmatter: true })
+                        : h('pre', { className: 'bioeyes-pre' }, rawText(typeof selectedSkill.content === 'string' ? selectedSkill.content : safeJson(selectedSkill.content)))),
+                    h('div', { className: 'bioeyes-stack bioeyes-library-skill-meta' },
+                      h('span', { className: 'bioeyes-mono bioeyes-muted' },
+                        displayTitle !== technicalTitle ? `${technicalTitle} · ${rawText(selectedSkill.path)}` : rawText(selectedSkill.path)),
+                      h('div', { className: 'bioeyes-row', style: { gap: '5px' } },
+                        catDisplay && h(Badge, { tone: 'neutral' }, catDisplay),
+                        zh?.primaryTool && h(Badge, { tone: 'info' }, `工具：${rawText(zh.primaryTool)}`),
+                        zh?.toolTypeLabel && h(Badge, { tone: 'neutral' }, zh.toolTypeLabel),
+                        selectedSkill.license?.selected && h(Badge, { tone: 'neutral' }, `许可：${rawText(selectedSkill.license.selected)}`),
+                        selectedSkill.source?.version && h(Badge, { tone: 'neutral' }, `版本 ${rawText(selectedSkill.source.version)}`))))),
 
               h('div', { className: 'bioeyes-library-inspector-footer' },
                 sessionId && h('button', {
@@ -879,18 +1014,122 @@ export function LibraryPage({
                 h('button', { type: 'button', 'aria-pressed': !templateOriginal, onClick: () => setTemplateViewMode('zh') }, '中文介绍'),
                 h('button', { type: 'button', 'aria-pressed': templateOriginal, onClick: () => setTemplateViewMode('source') }, '查看原文'))),
             h('div', { key: templateViewMode, className: 'bioeyes-library-inspector-body', role: 'region', tabIndex: 0, 'aria-label': '工作流模板说明' },
-              selectedTemplate.description && h('p', { className: 'bioeyes-muted', style: { margin: 0 } },
-                templateOriginal ? rawText(selectedTemplate.description)
-                  : selectedTemplate.descriptionZh ? rawText(selectedTemplate.descriptionZh) : '暂无中文简介，可切换到原文查看。'),
-              Array.isArray(selectedTemplate.steps) && selectedTemplate.steps.length > 0 && h('div', { className: 'bioeyes-stack' },
-                h('strong', {}, '模板步骤结构'),
-                ...selectedTemplate.steps.map((st, idx) => h('div', { key: st.id || idx, className: 'bioeyes-file-row' },
-                  h('div', { className: 'bioeyes-stack', style: { gap: '2px' } },
-                    h('span', {}, `${idx + 1}. ${rawText((!templateOriginal && st.titleZh) || st.title || st.id)}`),
-                    (templateOriginal ? st.notes : st.notesZh) && h('span', { className: 'bioeyes-muted' }, rawText(templateOriginal ? st.notes : st.notesZh))),
-                  h('div', { className: 'bioeyes-row' },
-                    st.phase && h(Badge, { tone: 'neutral' }, rawText((!templateOriginal && st.phaseZh) || st.phase)),
-                    st.optional && h(Badge, { tone: 'warn' }, '可选')))))),
+              (() => {
+                const tplParams = Array.isArray(selectedTemplate.params) ? selectedTemplate.params : [];
+                const tplStages = Array.isArray(selectedTemplate.stages) ? selectedTemplate.stages : [];
+                const tplPrompts = Array.isArray(selectedTemplate.samplePrompts) ? selectedTemplate.samplePrompts : [];
+                const stepsArr = Array.isArray(selectedTemplate.steps) ? selectedTemplate.steps : [];
+                const sendTemplateWithPrompt = customPrompt => onSendToChat({
+                  kind: 'custom',
+                  title: `内置模板参考：${rawText(selectedTemplate.name || selectedTemplate.id)}`,
+                  summary: selectedTemplate.description || `${selectedTemplate.category || '科研'} 内置工作流模板`,
+                  content: clipUtf8([
+                    `模板名称：${rawText(selectedTemplate.name || selectedTemplate.id)}`,
+                    selectedTemplate.category ? `分类：${selectedTemplate.category}` : '',
+                    selectedTemplate.description ? `说明：${selectedTemplate.description}` : '',
+                    tplParams.length ? `参数：\n${tplParams.map(p => `- ${p.name}: ${p.label || p.name}${p.required === false ? ' (optional)' : ' (required)'}${p.defaultValue ? ` [default=${p.defaultValue}]` : ''}`).join('\n')}` : '',
+                    stepsArr.length ? `步骤：\n${stepsArr.map((s, i) => `${i + 1}. ${s.title || s.id}${s.phase ? ` [${s.phase}]` : ''}${s.notes ? ` — ${s.notes}` : ''}`).join('\n')}` : '',
+                  ].filter(Boolean).join('\n'), 10000),
+                  prompt: customPrompt,
+                });
+
+                if (templateOriginal) {
+                  return h(React.Fragment, {},
+                    selectedTemplate.description && h('p', { className: 'bioeyes-muted', style: { margin: 0 } }, rawText(selectedTemplate.description)),
+                    tplParams.length > 0 && h('div', { className: 'bioeyes-stack' },
+                      h('strong', {}, `输入参数定义（${tplParams.length}）`),
+                      ...tplParams.map((p, idx) => h('div', { key: p.name || idx, className: 'bioeyes-file-row' },
+                        h('div', { className: 'bioeyes-stack', style: { gap: '2px' } },
+                          h('span', { className: 'bioeyes-mono' }, `${rawText(p.name)} · ${rawText(p.label)}`),
+                          p.help && h('span', { className: 'bioeyes-muted' }, rawText(p.help))),
+                        h(Badge, { tone: p.required === false ? 'neutral' : 'warn' }, p.required === false ? 'optional' : 'required')))),
+                    stepsArr.length > 0 && h('div', { className: 'bioeyes-stack' },
+                      h('strong', {}, '模板步骤结构'),
+                      ...stepsArr.map((st, idx) => h('div', { key: st.id || idx, className: 'bioeyes-file-row' },
+                        h('div', { className: 'bioeyes-stack', style: { gap: '2px' } },
+                          h('span', {}, `${idx + 1}. ${rawText(st.title || st.id)}`),
+                          st.notes && h('span', { className: 'bioeyes-muted' }, rawText(st.notes))),
+                        h('div', { className: 'bioeyes-row' },
+                          st.phase && h(Badge, { tone: 'neutral' }, rawText(st.phase)),
+                          st.optional && h(Badge, { tone: 'warn' }, '可选'))))));
+                }
+
+                const useStageGroups = tplStages.length > 1 && stepsArr.length > 4;
+                return h(React.Fragment, {},
+                  h('div', { className: 'bioeyes-intro-lead' },
+                    h('h4', {}, '流程简介'),
+                    h('p', { style: { margin: 0 } },
+                      selectedTemplate.descriptionZh ? rawText(selectedTemplate.descriptionZh)
+                        : selectedTemplate.description ? '暂无中文简介，可切换到原文查看。'
+                          : '内置标准化科研分析流程模板，发送给主 Agent 后可结合项目数据自动定制。')),
+
+                  tplParams.length > 0 && h('div', { className: 'bioeyes-intro-block' },
+                    h('div', { className: 'bioeyes-row-between' },
+                      h('h4', {}, `运行前需要准备什么（${tplParams.length} 项参数）`),
+                      h('span', { className: 'bioeyes-muted' }, '标「可选」的项可交由 AI 协助查找或留空')),
+                    h('div', { className: 'bioeyes-param-grid' },
+                      ...tplParams.map((p, idx) => {
+                        const hintParts = [
+                          p.helpZh || p.placeholderZh,
+                          p.defaultValue ? `默认：${p.defaultValue}` : '',
+                        ].filter(Boolean);
+                        return h('div', { key: p.name || idx, className: 'bioeyes-param-card' },
+                          h('div', { className: 'bioeyes-row-between', style: { gap: '6px' } },
+                            h('strong', {}, rawText(p.labelZh || p.label || p.name)),
+                            h(Badge, { tone: p.required === false ? 'neutral' : 'warn' }, p.required === false ? '可选' : '必填')),
+                          hintParts.length > 0 && h('span', { className: 'bioeyes-muted' }, hintParts.join(' · ')));
+                      }))),
+
+                  tplPrompts.length > 0 && h('div', { className: 'bioeyes-intro-block bioeyes-intro-prompts' },
+                    h('div', { className: 'bioeyes-row-between' },
+                      h('h4', {}, '你可以这样让 AI 开工'),
+                      h('span', { className: 'bioeyes-muted' }, '复制或直接发给当前会话')),
+                    ...tplPrompts.map((entry, idx) => h('div', { key: idx, className: 'bioeyes-intro-prompt-card' },
+                      h('div', { className: 'bioeyes-row-between', style: { gap: '6px' } },
+                        entry.tag && h(Badge, { tone: 'info' }, entry.tag),
+                        h('div', { className: 'bioeyes-row', style: { gap: '5px' } },
+                          h('button', {
+                            type: 'button',
+                            className: 'bioeyes-btn-compact',
+                            onClick: () => copyPromptText(entry.text, '模板启动句'),
+                          }, '复制'),
+                          sessionId && h('button', {
+                            type: 'button',
+                            className: 'bioeyes-link-btn',
+                            disabled: requestBusy,
+                            onClick: () => sendTemplateWithPrompt(entry.text),
+                          }, '带此句发给会话 →'))),
+                      h('p', { style: { margin: 0 } }, `“${rawText(entry.text)}”`)))),
+
+                  stepsArr.length > 0 && h('div', { className: 'bioeyes-stack' },
+                    h('div', { className: 'bioeyes-row-between' },
+                      h('strong', {}, `模板步骤结构（共 ${stepsArr.length} 步）`),
+                      useStageGroups && h('span', { className: 'bioeyes-muted' }, `已按 ${tplStages.length} 个阶段归组`)),
+                    ...(useStageGroups
+                      ? tplStages.map((stage, stageIdx) => h('details', {
+                        key: `${stage.key}-${stageIdx}`,
+                        className: 'bioeyes-intro-details bioeyes-stage-group',
+                        open: stageIdx < 2,
+                      },
+                      h('summary', { className: 'bioeyes-intro-summary' },
+                        h('span', {}, `阶段 ${stageIdx + 1}：${stage.label}`),
+                        h(Badge, { tone: stage.tone || 'neutral' }, `${stage.steps.length} 步`)),
+                      h('div', { className: 'bioeyes-intro-details-body' },
+                        ...stage.steps.map((st, idx) => h('div', { key: st.id || idx, className: 'bioeyes-file-row' },
+                          h('div', { className: 'bioeyes-stack', style: { gap: '2px' } },
+                            h('span', {}, `${st.index || idx + 1}. ${rawText(st.titleZh || st.title || st.id)}`),
+                            st.notesZh && h('span', { className: 'bioeyes-muted' }, rawText(st.notesZh))),
+                          h('div', { className: 'bioeyes-row' },
+                            st.phaseZh && h(Badge, { tone: 'neutral' }, rawText(st.phaseZh)),
+                            st.optional && h(Badge, { tone: 'warn' }, '可选')))))))
+                      : stepsArr.map((st, idx) => h('div', { key: st.id || idx, className: 'bioeyes-file-row' },
+                        h('div', { className: 'bioeyes-stack', style: { gap: '2px' } },
+                          h('span', {}, `${idx + 1}. ${rawText(st.titleZh || st.title || st.id)}`),
+                          st.notesZh && h('span', { className: 'bioeyes-muted' }, rawText(st.notesZh))),
+                        h('div', { className: 'bioeyes-row' },
+                          st.phase && h(Badge, { tone: 'neutral' }, rawText(st.phaseZh || st.phase)),
+                          st.optional && h(Badge, { tone: 'warn' }, '可选')))))));
+              })()),
             h('div', { className: 'bioeyes-library-inspector-footer' },
               sessionId && h('button', {
                 type: 'button',

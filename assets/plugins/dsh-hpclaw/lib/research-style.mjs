@@ -595,6 +595,114 @@ export const researchCss = `
   border: 1px dashed var(--research-border-strong);
   background: var(--research-bg);
 }
+.bioeyes-intro-meta-bar {
+  padding-bottom: 6px;
+  border-bottom: 1px solid var(--research-border);
+}
+.bioeyes-intro-lead {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  padding: 10px 12px;
+  border-radius: 7px;
+  border: 1px solid color-mix(in srgb, var(--research-accent) 26%, var(--research-border));
+  border-left: 3px solid var(--research-accent);
+  background: color-mix(in srgb, var(--research-accent) 5%, var(--research-bg));
+}
+.bioeyes-intro-lead h4,
+.bioeyes-intro-block h4 {
+  margin: 0;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--research-muted);
+}
+.bioeyes-intro-lead p {
+  font-size: 13px;
+  line-height: 1.6;
+  color: var(--research-text);
+}
+.bioeyes-intro-block {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+.bioeyes-intro-prompt-card {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  padding: 8px 10px;
+  border-radius: 7px;
+  border: 1px solid var(--research-border);
+  background: var(--research-bg);
+  font-size: 12.5px;
+  line-height: 1.55;
+}
+.bioeyes-intro-caps {
+  padding: 2px 0;
+}
+.bioeyes-intro-details {
+  border-radius: 7px;
+  border: 1px solid var(--research-border);
+  background: var(--research-bg);
+  min-width: 0;
+}
+.bioeyes-intro-summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 6px 10px;
+  padding: 8px 10px;
+  cursor: pointer;
+  font-size: 12px;
+  font-weight: 500;
+  user-select: none;
+}
+.bioeyes-intro-details-body {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 8px 10px 10px;
+  border-top: 1px solid var(--research-border);
+  font-size: 12px;
+}
+.bioeyes-intro-outline-group {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.bioeyes-intro-footnote {
+  background: transparent;
+  border-style: dashed;
+}
+.bioeyes-related-chip {
+  background: var(--research-bg);
+}
+.bioeyes-related-chip:hover:not(:disabled) {
+  border-color: var(--research-accent);
+  color: var(--research-accent);
+}
+.bioeyes-param-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(220px, 100%), 1fr));
+  gap: 7px;
+  min-width: 0;
+}
+.bioeyes-param-card {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  padding: 7px 9px;
+  border-radius: 7px;
+  border: 1px solid var(--research-border);
+  background: var(--research-bg);
+  font-size: 12px;
+  min-width: 0;
+}
+.bioeyes-stage-group .bioeyes-file-row {
+  background: var(--research-surface);
+}
 
 /* Compact Cluster Strip + 3-Col Dual-Pane Files & Slide Preview (② 集群与文件) */
 .bioeyes-cluster-strip {
@@ -1484,6 +1592,9 @@ export const researchCss = `
   .bioeyes-library-corpus-split {
     min-height: 250px;
     grid-template-rows: minmax(0, 1fr) minmax(0, 3fr);
+  }
+  .bioeyes-param-grid {
+    grid-template-columns: minmax(0, 1fr);
   }
 }
 @container bioeyes-library-content (max-width: 500px) or (max-height: 330px) {

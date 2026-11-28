@@ -3,7 +3,7 @@ import fs from 'node:fs';
 import crypto from 'node:crypto';
 import { createResearchStore } from './research-store.mjs';
 import { createResearchCatalog } from './research-catalog.mjs';
-import { buildSkillDisplayZh, localizeTemplateDisplay, parseSkillDisplayMeta } from './research-catalog-l10n.mjs';
+import { buildSkillDisplayZh, localizeTemplateDisplay, parseSkillDisplayMeta, resolveRelatedSkillsZh } from './research-catalog-l10n.mjs';
 import { createResearchRetrieval } from './research-retrieval.mjs';
 import { createResearchEmbedding } from './research-embedding.mjs';
 import { createResearchBatchEngine } from './research-batch.mjs';
@@ -457,10 +457,13 @@ function summarizeResources(services, redact) {
   }
 }
 
-function decorateSkillForGui(item) {
+function decorateSkillForGui(item, allSkillItems = null) {
   if (!item || item.kind !== 'skill') return item;
   const baseZh = buildSkillDisplayZh(item);
   const contentMeta = typeof item.content === 'string' && item.content ? parseSkillDisplayMeta(item.content) : null;
+  const relatedSkills = contentMeta && allSkillItems
+    ? resolveRelatedSkillsZh(contentMeta.relatedSkills, allSkillItems)
+    : [];
   return {
     ...item,
     displayZh: {
@@ -471,6 +474,9 @@ function decorateSkillForGui(item) {
         primaryTool: contentMeta.primaryTool || baseZh.primaryTool,
         versionCompatibility: contentMeta.versionCompatibility,
         outline: contentMeta.outline,
+        outlineGroups: contentMeta.outlineGroups,
+        capabilities: contentMeta.capabilities,
+        relatedSkills,
       } : {}),
     },
   };
@@ -480,7 +486,12 @@ function queryCatalogResources(services, query, redact, { projectId } = {}) {
   const id = query.get('id')?.trim();
   if (id) {
     const resource = services.catalog.detail({ id });
-    return { resource: resource ? sanitizeResearchValue(decorateSkillForGui(resource), redact) : null };
+    if (!resource) return { resource: null };
+    let allSkillItems = null;
+    if (resource.kind === 'skill' && typeof services.catalog.search === 'function') {
+      try { allSkillItems = services.catalog.search({ kind: 'skill' }); } catch { allSkillItems = null; }
+    }
+    return { resource: sanitizeResearchValue(decorateSkillForGui(resource, allSkillItems), redact) };
   }
   const q = query.get('q') || '';
   const kindRaw = query.get('kind')?.trim() || '';
@@ -1896,6 +1907,15 @@ export async function researchGlobalTemplatesRead(runtime, bridge, query, signal
       category: String(wf.category || '未分类'),
       stepsCount: Array.isArray(wf.steps) ? wf.steps.length : 0,
       paramsCount: Array.isArray(wf.params) ? wf.params.length : 0,
+      params: (Array.isArray(wf.params) ? wf.params : []).slice(0, 24).map(p => ({
+        name: String(p?.name || ''),
+        label: String(p?.label || p?.name || ''),
+        type: p?.type ? String(p.type) : 'text',
+        required: p?.required !== false,
+        defaultValue: p?.defaultValue !== undefined && p?.defaultValue !== null ? String(p.defaultValue) : '',
+        help: p?.help ? String(p.help) : '',
+        placeholder: p?.placeholder ? String(p.placeholder) : '',
+      })).filter(p => p.name || p.label),
       keywords: Array.isArray(wf.keywords) ? wf.keywords.map(k => String(k)) : [],
       steps: (Array.isArray(wf.steps) ? wf.steps : []).map((step, idx) => ({
         id: String(step?.id || `step-${idx + 1}`),
@@ -1913,7 +1933,8 @@ export async function researchGlobalTemplatesRead(runtime, bridge, query, signal
     if (categoryFilter && categoryFilter !== 'all' && item.category !== categoryFilter) return false;
     if (!q) return true;
     const stepTitles = (item.steps || []).flatMap(st => [st.title, st.titleZh || '']);
-    const haystack = [item.id, item.name, item.nameZh || '', item.description, item.category, ...(item.keywords || []), ...stepTitles].join(' ').toLocaleLowerCase();
+    const paramLabels = (item.params || []).flatMap(p => [p.name, p.label, p.labelZh || '']);
+    const haystack = [item.id, item.name, item.nameZh || '', item.description, item.descriptionZh || '', item.category, item.categoryZh || '', ...(item.keywords || []), ...stepTitles, ...paramLabels].join(' ').toLocaleLowerCase();
     return haystack.includes(q);
   });
   return {

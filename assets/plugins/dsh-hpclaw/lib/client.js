@@ -27,7 +27,7 @@ var __toESM = (mod, isNodeMode, target) => (target = mod != null ? __create(__ge
 ));
 var __toCommonJS = (mod) => __copyProps(__defProp({}, "__esModule", { value: true }), mod);
 
-// staging/bioeyes-pub018/assets/plugins/dsh-hpclaw/lib/client.mjs
+// staging/bioeyes-dsh-hpclaw-sync/assets/plugins/dsh-hpclaw/lib/client.mjs
 var client_exports = {};
 __export(client_exports, {
   Workbench: () => Workbench,
@@ -38,10 +38,10 @@ __export(client_exports, {
 module.exports = __toCommonJS(client_exports);
 var import_react7 = __toESM(require("react"), 1);
 
-// staging/bioeyes-pub018/assets/plugins/dsh-hpclaw/lib/research-client.mjs
+// staging/bioeyes-dsh-hpclaw-sync/assets/plugins/dsh-hpclaw/lib/research-client.mjs
 var import_react = __toESM(require("react"), 1);
 
-// staging/bioeyes-pub018/assets/plugins/dsh-hpclaw/lib/research-style.mjs
+// staging/bioeyes-dsh-hpclaw-sync/assets/plugins/dsh-hpclaw/lib/research-style.mjs
 var RESEARCH_STYLE_ID = "bioeyes-research-style";
 var researchCss = `
 .bioeyes-research {
@@ -635,6 +635,114 @@ var researchCss = `
   border-radius: 6px;
   border: 1px dashed var(--research-border-strong);
   background: var(--research-bg);
+}
+.bioeyes-intro-meta-bar {
+  padding-bottom: 6px;
+  border-bottom: 1px solid var(--research-border);
+}
+.bioeyes-intro-lead {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  padding: 10px 12px;
+  border-radius: 7px;
+  border: 1px solid color-mix(in srgb, var(--research-accent) 26%, var(--research-border));
+  border-left: 3px solid var(--research-accent);
+  background: color-mix(in srgb, var(--research-accent) 5%, var(--research-bg));
+}
+.bioeyes-intro-lead h4,
+.bioeyes-intro-block h4 {
+  margin: 0;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--research-muted);
+}
+.bioeyes-intro-lead p {
+  font-size: 13px;
+  line-height: 1.6;
+  color: var(--research-text);
+}
+.bioeyes-intro-block {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+.bioeyes-intro-prompt-card {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  padding: 8px 10px;
+  border-radius: 7px;
+  border: 1px solid var(--research-border);
+  background: var(--research-bg);
+  font-size: 12.5px;
+  line-height: 1.55;
+}
+.bioeyes-intro-caps {
+  padding: 2px 0;
+}
+.bioeyes-intro-details {
+  border-radius: 7px;
+  border: 1px solid var(--research-border);
+  background: var(--research-bg);
+  min-width: 0;
+}
+.bioeyes-intro-summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 6px 10px;
+  padding: 8px 10px;
+  cursor: pointer;
+  font-size: 12px;
+  font-weight: 500;
+  user-select: none;
+}
+.bioeyes-intro-details-body {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 8px 10px 10px;
+  border-top: 1px solid var(--research-border);
+  font-size: 12px;
+}
+.bioeyes-intro-outline-group {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.bioeyes-intro-footnote {
+  background: transparent;
+  border-style: dashed;
+}
+.bioeyes-related-chip {
+  background: var(--research-bg);
+}
+.bioeyes-related-chip:hover:not(:disabled) {
+  border-color: var(--research-accent);
+  color: var(--research-accent);
+}
+.bioeyes-param-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(220px, 100%), 1fr));
+  gap: 7px;
+  min-width: 0;
+}
+.bioeyes-param-card {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  padding: 7px 9px;
+  border-radius: 7px;
+  border: 1px solid var(--research-border);
+  background: var(--research-bg);
+  font-size: 12px;
+  min-width: 0;
+}
+.bioeyes-stage-group .bioeyes-file-row {
+  background: var(--research-surface);
 }
 
 /* Compact Cluster Strip + 3-Col Dual-Pane Files & Slide Preview (\u2461 \u96C6\u7FA4\u4E0E\u6587\u4EF6) */
@@ -1526,6 +1634,9 @@ var researchCss = `
     min-height: 250px;
     grid-template-rows: minmax(0, 1fr) minmax(0, 3fr);
   }
+  .bioeyes-param-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
 }
 @container bioeyes-library-content (max-width: 500px) or (max-height: 330px) {
   .bioeyes-library-inspector:not(.bioeyes-library-skill-inspector, .bioeyes-library-result-inspector) {
@@ -1569,7 +1680,7 @@ var researchCss = `
 }
 `;
 
-// staging/bioeyes-pub018/assets/plugins/dsh-hpclaw/lib/research-client-store.mjs
+// staging/bioeyes-dsh-hpclaw-sync/assets/plugins/dsh-hpclaw/lib/research-client-store.mjs
 var WORKBENCH_TABS = Object.freeze([
   "experiments",
   "files",
@@ -2050,7 +2161,7 @@ function createResearchClientStore() {
 }
 var researchStore = createResearchClientStore();
 
-// staging/bioeyes-pub018/assets/plugins/dsh-hpclaw/lib/research-client.mjs
+// staging/bioeyes-dsh-hpclaw-sync/assets/plugins/dsh-hpclaw/lib/research-client.mjs
 var RESEARCH_TAB_ID = "bioeyes-research";
 var API = "api/dsh-hpclaw/research";
 var h = import_react.default.createElement;
@@ -4176,10 +4287,10 @@ function applyResearchClient(ctx) {
   }, ResearchSidebar)), "hpclaw: research sidebar content");
 }
 
-// staging/bioeyes-pub018/assets/plugins/dsh-hpclaw/lib/research-page-experiments.mjs
+// staging/bioeyes-dsh-hpclaw-sync/assets/plugins/dsh-hpclaw/lib/research-page-experiments.mjs
 var import_react3 = __toESM(require("react"), 1);
 
-// staging/bioeyes-pub018/assets/plugins/dsh-hpclaw/lib/research-dag.mjs
+// staging/bioeyes-dsh-hpclaw-sync/assets/plugins/dsh-hpclaw/lib/research-dag.mjs
 var import_react2 = __toESM(require("react"), 1);
 var h2 = import_react2.default.createElement;
 var NODE_W = 204;
@@ -4896,7 +5007,7 @@ function BatchDagView({
   );
 }
 
-// staging/bioeyes-pub018/assets/plugins/dsh-hpclaw/lib/research-page-experiments.mjs
+// staging/bioeyes-dsh-hpclaw-sync/assets/plugins/dsh-hpclaw/lib/research-page-experiments.mjs
 var h3 = import_react3.default.createElement;
 function workflowsForBatch(workflows, batch) {
   if (!Array.isArray(workflows) || !batch?.projectId) return [];
@@ -5608,7 +5719,7 @@ function ExperimentsPage({
   );
 }
 
-// staging/bioeyes-pub018/assets/plugins/dsh-hpclaw/lib/research-page-files.mjs
+// staging/bioeyes-dsh-hpclaw-sync/assets/plugins/dsh-hpclaw/lib/research-page-files.mjs
 var import_react4 = __toESM(require("react"), 1);
 var h4 = import_react4.default.createElement;
 var EMPTY_PROFILE_FORM = {
@@ -8224,10 +8335,10 @@ ${jobLogText}` : ""
   );
 }
 
-// staging/bioeyes-pub018/assets/plugins/dsh-hpclaw/lib/research-page-library.mjs
+// staging/bioeyes-dsh-hpclaw-sync/assets/plugins/dsh-hpclaw/lib/research-page-library.mjs
 var import_react6 = __toESM(require("react"), 1);
 
-// staging/bioeyes-pub018/assets/plugins/dsh-hpclaw/lib/research-locator.mjs
+// staging/bioeyes-dsh-hpclaw-sync/assets/plugins/dsh-hpclaw/lib/research-locator.mjs
 function researchLocatorParts(locator = {}) {
   const parts = [];
   if (locator.page) parts.push(`\u7B2C ${locator.page} \u9875`);
@@ -8238,7 +8349,7 @@ function researchLocatorParts(locator = {}) {
   return parts;
 }
 
-// staging/bioeyes-pub018/assets/plugins/dsh-hpclaw/lib/research-icons.mjs
+// staging/bioeyes-dsh-hpclaw-sync/assets/plugins/dsh-hpclaw/lib/research-icons.mjs
 var import_react5 = __toESM(require("react"), 1);
 var h5 = import_react5.default.createElement;
 var GLYPHS = Object.freeze({
@@ -8299,7 +8410,7 @@ function ResearchIcon({ kind = "workbench", size = 18, className = "bioeyes-nati
   }, ...children.map(([tag, attrs], index) => h5(tag, { ...attrs, key: `${kind}-${index}` })));
 }
 
-// staging/bioeyes-pub018/assets/plugins/dsh-hpclaw/lib/research-page-library.mjs
+// staging/bioeyes-dsh-hpclaw-sync/assets/plugins/dsh-hpclaw/lib/research-page-library.mjs
 var h6 = import_react6.default.createElement;
 var SKILL_STATUSES = [
   ["", "\u5168\u90E8\u72B6\u6001"],
@@ -8353,6 +8464,7 @@ function LibraryPage({
   const [catalogPage, setCatalogPage] = (0, import_react6.useState)(null);
   const [catalogFacets, setCatalogFacets] = (0, import_react6.useState)(null);
   const catalogRequest = (0, import_react6.useRef)(null);
+  const pendingSkillJumpRef = (0, import_react6.useRef)("");
   const [resourcesLoading, setResourcesLoading] = (0, import_react6.useState)(false);
   const [loadingMore, setLoadingMore] = (0, import_react6.useState)(false);
   const [resourcesError, setResourcesError] = (0, import_react6.useState)("");
@@ -8470,7 +8582,13 @@ function LibraryPage({
       const items = Array.isArray(data?.resources) ? data.resources : [];
       setCatalogPage({ scope: request.scope, data: { ...data, resources: items } });
       if (data.summary) setCatalogFacets({ category: skillCategory, recommended, data: data.summary });
-      setSelectedResourceId((prev) => prev && items.some((i) => i.id === prev) ? prev : items[0]?.id || "");
+      const pendingId = pendingSkillJumpRef.current;
+      if (pendingId && items.some((i) => i.id === pendingId)) {
+        pendingSkillJumpRef.current = "";
+        setSelectedResourceId(pendingId);
+      } else {
+        setSelectedResourceId((prev) => prev && items.some((i) => i.id === prev) ? prev : items[0]?.id || "");
+      }
       setResourcesLoading(false);
     }).catch((error) => {
       if (isCurrent() && !controller.signal.aborted) {
@@ -8649,6 +8767,35 @@ function LibraryPage({
     if (category === "corpus") triggerRetrievalSearch("");
     else if (category === "templates") setTemplatesQuery("");
     else setResourceQuery("");
+  }
+  function copyPromptText(promptText, label = "\u793A\u4F8B\u6307\u4EE4") {
+    const clean = String(promptText || "").trim();
+    if (!clean) return;
+    try {
+      const writeText = globalThis.navigator?.clipboard?.writeText;
+      if (typeof writeText === "function") {
+        void Promise.resolve(writeText.call(globalThis.navigator.clipboard, clean)).catch(() => {
+        });
+      }
+    } catch {
+    }
+    onShowToast?.("ok", `\u5DF2\u590D\u5236${label}\uFF0C\u53EF\u76F4\u63A5\u7C98\u8D34\u5230 DSH \u4F1A\u8BDD\u4F7F\u7528\u3002`);
+  }
+  function handleJumpRelatedSkill(rel) {
+    if (!rel?.id) return;
+    setDetailViewMode("zh");
+    if (resourceItems.some((item) => item.id === rel.id)) {
+      setSelectedResourceId(rel.id);
+      return;
+    }
+    const queryText = String(rel.query || rel.ref || "").trim();
+    pendingSkillJumpRef.current = rel.id;
+    setCategory("skills");
+    setSkillCategory("");
+    setSkillSubcategory("");
+    setSkillStatus("");
+    setSearchDrafts((prev) => ({ ...prev, skills: queryText }));
+    setResourceQuery(queryText);
   }
   async function handleLoadMoreSkills() {
     const request = catalogRequest.current;
@@ -8979,7 +9126,12 @@ function LibraryPage({
               h6(
                 "div",
                 { className: "bioeyes-row-between" },
-                h6("h3", { style: { margin: 0 } }, displayTitle),
+                h6(
+                  "div",
+                  { className: "bioeyes-stack", style: { gap: "2px" } },
+                  h6("h3", { style: { margin: 0 } }, displayTitle),
+                  displayTitle !== technicalTitle && h6("span", { className: "bioeyes-mono bioeyes-muted bioeyes-truncate" }, technicalTitle)
+                ),
                 h6(
                   Badge,
                   { tone: selectedSkill.active ? "ok" : statusTone(selectedSkill.status) },
@@ -9010,70 +9162,213 @@ function LibraryPage({
               "div",
               { key: effectiveMode, className: "bioeyes-library-inspector-body", role: "region", tabIndex: 0, "aria-label": "\u6280\u80FD\u8BF4\u660E\u6B63\u6587" },
               selectedSkill.contentUnavailableReason && h6("p", { className: "bioeyes-muted", style: { margin: 0 } }, humanizeReason(selectedSkill.contentUnavailableReason)),
-              effectiveMode === "zh" && hasChineseIntro ? h6(
+              effectiveMode === "zh" && hasChineseIntro ? (() => {
+                const capabilities = Array.isArray(zh.capabilities) ? zh.capabilities : [];
+                const samplePrompts = Array.isArray(zh.samplePrompts) ? zh.samplePrompts : [];
+                const outlineGroups = Array.isArray(zh.outlineGroups) ? zh.outlineGroups : [];
+                const fallbackOutline = Array.isArray(zh.outline) ? zh.outline : [];
+                const totalGroupedOutline = outlineGroups.reduce((n, g) => n + (Array.isArray(g.items) ? g.items.length : 0), 0);
+                const relatedSkills = Array.isArray(zh.relatedSkills) ? zh.relatedSkills : [];
+                const sendSkillPrompt = (promptText) => skillContent && onSendToChat({
+                  kind: "custom",
+                  title: `\u79D1\u7814\u6280\u80FD\u53C2\u8003\uFF1A${technicalTitle}`,
+                  summary: selectedSkill.description || selectedSkill.path,
+                  content: clipUtf8([
+                    `Skill: ${technicalTitle}`,
+                    `Path: ${selectedSkill.path}`,
+                    selectedSkill.description ? `Description: ${selectedSkill.description}` : "",
+                    `
+${skillContent}`
+                  ].filter(Boolean).join("\n"), 1e4),
+                  prompt: promptText
+                });
+                return h6(
+                  import_react6.default.Fragment,
+                  {},
+                  // Compact metadata strip at top
+                  h6(
+                    "div",
+                    { className: "bioeyes-row bioeyes-intro-meta-bar", style: { gap: "5px" } },
+                    zh.primaryTool && h6(Badge, { tone: "info" }, `\u5DE5\u5177\uFF1A${rawText(zh.primaryTool)}`),
+                    zh.toolTypeLabel && h6(Badge, { tone: "neutral" }, zh.toolTypeLabel),
+                    catDisplay && h6(Badge, { tone: "neutral" }, catDisplay),
+                    selectedSkill.license?.selected && h6(Badge, { tone: "neutral" }, `\u8BB8\u53EF\uFF1A${rawText(selectedSkill.license.selected)}`)
+                  ),
+                  // Primary value lead card
+                  h6(
+                    "div",
+                    { className: "bioeyes-intro-lead" },
+                    h6("h4", {}, "\u529F\u80FD\u7B80\u4ECB"),
+                    h6("p", { style: { margin: 0 } }, rawText(zh.summary || selectedSkill.description))
+                  ),
+                  // When to use block
+                  zh.whenToUse && h6(
+                    "div",
+                    { className: "bioeyes-intro-block" },
+                    h6("h4", {}, "\u9002\u7528\u573A\u666F"),
+                    h6("p", { style: { margin: 0 } }, rawText(zh.whenToUse))
+                  ),
+                  // Ready-to-use AI prompt starters
+                  samplePrompts.length > 0 && h6(
+                    "div",
+                    { className: "bioeyes-intro-block bioeyes-intro-prompts" },
+                    h6(
+                      "div",
+                      { className: "bioeyes-row-between" },
+                      h6("h4", {}, "\u4F60\u53EF\u4EE5\u8FD9\u6837\u5BF9 AI \u8BF4"),
+                      h6("span", { className: "bioeyes-muted" }, "\u590D\u5236\u6216\u76F4\u63A5\u53D1\u7ED9\u5F53\u524D\u4F1A\u8BDD")
+                    ),
+                    ...samplePrompts.map((entry, idx) => h6(
+                      "div",
+                      { key: idx, className: "bioeyes-intro-prompt-card" },
+                      h6(
+                        "div",
+                        { className: "bioeyes-row-between", style: { gap: "6px" } },
+                        entry.tag && h6(Badge, { tone: "info" }, entry.tag),
+                        h6(
+                          "div",
+                          { className: "bioeyes-row", style: { gap: "5px" } },
+                          h6("button", {
+                            type: "button",
+                            className: "bioeyes-btn-compact",
+                            onClick: () => copyPromptText(entry.text, "\u5BF9\u8BDD\u793A\u4F8B")
+                          }, "\u590D\u5236"),
+                          sessionId && skillContent && h6("button", {
+                            type: "button",
+                            className: "bioeyes-link-btn",
+                            disabled: requestBusy,
+                            onClick: () => sendSkillPrompt(entry.text)
+                          }, "\u5E26\u6B64\u53E5\u53D1\u7ED9\u4F1A\u8BDD \u2192")
+                        )
+                      ),
+                      h6("p", { style: { margin: 0 } }, `\u201C${rawText(entry.text)}\u201D`)
+                    ))
+                  ),
+                  // Auto-extracted capability highlights
+                  capabilities.length > 0 && h6(
+                    "div",
+                    { className: "bioeyes-row bioeyes-intro-caps", style: { gap: "6px" } },
+                    h6("span", { className: "bioeyes-muted" }, "\u6307\u5357\u81EA\u5E26\uFF1A"),
+                    ...capabilities.map((cap) => h6(Badge, { key: cap.id || cap.label, tone: "ok" }, `\u2713 ${cap.label}`))
+                  ),
+                  // Grouped bilingual outline map (or legacy flat outline fallback)
+                  outlineGroups.length > 0 ? h6(
+                    "details",
+                    { className: "bioeyes-intro-details", open: totalGroupedOutline <= 8 },
+                    h6(
+                      "summary",
+                      { className: "bioeyes-intro-summary" },
+                      h6("span", {}, `\u6307\u5357\u7AE0\u8282\u5BFC\u8BFB\uFF08\u5171 ${totalGroupedOutline} \u8282\uFF0C\u5DF2\u6309\u4E3B\u9898\u5206\u7EC4\uFF09`),
+                      skillDetailIsMarkdown && h6("button", {
+                        type: "button",
+                        className: "bioeyes-link-btn",
+                        onClick: (event) => {
+                          event.preventDefault();
+                          event.stopPropagation();
+                          setDetailViewMode("en");
+                        }
+                      }, `\u67E5\u770B${originalGuideLabel} \u2192`)
+                    ),
+                    h6(
+                      "div",
+                      { className: "bioeyes-intro-details-body" },
+                      ...outlineGroups.map((grp) => h6(
+                        "div",
+                        { key: grp.group, className: "bioeyes-intro-outline-group" },
+                        h6("strong", { className: "bioeyes-muted" }, grp.group),
+                        h6(
+                          "ul",
+                          { style: { margin: "2px 0 0", paddingLeft: "18px" } },
+                          ...grp.items.map((heading, idx) => h6(
+                            "li",
+                            { key: idx },
+                            h6("span", {}, heading.zh),
+                            heading.en && h6("span", { className: "bioeyes-muted" }, ` \xB7 ${heading.en}`)
+                          ))
+                        )
+                      ))
+                    )
+                  ) : fallbackOutline.length > 0 && h6(
+                    "div",
+                    { className: "bioeyes-intro-section" },
+                    h6("h4", {}, "\u6307\u5357\u7AE0\u8282\u5BFC\u8BFB"),
+                    h6(
+                      "ul",
+                      { style: { margin: "2px 0 0", paddingLeft: "18px" } },
+                      ...fallbackOutline.map((heading, idx) => h6("li", { key: idx }, heading))
+                    )
+                  ),
+                  // Clickable related skills chain
+                  relatedSkills.length > 0 && h6(
+                    "div",
+                    { className: "bioeyes-intro-block bioeyes-intro-related" },
+                    h6(
+                      "div",
+                      { className: "bioeyes-row-between" },
+                      h6("h4", {}, "\u63A8\u8350\u914D\u5957\u6280\u80FD"),
+                      h6("span", { className: "bioeyes-muted" }, "\u70B9\u51FB\u76F4\u63A5\u67E5\u770B\u8BE6\u60C5")
+                    ),
+                    h6(
+                      "div",
+                      { className: "bioeyes-row", style: { gap: "6px" } },
+                      ...relatedSkills.map((rel) => h6("button", {
+                        key: rel.id || rel.ref,
+                        type: "button",
+                        className: "bioeyes-btn-compact bioeyes-related-chip",
+                        title: rel.subcategoryLabel ? `${rel.subcategoryLabel} \xB7 ${rel.ref}` : rel.ref,
+                        onClick: () => handleJumpRelatedSkill(rel)
+                      }, rel.titleZh || rel.ref))
+                    )
+                  ),
+                  // Compact collapsible technical footnote (preserves English-invocation notice clearly without visual clutter)
+                  h6(
+                    "details",
+                    { className: "bioeyes-intro-details bioeyes-intro-footnote" },
+                    h6(
+                      "summary",
+                      { className: "bioeyes-intro-summary bioeyes-muted" },
+                      "\u4E2D\u6587\u4EC5\u7528\u4E8E\u5BFC\u8BFB\uFF0C\u6A21\u578B\u8C03\u7528\u539F\u7248\u89C4\u8303\uFF08\u82F1\u6587\u6280\u80FD\u4FDD\u6301\u82F1\u6587\uFF09 \xB7 \u67E5\u770B\u9A8C\u8BC1\u7248\u672C\u4E0E\u8DEF\u5F84"
+                    ),
+                    h6(
+                      "div",
+                      { className: "bioeyes-intro-details-body bioeyes-muted" },
+                      zh.versionCompatibility && h6(Line, { label: "\u53C2\u8003\u9A8C\u8BC1\u7248\u672C", raw: true, value: zh.versionCompatibility }),
+                      h6(Line, { label: "\u8D44\u6E90\u8DEF\u5F84", raw: true, value: selectedSkill.path }),
+                      selectedSkill.source?.version && h6(Line, { label: "\u6765\u6E90\u7248\u672C", raw: true, value: `v${selectedSkill.source.version}` }),
+                      h6("p", { style: { margin: 0 } }, "\u53D1\u9001\u5230\u4F1A\u8BDD\u65F6\u63D0\u4F9B\u6709\u957F\u5EA6\u4E0A\u9650\u7684\u539F\u6587\u6458\u5F55\uFF1B\u6DFB\u52A0\u5230\u79D1\u7814\u6A21\u5F0F\u540E\uFF0C\u5982\u542B\u786C\u7F16\u7801\u96C6\u7FA4\u8DEF\u5F84\u4F1A\u6309\u9700\u81EA\u52A8\u53C2\u6570\u5316\u3002")
+                    )
+                  )
+                );
+              })() : h6(
                 import_react6.default.Fragment,
                 {},
+                selectedSkill.content && h6(
+                  "div",
+                  { className: "bioeyes-stack" },
+                  selectedSkill.contentTruncated && h6(
+                    "div",
+                    { className: "bioeyes-row" },
+                    h6(Badge, { tone: "warn" }, "\u5DF2\u6309 32 KiB \u622A\u65AD")
+                  ),
+                  skillDetailIsMarkdown && effectiveMode === "en" ? h6(MarkdownPreview, { content: String(selectedSkill.content), stripFrontmatter: true }) : h6("pre", { className: "bioeyes-pre" }, rawText(typeof selectedSkill.content === "string" ? selectedSkill.content : safeJson(selectedSkill.content)))
+                ),
                 h6(
                   "div",
-                  { className: "bioeyes-intro-section" },
-                  h6("h4", {}, "\u529F\u80FD\u7B80\u4ECB"),
-                  h6("p", { style: { margin: 0 } }, rawText(zh.summary || selectedSkill.description))
-                ),
-                zh.whenToUse && h6(
-                  "div",
-                  { className: "bioeyes-intro-section" },
-                  h6("h4", {}, "\u9002\u7528\u573A\u666F"),
-                  h6("p", { style: { margin: 0 } }, rawText(zh.whenToUse))
-                ),
-                (zh.primaryTool || zh.toolTypeLabel || zh.versionCompatibility) && h6(
-                  "div",
-                  { className: "bioeyes-intro-section" },
-                  h6("h4", {}, "\u6838\u5FC3\u5DE5\u5177\u4E0E\u8FD0\u884C\u73AF\u5883"),
-                  zh.primaryTool && h6(Line, { label: "\u6838\u5FC3\u5DE5\u5177", raw: true, value: zh.primaryTool }),
-                  zh.toolTypeLabel && h6(Line, { label: "\u5DE5\u5177\u5F62\u6001", raw: true, value: zh.toolTypeLabel }),
-                  zh.versionCompatibility && h6(Line, { label: "\u53C2\u8003\u9A8C\u8BC1\u7248\u672C", raw: true, value: zh.versionCompatibility })
-                ),
-                Array.isArray(zh.outline) && zh.outline.length > 0 && h6(
-                  "div",
-                  { className: "bioeyes-intro-section" },
-                  h6("h4", {}, "\u6A21\u578B\u8C03\u7528\u6307\u5357\u7AE0\u8282\u5927\u7EB2"),
+                  { className: "bioeyes-stack bioeyes-library-skill-meta" },
                   h6(
-                    "ul",
-                    { style: { margin: "2px 0 0", paddingLeft: "18px" } },
-                    ...zh.outline.map((heading, idx) => h6("li", { key: idx }, heading))
+                    "span",
+                    { className: "bioeyes-mono bioeyes-muted" },
+                    displayTitle !== technicalTitle ? `${technicalTitle} \xB7 ${rawText(selectedSkill.path)}` : rawText(selectedSkill.path)
+                  ),
+                  h6(
+                    "div",
+                    { className: "bioeyes-row", style: { gap: "5px" } },
+                    catDisplay && h6(Badge, { tone: "neutral" }, catDisplay),
+                    zh?.primaryTool && h6(Badge, { tone: "info" }, `\u5DE5\u5177\uFF1A${rawText(zh.primaryTool)}`),
+                    zh?.toolTypeLabel && h6(Badge, { tone: "neutral" }, zh.toolTypeLabel),
+                    selectedSkill.license?.selected && h6(Badge, { tone: "neutral" }, `\u8BB8\u53EF\uFF1A${rawText(selectedSkill.license.selected)}`),
+                    selectedSkill.source?.version && h6(Badge, { tone: "neutral" }, `\u7248\u672C ${rawText(selectedSkill.source.version)}`)
                   )
-                ),
-                h6(
-                  "div",
-                  { className: "bioeyes-intro-note" },
-                  "\u4E2D\u6587\u4EC5\u7528\u4E8E\u5BFC\u8BFB\u3002\u6A21\u578B\u4F7F\u7528\u539F\u6587\u89C4\u8303\uFF0C\u82F1\u6587\u6280\u80FD\u4FDD\u6301\u82F1\u6587\u3002\u53D1\u9001\u5230\u4F1A\u8BDD\u65F6\u63D0\u4F9B\u6709\u957F\u5EA6\u4E0A\u9650\u7684\u539F\u6587\u6458\u5F55\u3002\u91C7\u7528\u540E\u4F1A\u6309\u9700\u8F6C\u6362\u96C6\u7FA4\u8DEF\u5F84\u3002"
-                )
-              ) : selectedSkill.content && h6(
-                "div",
-                { className: "bioeyes-stack" },
-                selectedSkill.contentTruncated && h6(
-                  "div",
-                  { className: "bioeyes-row" },
-                  h6(Badge, { tone: "warn" }, "\u5DF2\u6309 32 KiB \u622A\u65AD")
-                ),
-                skillDetailIsMarkdown && effectiveMode === "en" ? h6(MarkdownPreview, { content: String(selectedSkill.content), stripFrontmatter: true }) : h6("pre", { className: "bioeyes-pre" }, rawText(typeof selectedSkill.content === "string" ? selectedSkill.content : safeJson(selectedSkill.content)))
-              ),
-              h6(
-                "div",
-                { className: "bioeyes-stack bioeyes-library-skill-meta" },
-                h6(
-                  "span",
-                  { className: "bioeyes-mono bioeyes-muted" },
-                  displayTitle !== technicalTitle ? `${technicalTitle} \xB7 ${rawText(selectedSkill.path)}` : rawText(selectedSkill.path)
-                ),
-                h6(
-                  "div",
-                  { className: "bioeyes-row", style: { gap: "5px" } },
-                  catDisplay && h6(Badge, { tone: "neutral" }, catDisplay),
-                  zh?.primaryTool && h6(Badge, { tone: "info" }, `\u5DE5\u5177\uFF1A${rawText(zh.primaryTool)}`),
-                  zh?.toolTypeLabel && h6(Badge, { tone: "neutral" }, zh.toolTypeLabel),
-                  selectedSkill.license?.selected && h6(Badge, { tone: "neutral" }, `\u8BB8\u53EF\uFF1A${rawText(selectedSkill.license.selected)}`),
-                  selectedSkill.source?.version && h6(Badge, { tone: "neutral" }, `\u7248\u672C ${rawText(selectedSkill.source.version)}`)
                 )
               )
             ),
@@ -9231,32 +9526,211 @@ ${skillContent}`
           h6(
             "div",
             { key: templateViewMode, className: "bioeyes-library-inspector-body", role: "region", tabIndex: 0, "aria-label": "\u5DE5\u4F5C\u6D41\u6A21\u677F\u8BF4\u660E" },
-            selectedTemplate.description && h6(
-              "p",
-              { className: "bioeyes-muted", style: { margin: 0 } },
-              templateOriginal ? rawText(selectedTemplate.description) : selectedTemplate.descriptionZh ? rawText(selectedTemplate.descriptionZh) : "\u6682\u65E0\u4E2D\u6587\u7B80\u4ECB\uFF0C\u53EF\u5207\u6362\u5230\u539F\u6587\u67E5\u770B\u3002"
-            ),
-            Array.isArray(selectedTemplate.steps) && selectedTemplate.steps.length > 0 && h6(
-              "div",
-              { className: "bioeyes-stack" },
-              h6("strong", {}, "\u6A21\u677F\u6B65\u9AA4\u7ED3\u6784"),
-              ...selectedTemplate.steps.map((st, idx) => h6(
-                "div",
-                { key: st.id || idx, className: "bioeyes-file-row" },
+            (() => {
+              const tplParams = Array.isArray(selectedTemplate.params) ? selectedTemplate.params : [];
+              const tplStages = Array.isArray(selectedTemplate.stages) ? selectedTemplate.stages : [];
+              const tplPrompts = Array.isArray(selectedTemplate.samplePrompts) ? selectedTemplate.samplePrompts : [];
+              const stepsArr = Array.isArray(selectedTemplate.steps) ? selectedTemplate.steps : [];
+              const sendTemplateWithPrompt = (customPrompt) => onSendToChat({
+                kind: "custom",
+                title: `\u5185\u7F6E\u6A21\u677F\u53C2\u8003\uFF1A${rawText(selectedTemplate.name || selectedTemplate.id)}`,
+                summary: selectedTemplate.description || `${selectedTemplate.category || "\u79D1\u7814"} \u5185\u7F6E\u5DE5\u4F5C\u6D41\u6A21\u677F`,
+                content: clipUtf8([
+                  `\u6A21\u677F\u540D\u79F0\uFF1A${rawText(selectedTemplate.name || selectedTemplate.id)}`,
+                  selectedTemplate.category ? `\u5206\u7C7B\uFF1A${selectedTemplate.category}` : "",
+                  selectedTemplate.description ? `\u8BF4\u660E\uFF1A${selectedTemplate.description}` : "",
+                  tplParams.length ? `\u53C2\u6570\uFF1A
+${tplParams.map((p) => `- ${p.name}: ${p.label || p.name}${p.required === false ? " (optional)" : " (required)"}${p.defaultValue ? ` [default=${p.defaultValue}]` : ""}`).join("\n")}` : "",
+                  stepsArr.length ? `\u6B65\u9AA4\uFF1A
+${stepsArr.map((s, i) => `${i + 1}. ${s.title || s.id}${s.phase ? ` [${s.phase}]` : ""}${s.notes ? ` \u2014 ${s.notes}` : ""}`).join("\n")}` : ""
+                ].filter(Boolean).join("\n"), 1e4),
+                prompt: customPrompt
+              });
+              if (templateOriginal) {
+                return h6(
+                  import_react6.default.Fragment,
+                  {},
+                  selectedTemplate.description && h6("p", { className: "bioeyes-muted", style: { margin: 0 } }, rawText(selectedTemplate.description)),
+                  tplParams.length > 0 && h6(
+                    "div",
+                    { className: "bioeyes-stack" },
+                    h6("strong", {}, `\u8F93\u5165\u53C2\u6570\u5B9A\u4E49\uFF08${tplParams.length}\uFF09`),
+                    ...tplParams.map((p, idx) => h6(
+                      "div",
+                      { key: p.name || idx, className: "bioeyes-file-row" },
+                      h6(
+                        "div",
+                        { className: "bioeyes-stack", style: { gap: "2px" } },
+                        h6("span", { className: "bioeyes-mono" }, `${rawText(p.name)} \xB7 ${rawText(p.label)}`),
+                        p.help && h6("span", { className: "bioeyes-muted" }, rawText(p.help))
+                      ),
+                      h6(Badge, { tone: p.required === false ? "neutral" : "warn" }, p.required === false ? "optional" : "required")
+                    ))
+                  ),
+                  stepsArr.length > 0 && h6(
+                    "div",
+                    { className: "bioeyes-stack" },
+                    h6("strong", {}, "\u6A21\u677F\u6B65\u9AA4\u7ED3\u6784"),
+                    ...stepsArr.map((st, idx) => h6(
+                      "div",
+                      { key: st.id || idx, className: "bioeyes-file-row" },
+                      h6(
+                        "div",
+                        { className: "bioeyes-stack", style: { gap: "2px" } },
+                        h6("span", {}, `${idx + 1}. ${rawText(st.title || st.id)}`),
+                        st.notes && h6("span", { className: "bioeyes-muted" }, rawText(st.notes))
+                      ),
+                      h6(
+                        "div",
+                        { className: "bioeyes-row" },
+                        st.phase && h6(Badge, { tone: "neutral" }, rawText(st.phase)),
+                        st.optional && h6(Badge, { tone: "warn" }, "\u53EF\u9009")
+                      )
+                    ))
+                  )
+                );
+              }
+              const useStageGroups = tplStages.length > 1 && stepsArr.length > 4;
+              return h6(
+                import_react6.default.Fragment,
+                {},
                 h6(
                   "div",
-                  { className: "bioeyes-stack", style: { gap: "2px" } },
-                  h6("span", {}, `${idx + 1}. ${rawText(!templateOriginal && st.titleZh || st.title || st.id)}`),
-                  (templateOriginal ? st.notes : st.notesZh) && h6("span", { className: "bioeyes-muted" }, rawText(templateOriginal ? st.notes : st.notesZh))
+                  { className: "bioeyes-intro-lead" },
+                  h6("h4", {}, "\u6D41\u7A0B\u7B80\u4ECB"),
+                  h6(
+                    "p",
+                    { style: { margin: 0 } },
+                    selectedTemplate.descriptionZh ? rawText(selectedTemplate.descriptionZh) : selectedTemplate.description ? "\u6682\u65E0\u4E2D\u6587\u7B80\u4ECB\uFF0C\u53EF\u5207\u6362\u5230\u539F\u6587\u67E5\u770B\u3002" : "\u5185\u7F6E\u6807\u51C6\u5316\u79D1\u7814\u5206\u6790\u6D41\u7A0B\u6A21\u677F\uFF0C\u53D1\u9001\u7ED9\u4E3B Agent \u540E\u53EF\u7ED3\u5408\u9879\u76EE\u6570\u636E\u81EA\u52A8\u5B9A\u5236\u3002"
+                  )
                 ),
-                h6(
+                tplParams.length > 0 && h6(
                   "div",
-                  { className: "bioeyes-row" },
-                  st.phase && h6(Badge, { tone: "neutral" }, rawText(!templateOriginal && st.phaseZh || st.phase)),
-                  st.optional && h6(Badge, { tone: "warn" }, "\u53EF\u9009")
+                  { className: "bioeyes-intro-block" },
+                  h6(
+                    "div",
+                    { className: "bioeyes-row-between" },
+                    h6("h4", {}, `\u8FD0\u884C\u524D\u9700\u8981\u51C6\u5907\u4EC0\u4E48\uFF08${tplParams.length} \u9879\u53C2\u6570\uFF09`),
+                    h6("span", { className: "bioeyes-muted" }, "\u6807\u300C\u53EF\u9009\u300D\u7684\u9879\u53EF\u4EA4\u7531 AI \u534F\u52A9\u67E5\u627E\u6216\u7559\u7A7A")
+                  ),
+                  h6(
+                    "div",
+                    { className: "bioeyes-param-grid" },
+                    ...tplParams.map((p, idx) => {
+                      const hintParts = [
+                        p.helpZh || p.placeholderZh,
+                        p.defaultValue ? `\u9ED8\u8BA4\uFF1A${p.defaultValue}` : ""
+                      ].filter(Boolean);
+                      return h6(
+                        "div",
+                        { key: p.name || idx, className: "bioeyes-param-card" },
+                        h6(
+                          "div",
+                          { className: "bioeyes-row-between", style: { gap: "6px" } },
+                          h6("strong", {}, rawText(p.labelZh || p.label || p.name)),
+                          h6(Badge, { tone: p.required === false ? "neutral" : "warn" }, p.required === false ? "\u53EF\u9009" : "\u5FC5\u586B")
+                        ),
+                        hintParts.length > 0 && h6("span", { className: "bioeyes-muted" }, hintParts.join(" \xB7 "))
+                      );
+                    })
+                  )
+                ),
+                tplPrompts.length > 0 && h6(
+                  "div",
+                  { className: "bioeyes-intro-block bioeyes-intro-prompts" },
+                  h6(
+                    "div",
+                    { className: "bioeyes-row-between" },
+                    h6("h4", {}, "\u4F60\u53EF\u4EE5\u8FD9\u6837\u8BA9 AI \u5F00\u5DE5"),
+                    h6("span", { className: "bioeyes-muted" }, "\u590D\u5236\u6216\u76F4\u63A5\u53D1\u7ED9\u5F53\u524D\u4F1A\u8BDD")
+                  ),
+                  ...tplPrompts.map((entry, idx) => h6(
+                    "div",
+                    { key: idx, className: "bioeyes-intro-prompt-card" },
+                    h6(
+                      "div",
+                      { className: "bioeyes-row-between", style: { gap: "6px" } },
+                      entry.tag && h6(Badge, { tone: "info" }, entry.tag),
+                      h6(
+                        "div",
+                        { className: "bioeyes-row", style: { gap: "5px" } },
+                        h6("button", {
+                          type: "button",
+                          className: "bioeyes-btn-compact",
+                          onClick: () => copyPromptText(entry.text, "\u6A21\u677F\u542F\u52A8\u53E5")
+                        }, "\u590D\u5236"),
+                        sessionId && h6("button", {
+                          type: "button",
+                          className: "bioeyes-link-btn",
+                          disabled: requestBusy,
+                          onClick: () => sendTemplateWithPrompt(entry.text)
+                        }, "\u5E26\u6B64\u53E5\u53D1\u7ED9\u4F1A\u8BDD \u2192")
+                      )
+                    ),
+                    h6("p", { style: { margin: 0 } }, `\u201C${rawText(entry.text)}\u201D`)
+                  ))
+                ),
+                stepsArr.length > 0 && h6(
+                  "div",
+                  { className: "bioeyes-stack" },
+                  h6(
+                    "div",
+                    { className: "bioeyes-row-between" },
+                    h6("strong", {}, `\u6A21\u677F\u6B65\u9AA4\u7ED3\u6784\uFF08\u5171 ${stepsArr.length} \u6B65\uFF09`),
+                    useStageGroups && h6("span", { className: "bioeyes-muted" }, `\u5DF2\u6309 ${tplStages.length} \u4E2A\u9636\u6BB5\u5F52\u7EC4`)
+                  ),
+                  ...useStageGroups ? tplStages.map((stage, stageIdx) => h6(
+                    "details",
+                    {
+                      key: `${stage.key}-${stageIdx}`,
+                      className: "bioeyes-intro-details bioeyes-stage-group",
+                      open: stageIdx < 2
+                    },
+                    h6(
+                      "summary",
+                      { className: "bioeyes-intro-summary" },
+                      h6("span", {}, `\u9636\u6BB5 ${stageIdx + 1}\uFF1A${stage.label}`),
+                      h6(Badge, { tone: stage.tone || "neutral" }, `${stage.steps.length} \u6B65`)
+                    ),
+                    h6(
+                      "div",
+                      { className: "bioeyes-intro-details-body" },
+                      ...stage.steps.map((st, idx) => h6(
+                        "div",
+                        { key: st.id || idx, className: "bioeyes-file-row" },
+                        h6(
+                          "div",
+                          { className: "bioeyes-stack", style: { gap: "2px" } },
+                          h6("span", {}, `${st.index || idx + 1}. ${rawText(st.titleZh || st.title || st.id)}`),
+                          st.notesZh && h6("span", { className: "bioeyes-muted" }, rawText(st.notesZh))
+                        ),
+                        h6(
+                          "div",
+                          { className: "bioeyes-row" },
+                          st.phaseZh && h6(Badge, { tone: "neutral" }, rawText(st.phaseZh)),
+                          st.optional && h6(Badge, { tone: "warn" }, "\u53EF\u9009")
+                        )
+                      ))
+                    )
+                  )) : stepsArr.map((st, idx) => h6(
+                    "div",
+                    { key: st.id || idx, className: "bioeyes-file-row" },
+                    h6(
+                      "div",
+                      { className: "bioeyes-stack", style: { gap: "2px" } },
+                      h6("span", {}, `${idx + 1}. ${rawText(st.titleZh || st.title || st.id)}`),
+                      st.notesZh && h6("span", { className: "bioeyes-muted" }, rawText(st.notesZh))
+                    ),
+                    h6(
+                      "div",
+                      { className: "bioeyes-row" },
+                      st.phase && h6(Badge, { tone: "neutral" }, rawText(st.phaseZh || st.phase)),
+                      st.optional && h6(Badge, { tone: "warn" }, "\u53EF\u9009")
+                    )
+                  ))
                 )
-              ))
-            )
+              );
+            })()
           ),
           h6(
             "div",
@@ -9718,7 +10192,7 @@ ${stepsArr.map((s, i) => `${i + 1}. ${s.title || s.id}${s.phase ? ` [${s.phase}]
   );
 }
 
-// staging/bioeyes-pub018/assets/plugins/dsh-hpclaw/lib/client.mjs
+// staging/bioeyes-dsh-hpclaw-sync/assets/plugins/dsh-hpclaw/lib/client.mjs
 var name = "hpclaw";
 var inject = ["slots", "sidebarRightTabs", "layout", "uiSession"];
 var h7 = import_react7.default.createElement;
