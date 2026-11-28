@@ -67,6 +67,10 @@ export function createTeamTransferGuards(localFiles, { resolveSession } = {}) {
     if (!adapter || typeof adapter !== 'object') throw new Error('transfer adapter is required');
     return {
       ...adapter,
+      localFingerprint: async localPath => {
+        await assertAsync(localPath, { write: false });
+        return adapter.localFingerprint(localPath);
+      },
       localSize: async localPath => {
         await assertAsync(localPath, { write: false });
         return adapter.localSize(localPath);

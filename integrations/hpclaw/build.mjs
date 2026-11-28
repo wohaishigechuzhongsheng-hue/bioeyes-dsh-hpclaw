@@ -1,4 +1,4 @@
-// Reproducible HPClaw adaptation. Upstream checkout stays unchanged.
+// Reproducible TRACE adaptation. Upstream checkout stays unchanged.
 import fs from 'node:fs';
 import path from 'node:path';
 import crypto from 'node:crypto';
@@ -7,6 +7,7 @@ import { pathToFileURL, fileURLToPath } from 'node:url';
 import { createRequire } from 'node:module';
 import { buildHpclawClient } from './build-client.mjs';
 import { createResearchPreviewAdapter } from './research-preview-adapter.mjs';
+import { createTraceAdapter } from './trace-adapter.mjs';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const root = path.resolve(here, '../..');
@@ -96,6 +97,11 @@ function collectPackage(directory) {
 function collectInputs(files) { for (const file of files) { const dir = packageOwner(path.resolve(source, file)); if (dir) collectPackage(dir); } }
 const serverAdapter = JSON.stringify(path.join(here, 'server-adapter.mjs'));
 const tarReader = JSON.stringify(path.join(here, 'tar-reader.mjs'));
+const siteRuleImport = /^import \{ ([A-Z][A-Z0-9_]*)_RULES_EN \} from [^\n]+\n/m;
+const siteId = siteRuleImport.exec(read(path.join(source, 'server', 'ai', 'agentRunner.ts')))?.[1];
+if (!siteId) throw new Error('Expected upstream site rules were not found');
+const siteName = new RegExp(siteId, 'gi');
+const siteScheduler = new RegExp('lsf-' + siteId, 'gi');
 const backendPlugin = {
   name: 'hpclaw-team-adapter',
   setup(build) {
@@ -108,57 +114,14 @@ const backendPlugin = {
     }));
     build.onLoad({ filter: /(?:agentRunner|fileRecognizer|skillIndex|chromatinWorkflowVariants)\.ts$/ }, args => {
       const contents = read(args.path)
-        .replace(/^import \{ NCPGR_RULES_EN \} from [^\n]+\n/m, '')
-        .replaceAll('$' + '{NCPGR_RULES_EN}', '')
-        .replace(/lsf-ncpgr/gi, 'lsf-local')
-        .replace(/ncpgr/gi, 'cluster')
+        .replace(siteRuleImport, '')
+        .replaceAll('$' + '{' + siteId + '_RULES_EN}', '')
+        .replace(siteScheduler, 'lsf-local')
+        .replace(siteName, 'cluster')
         .replace(/(placeholder:\s*['"])\/[^'"]+(['"])/g, '$1/path/to/project$2');
       return { contents, loader: 'ts', resolveDir: path.dirname(args.path) };
     });
 
-    build.onLoad({ filter: /server\.ts$/ }, args => {
-      if (path.resolve(args.path) !== path.join(source, 'server.ts')) return;
-      let text = read(args.path);
-      text = 'import { createTeamAdapter, createTeamProfile } from ' + serverAdapter + ';\n' + text;
-      text = 'import { registerPrivateStore } from ' + JSON.stringify(path.join(here, 'private-store.mjs')) + ';\n' + text;
-      text = 'import { teamAgentConfig } from ' + JSON.stringify(path.join(here, 'agent-policy.mjs')) + ';\n' + text;
-      text = 'import { registerTeamLocalFiles, createWindowsDirectoryPicker } from ' + JSON.stringify(path.join(here, 'team-local-files.mjs')) + ';\n' + text;
-      text = 'import { createTeamTransferGuards } from ' + JSON.stringify(path.join(here, 'team-transfer-guard.mjs')) + ';\n' + text;
-      text = 'import { registerTeamRemoteEdits } from ' + JSON.stringify(path.join(here, 'team-remote-edits.mjs')) + ';\n' + text;
-      text = 'import { setTeamWorkspaceFiles } from ' + JSON.stringify(path.join(here, 'team-workspace-guard.mjs')) + ';\n' + text;
-      text = once(text, 'const app = express();', [
-        'const app = express();',
-        'const teamAdapter = createTeamAdapter({token:process.env.HPCLAW_TEAM_TOKEN,gatewayOrigin:process.env.HPCLAW_TEAM_GATEWAY_ORIGIN,gatewayToken:process.env.HPCLAW_TEAM_GATEWAY_TOKEN,serverOrigin:"http://127.0.0.1:"+PORT});',
-        'app.use(teamAdapter.middleware);',
-        'app.use((req,res,next)=>{if(req.path.startsWith("/api/dsh") || req.path.startsWith("/api/bridge"))return res.status(404).json({error:"Old sidecar disabled in team integration"});req.headers["x-hpclaw-bridge"]=getBridgeToken();next();});',
-        'app.get("/api/team/sessions",(_req,res)=>res.json({success:true,sessions:[...sessions.values()].map(s=>({sessionId:s.id,host:s.info.host,port:s.info.port,username:s.info.username,home:s.home,state:s.cluster.state,scheduler:s.cluster.scheduler,hostKeyFingerprint:s.info.fingerprint}))}));',
-      ].join('\n'));
-      text = once(text, 'allowRequest: (req, callback) => callback(null, !webAccessConfig.enabled || webAccess.originAllowed(req.headers.origin)),', 'allowRequest: (req, callback) => callback(null, teamAdapter.middleware.authorizeSocketHandshake(req)),');
-      text = once(text, 'dsh: !IS_COMPETITION_EDITION && !PUBLIC_WORKER,', 'dsh: false, teamIntegration: true,');
-      text = once(text, "app.use(express.urlencoded({ extended: true }));", [
-        "app.use(express.urlencoded({ extended: true }));",
-        'registerPrivateStore(app,{dataRoot:DATA_ROOT,keyHex:process.env.HPCLAW_ENCRYPTION_KEY});',
-        'const teamLocalFiles=registerTeamLocalFiles(app,{dataRoot:DATA_ROOT,protectedPaths:JSON.parse(process.env.HPCLAW_TEAM_PROTECTED_PATHS || "[]"),picker:createWindowsDirectoryPicker()});',
-        'setTeamWorkspaceFiles(teamLocalFiles);',
-        'const teamTransferGuards=createTeamTransferGuards(teamLocalFiles,{resolveSession:(id)=>resolveRemoteFileSession(id)});',
-        'registerTeamRemoteEdits(app,{localFiles:teamLocalFiles,resolveSession:getSession});',
-        'app.use((req,res,next)=>{try{if(req.path==="/api/ai/stream" && req.body){req.body.agentConfig=teamAgentConfig(req.body.agentConfig);for(const root of [req.body.workspace,...(Array.isArray(req.body.workspaces)?req.body.workspaces:[])].filter(Boolean))teamLocalFiles.assertPathSync(root);}next();}catch(e){res.status(403).json({error:e.message});}});',
-      ].join('\n'));
-      text = once(text, 'registerLocalFileRoutes(app);\nregisterTransferRoutes(app, io, resolveRemoteFileSession);', [
-        'app.use("/api/local/files",teamTransferGuards.legacyLocalFilesMiddleware());',
-        'registerLocalFileRoutes(app,{dataRoot:teamLocalFiles.defaultRoot});',
-        'registerTransferRoutes(app, io, resolveRemoteFileSession, teamTransferGuards);',
-      ].join('\n'));
-      text = once(text, 'return { cluster: { exec: s.cluster.exec.bind(s.cluster) } };', 'return { cluster: { exec: s.cluster.exec.bind(s.cluster), scheduler: s.cluster.scheduler } };');
-      text = once(text,'      host: credentials.host,\n      port: credentials.port,\n      username: credentials.username,','      host: credentials.host,\n      port: credentials.port,\n      username: credentials.username,\n      fingerprint: credentials.expectedFingerprint,');
-      text = once(text, '    getDshSessionBinding,\n', '    getDshSessionBinding: (id) => { const s = getSession(id); return s ? {dshSessionId:id,sshSessionId:id,conversationKey:"team-cluster:"+id,workspaceRoot:teamLocalFiles.defaultRoot,confirmationPolicy:"state_changes",updatedAt:Date.now()} : undefined; },\n');
-      text = once(text, "app.get('/api/skills/search',", [
-        'app.post("/api/team/knowledge",async(req,res)=>{try{const index=await loadSkillIndexForRequest(req);const pack=new SkillOrchestrator(index,SkillGraphBuilder.build(index.skills),buildBibleChunks(index.skills.find(s=>s.filename==="SKILL" || s.filename==="SKILL.md")?.content || "")).buildPack({userQuery:String(req.body?.query || "").slice(0,4000),clusterHints:[],planHints:[],memoryHints:[],tokenBudget:Math.min(4000,Math.max(100,Number(req.body?.tokenBudget)||2000))});res.json({success:true,pack});}catch(e){res.status(400).json({error:e.message});}});',
-        "app.get('/api/skills/search',",
-      ].join('\n'));
-      text = 'import { SkillOrchestrator } from "./server/ai/skillOrchestrator";\nimport { SkillGraphBuilder } from "./server/ai/skillGraph";\nimport { buildBibleChunks } from "./server/ai/skillIndex";\n' + text;
-      return { contents: text, loader: 'ts', resolveDir: source };
-    });
     build.onLoad({ filter: /providerAdapters\.ts$/ }, args => {
       let text = read(args.path);
       const begin = text.indexOf('export function normalizeAIProfile('), end = text.indexOf('\nexport function resolveOpenAIEndpoint', begin);
@@ -167,7 +130,6 @@ const backendPlugin = {
       return { contents: text, loader: 'ts', resolveDir: path.dirname(args.path) };
     });
     build.onLoad({ filter: /serverAiProfile\.ts$/ }, args => ({ contents: 'export { saveServerAiProfile, loadServerAiProfile } from ' + JSON.stringify(path.join(here, 'server-profile.mjs')) + ';', loader: 'ts', resolveDir: path.dirname(args.path) }));
-    build.onLoad({ filter: /dshSidecar\.ts$/ }, () => ({ contents: 'export const getSidecarStatus=()=>({status:"stopped",reason:"Official team harness shared",restarts:0}); export const ensureSidecar=async()=>({ok:false,reason:"Old sidecar disabled"}); export function stopSidecar() {}', loader: 'ts' }));
     build.onLoad({ filter: /dshAgentRunner\.ts$/ }, () => ({ contents: 'export async function runDshAgent() { return "fallback"; }', loader: 'ts' }));
     build.onLoad({ filter: /skillInstaller\.ts$/ }, args => ({ contents: once(read(args.path), "import * as tar from 'tar';", 'import * as tar from ' + tarReader + ';'), loader: 'ts', resolveDir: path.dirname(args.path) }));
     build.onLoad({ filter: /localWorkspace\.ts$/ }, args => {
@@ -190,89 +152,12 @@ const backendPlugin = {
         "if (run.status !== 'blocked_env' && (!patch.status || patch.status === 'running')) run.status = 'running';"),
       loader: 'ts', resolveDir: path.dirname(args.path),
     }));
-    build.onLoad({ filter: /registerTransferRoutes\.ts$/ }, args => {
-      let text = read(args.path);
-      text = 'import { remoteMoveNoClobber, remoteMoveOverwrite } from ' + JSON.stringify(path.join(here, 'team-transfer-conflict.mjs')) + ';\n' + text;
-      text = once(text, '  resolveSession: ResolveTransferSession,\n', '  resolveSession: ResolveTransferSession,\n  teamGuards?: any,\n');
-      text = once(text, '    remoteRename: async (from, to, sessionId) => {\n      const sftp = getSftp(sessionId);\n      await renameRemoteForOverwrite(sftp, from, to);\n    },', [
-        '    remoteRename: async (from, to, sessionId) => {',
-        '      const sftp = getSftp(sessionId);',
-        '      await remoteMoveOverwrite({ sftp, from, to });',
-        '    },',
-        '    remoteMoveNoClobber: async (from: string, to: string, sessionId: string) => {',
-        '      const sftp = getSftp(sessionId);',
-        '      const session = resolveSession(sessionId);',
-        '      const execRemote = session?.cluster?.exec ? (cmd: string, _sid: string, ms?: number) => session.cluster.exec(cmd, ms ?? 15_000) : undefined;',
-        '      await remoteMoveNoClobber({ sftp, from, to, execRemote, sessionId });',
-        '    },',
-      ].join('\n'));
-      text = once(text, '  const adapter = createTransferAdapter(resolveSession);', '  const adapter = teamGuards ? teamGuards.wrapTransferAdapter(createTransferAdapter(resolveSession)) : createTransferAdapter(resolveSession);');
-      text = once(text, "      const conflictPolicy = (req.body?.conflictPolicy as string) || 'ask';", "      const conflictPolicy = (req.body?.conflictPolicy as string) || 'skip';");
-      text = once(text, '      const task = engine.enqueue({', '      await teamGuards?.assertTransferEnqueueScope(req.body);\n      const task = engine.enqueue({');
-      text = once(text, "        profileId: requiredString(req.body?.profileId, 'profileId'),", "        ...(teamGuards?{teamRemoteIdentity:teamGuards.sessionIdentity(session)}:{}),\n        profileId: requiredString(req.body?.profileId, 'profileId'),");
-      text = once(text, '    const removed = engine.clearCompleted(task => task.sessionId === sessionId);', [
-        '    const requestedIds = Array.isArray(req.body?.transferIds)',
-        '      ? new Set(req.body.transferIds.filter((id: unknown) => typeof id === "string" && id.trim()))',
-        '      : null;',
-        '    const removed = engine.clearCompleted(task => task.sessionId === sessionId && (!requestedIds || requestedIds.has(task.id)));',
-      ].join('\n'));
-      text = once(text,'    if (!task || task.sessionId !== sessionId) {','    try {if(task && task.sessionId!==sessionId)teamGuards?.recoverOwnedTask(task,sessionId,{metadataOnly:req.method==="DELETE"});}\n    catch(error){sendError(res,403,"TEAM_LOCAL_PATH_DENIED","Local file access denied; reselect the original directory before resuming");return undefined;}\n    if (!task || task.sessionId !== sessionId) {');
-      text = once(text,'engine.list().filter(task => task.sessionId === sessionId)','engine.list().filter(task => task.sessionId === sessionId || teamGuards?.canRecoverTask(task,sessionId))');
-      text = once(text, "      if (/is required|must be/.test(message)) {", "      if ((error as any)?.code === 'TEAM_LOCAL_PATH_DENIED') {\n        sendError(res, 403, 'TEAM_LOCAL_PATH_DENIED', 'Local file access denied');\n      } else if (/is required|must be/.test(message)) {");
-      return { contents:text,loader:'ts',resolveDir:path.dirname(args.path) };
-    });
-    build.onLoad({ filter: /transferEngine\.ts$/ }, args => {
-      let text = read(args.path);
-      text = 'import { assertTransferCommitSettled, precheckTransferConflict, finalizeTransferDestination } from ' + JSON.stringify(path.join(here, 'team-transfer-conflict.mjs')) + ';\n' + text;
-      for (const signature of ['pause(id: string)', 'resume(id: string, sessionId: string)', 'cancel(id: string)', 'retry(id: string, sessionId: string)']) {
-        const lookup = `  async ${signature}: Promise<void> {\n    const task = this.tasks.get(id);\n    if (!task) throw new Error('Task not found');`;
-        text = once(text, lookup, `${lookup}\n    assertTransferCommitSettled(task);`);
-      }
-      text = once(text, '  remoteRename(from: string, to: string, sessionId: string): Promise<void>;\n  localRename(from: string, to: string): Promise<void>;', [
-        '  remoteRename(from: string, to: string, sessionId: string): Promise<void>;',
-        '  remoteMoveNoClobber?(from: string, to: string, sessionId: string): Promise<void>;',
-        '  localRename(from: string, to: string): Promise<void>;',
-        '  localMoveNoClobber?(from: string, to: string): Promise<void>;',
-      ].join('\n'));
-      text = once(text, '    try {\n      if (task.direction === \'remote-copy\' && this.adapter.prepareRemoteCopy) {', [
-        '    try {',
-        '      assertTransferCommitSettled(task);',
-        '      await precheckTransferConflict({ task, adapter: this.adapter });',
-        '      if (signal.aborted) return;',
-        '      if (task.direction === \'remote-copy\' && this.adapter.prepareRemoteCopy) {',
-      ].join('\n'));
-      text = once(text, [
-        '        // Phase 3: atomic rename',
-        '        if (task.direction === \'upload\') {',
-        '          await this.adapter.remoteRename(task.temporaryPath, task.remotePath, task.sessionId!);',
-        '        } else if (task.direction === \'remote-copy\') {',
-        '          // remote-copy：localPath 存目标集群的最终路径',
-        '          await this.adapter.remoteRename(task.temporaryPath, task.localPath, task.sessionId!);',
-        '        } else {',
-        '          await this.adapter.localRename(task.temporaryPath, task.localPath);',
-        '        }',
-      ].join('\n'), [
-        '        // Phase 3: conflict-aware atomic finalization (no-clobber unless overwrite)',
-        '        await finalizeTransferDestination({ task, adapter: this.adapter, signal, persist: () => saveTasks([...this.tasks.values()]) });',
-      ].join('\n'));
-      text = once(text, '      await this.adapter.remoteRename(task.temporaryPath, task.localPath, dst);', '      await finalizeTransferDestination({ task, adapter: this.adapter, signal, persist: () => saveTasks([...this.tasks.values()]) });');
-      return { contents: text, loader: 'ts', resolveDir: path.dirname(args.path) };
-    });
-    build.onLoad({ filter: /transferStore\.ts$/ }, args => {
-      let text=read(args.path);
-      text=once(text,'interface PersistedTask {','interface PersistedTask {\n  teamRemoteIdentity?: unknown;');
-      text=once(text,'    profileId: task.profileId,','    profileId: task.profileId,\n    teamRemoteIdentity: (task as any).teamRemoteIdentity,');
-      text=once(text,'export async function saveTasks(tasks: TransferTask[]): Promise<void> {','let teamPersistence=Promise.resolve();\nexport function saveTasks(tasks: TransferTask[]): Promise<void> {\n  const snapshot=tasks.map(task=>({...task}));\n  const write=teamPersistence.catch(()=>{}).then(()=>saveTasksSnapshot(snapshot));\n  teamPersistence=write;return write;\n}\nasync function saveTasksSnapshot(tasks: TransferTask[]): Promise<void> {');
-      return {contents:text,loader:'ts',resolveDir:path.dirname(args.path)};
-    });
-    build.onLoad({ filter: /contextBuilder\.ts$/ }, args => ({ contents: once(once(read(args.path), "const label = (source?: string) => source === 'system' || source === 'lsf'\n    ? '[TRUSTED POLICY]'\n    : '[REFERENCE ONLY]';", "const label = (_source?: string) => '[REFERENCE ONLY]';"), "budget.request('skills', 28000)", "budget.request('skills', " + teamPolicy.skillContextTokens + ")"), loader: 'ts', resolveDir: path.dirname(args.path) }));
-    build.onLoad({ filter: /bridgeRoutes\.ts$/ }, args => ({ contents: once(read(args.path).replaceAll('/api/bridge/', '/api/team/remote/'), "const DSH_SESSION_HEADER = 'X-HPClaw-Dsh-Session';", "const DSH_SESSION_HEADER = 'X-SSH-Session-Id';"), loader: 'ts', resolveDir: path.dirname(args.path) }));
     build.onLoad({ filter: /agentLimits\.ts$/ }, () => ({ contents: 'export const MIN_AGENT_COMMANDS=5, MAX_AGENT_COMMANDS=' + teamPolicy.maxCommands + ', DEFAULT_AGENT_COMMANDS=' + teamPolicy.defaultCommands + '; export const MIN_AGENT_STEPS=10, MAX_AGENT_STEPS=' + teamPolicy.maxSteps + ', DEFAULT_AGENT_STEPS=' + teamPolicy.defaultSteps + ';', loader: 'ts' }));
   },
 };
-console.log('Building isolated HPClaw backend…');
+console.log('Building isolated TRACE backend…');
 const backend = await esbuild.build({ absWorkingDir: source, entryPoints: ['server.ts'], outfile: path.join(staging, 'server.cjs'), bundle: true, platform: 'node', format: 'cjs', target: 'node22', metafile: true,
-  external: ['ssh2', 'cpu-features', '*.node'], plugins: [backendPlugin, createResearchPreviewAdapter(source)], define: { 'process.env.NODE_ENV': '"production"' } });
+  external: ['ssh2', 'cpu-features', '*.node'], plugins: [createTraceAdapter({ source, here, read, once }), backendPlugin, createResearchPreviewAdapter(source)], define: { 'process.env.NODE_ENV': '"production"' } });
 collectInputs(Object.keys(backend.metafile.inputs));
 // The native DSH UI is bundled separately; the server uses this file as its SPA fallback.
 write(path.join(staging, 'dist', 'index.html'), '<!doctype html><html lang="en"><meta charset="utf-8"><title>BioEyes</title><p>Open the research workbench in DeepSeek Harness.</p></html>\n');
@@ -296,14 +181,14 @@ function copyDependency(name, fromDirectory = source) {
 }
 copyDependency('ssh2');
 if (licenseProblems.size) throw new Error('Distribution license gate failed:\n' + [...licenseProblems].map(([id, problem]) => id + ': ' + problem).join('\n'));
-for (const folder of ['skills', 'lsf_skills', 'pipelines', 'demo-assets']) {
+for (const folder of ['skills', 'lsf_skills', 'donau_skills', 'pipelines', 'demo-assets']) {
   copyTree(path.join(root, 'resources', folder), path.join(staging, folder));
 }
 write(path.join(staging, 'team-file-picker.ps1'), '\uFEFF' + fs.readFileSync(path.join(here, 'team-file-picker.ps1'), 'utf8').replace(/^\uFEFF/, ''));
 write(path.join(staging, 'licenses', 'HPClaw', 'LICENSE'), fs.readFileSync(path.join(source, 'LICENSE')));
 write(path.join(staging, 'licenses', 'BioSkills', 'LICENSE'), fs.readFileSync(path.join(root, 'resources', 'skills', 'bioSkills', 'LICENSE')));
 write(path.join(staging, 'package.json'), JSON.stringify({ name: 'hpclaw-team-runtime', version: upstream.version, private: true, license: 'MIT' }, null, 2) + '\n');
-write(path.join(staging, 'NOTICE.txt'), 'HPClaw (peacezha) and BioSkills (GPTomics) are MIT licensed. The resource copies have public configuration examples and updated synthetic demos. See manifest.json and licenses/ for the runtime inventory and original license texts.\n');
+write(path.join(staging, 'NOTICE.txt'), 'TRACE (peacezha) and BioSkills (GPTomics) are MIT licensed. The resource copies have public configuration examples and updated synthetic demos. See manifest.json and licenses/ for the runtime inventory and original license texts.\n');
 function inventory(directory, prefix = '') {
   return fs.readdirSync(directory, { withFileTypes: true }).flatMap(row => {
     const relative = normal(path.join(prefix, row.name)), file = path.join(directory, row.name);

@@ -1,6 +1,6 @@
 # BioEyes dsh-hpclaw
 
-BioEyes 科研工作台是 DeepSeek Harness 的第三方插件。公开版以 Windows 和官方 DSH 0.2.2-rc.5 为验证基线。
+BioEyes 科研工作台是 DeepSeek Harness 的第三方插件。0.1.8 内置 TRACE 0.5.18，以 Windows 和官方 DSH 0.2.2-rc.5 为验证基线。
 
 ## 安装
 
@@ -19,15 +19,15 @@ BioEyes 科研工作台是 DeepSeek Harness 的第三方插件。公开版以 Wi
 
 ```powershell
 git clone https://github.com/peacezha/TRACE.git HPClaw
-git -C HPClaw checkout --detach 8da3e690fc284eca404df0796b00bff94cb4a2a0
+git -C HPClaw checkout --detach 00a5e9ee09fbdc6d685e2ccd9a32cfcbb4687ac5
 npm --prefix HPClaw ci
 node integrations/hpclaw/build.mjs
 node integrations/hpclaw/verify-payload.mjs
 npm pack ./assets/plugins/dsh-hpclaw --ignore-scripts
 ```
 
-构建检查固定 HPClaw 提交、依赖锁、载荷及许可文本的摘要。官方 DSH 由使用者单独安装。真实集群、模型和联网检索须在各自环境中验收。
+构建检查固定 TRACE 提交、依赖锁、载荷及许可文本的摘要。官方 DSH 由使用者单独安装。真实集群、模型和联网检索须在各自环境中验收。
 
 ## 许可
 
-插件源码采用 MIT。HPClaw 来源和运行依赖许可见安装包内的 `payload/NOTICE.txt`、`payload/manifest.json` 和 `payload/licenses/`。
+插件源码采用 MIT。TRACE 来源和运行依赖许可见安装包内的 `payload/NOTICE.txt`、`payload/manifest.json` 和 `payload/licenses/`。

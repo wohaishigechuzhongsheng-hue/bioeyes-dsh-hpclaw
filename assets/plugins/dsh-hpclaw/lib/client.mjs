@@ -275,14 +275,14 @@ export function Workbench({ current, returnToConversation }) {
     }
   }
 
-  async function fetchJobLog({ jobId, mode = 'tail', sshSessionId: targetSshId = '', signal } = {}) {
+  async function fetchJobLog({ jobId, mode = 'tail', sshSessionId: targetSshId = '', batchId, signal } = {}) {
     const sid = targetSshId || effectiveSshSessionId;
     if (!sid) throw new Error('请先连接集群后再查看调度日志。');
     if (bridgeInfo.phase !== 'ready') {
       const started = await ensureBackendSilently(bridge);
       if (started?.bridge) handleBridgeUpdated(started.bridge);
     }
-    return getJson('global/ssh/job-log', { sshSessionId: sid, jobId, mode }, signal);
+    return getJson('global/ssh/job-log', { sshSessionId: sid, jobId, mode, batchId }, signal);
   }
 
   function handleOpenBatchOutputFile(batch, relPath = '') {

@@ -1,9 +1,10 @@
 {
-  "repository": "https://github.com/peacezha/HPClaw",
-  "commit": "8da3e690fc284eca404df0796b00bff94cb4a2a0",
-  "version": "0.4.51",
+  "repository": "https://github.com/peacezha/TRACE",
+  "commit": "00a5e9ee09fbdc6d685e2ccd9a32cfcbb4687ac5",
+  "version": "0.5.18",
   "license": "MIT",
-  "packageLockSha256": "70733d566196720a93df5e6c8bd977a35dd9c0d856e2df2d7355a1aff6a8081a",
+  "packageLockSha256": "c5f21ffe80dacd24baaf93430f776930040e178d64f9cff28222a1e0a53182ea",
+  "mode": "standalone-dsh-plugin",
   "excluded": [
     "Official DSH, Node and Electron",
     "Upstream standalone web UI",

@@ -27,7 +27,7 @@ var __toESM = (mod, isNodeMode, target) => (target = mod != null ? __create(__ge
 ));
 var __toCommonJS = (mod) => __copyProps(__defProp({}, "__esModule", { value: true }), mod);
 
-// staging/bioeyes-public-assets-0.1.1-beta.3/public/assets/plugins/dsh-hpclaw/lib/client.mjs
+// staging/bioeyes-pub018/assets/plugins/dsh-hpclaw/lib/client.mjs
 var client_exports = {};
 __export(client_exports, {
   Workbench: () => Workbench,
@@ -38,10 +38,10 @@ __export(client_exports, {
 module.exports = __toCommonJS(client_exports);
 var import_react7 = __toESM(require("react"), 1);
 
-// staging/bioeyes-public-assets-0.1.1-beta.3/public/assets/plugins/dsh-hpclaw/lib/research-client.mjs
+// staging/bioeyes-pub018/assets/plugins/dsh-hpclaw/lib/research-client.mjs
 var import_react = __toESM(require("react"), 1);
 
-// staging/bioeyes-public-assets-0.1.1-beta.3/public/assets/plugins/dsh-hpclaw/lib/research-style.mjs
+// staging/bioeyes-pub018/assets/plugins/dsh-hpclaw/lib/research-style.mjs
 var RESEARCH_STYLE_ID = "bioeyes-research-style";
 var researchCss = `
 .bioeyes-research {
@@ -1569,7 +1569,7 @@ var researchCss = `
 }
 `;
 
-// staging/bioeyes-public-assets-0.1.1-beta.3/public/assets/plugins/dsh-hpclaw/lib/research-client-store.mjs
+// staging/bioeyes-pub018/assets/plugins/dsh-hpclaw/lib/research-client-store.mjs
 var WORKBENCH_TABS = Object.freeze([
   "experiments",
   "files",
@@ -2050,7 +2050,7 @@ function createResearchClientStore() {
 }
 var researchStore = createResearchClientStore();
 
-// staging/bioeyes-public-assets-0.1.1-beta.3/public/assets/plugins/dsh-hpclaw/lib/research-client.mjs
+// staging/bioeyes-pub018/assets/plugins/dsh-hpclaw/lib/research-client.mjs
 var RESEARCH_TAB_ID = "bioeyes-research";
 var API = "api/dsh-hpclaw/research";
 var h = import_react.default.createElement;
@@ -4176,10 +4176,10 @@ function applyResearchClient(ctx) {
   }, ResearchSidebar)), "hpclaw: research sidebar content");
 }
 
-// staging/bioeyes-public-assets-0.1.1-beta.3/public/assets/plugins/dsh-hpclaw/lib/research-page-experiments.mjs
+// staging/bioeyes-pub018/assets/plugins/dsh-hpclaw/lib/research-page-experiments.mjs
 var import_react3 = __toESM(require("react"), 1);
 
-// staging/bioeyes-public-assets-0.1.1-beta.3/public/assets/plugins/dsh-hpclaw/lib/research-dag.mjs
+// staging/bioeyes-pub018/assets/plugins/dsh-hpclaw/lib/research-dag.mjs
 var import_react2 = __toESM(require("react"), 1);
 var h2 = import_react2.default.createElement;
 var NODE_W = 204;
@@ -4896,7 +4896,7 @@ function BatchDagView({
   );
 }
 
-// staging/bioeyes-public-assets-0.1.1-beta.3/public/assets/plugins/dsh-hpclaw/lib/research-page-experiments.mjs
+// staging/bioeyes-pub018/assets/plugins/dsh-hpclaw/lib/research-page-experiments.mjs
 var h3 = import_react3.default.createElement;
 function workflowsForBatch(workflows, batch) {
   if (!Array.isArray(workflows) || !batch?.projectId) return [];
@@ -5608,7 +5608,7 @@ function ExperimentsPage({
   );
 }
 
-// staging/bioeyes-public-assets-0.1.1-beta.3/public/assets/plugins/dsh-hpclaw/lib/research-page-files.mjs
+// staging/bioeyes-pub018/assets/plugins/dsh-hpclaw/lib/research-page-files.mjs
 var import_react4 = __toESM(require("react"), 1);
 var h4 = import_react4.default.createElement;
 var EMPTY_PROFILE_FORM = {
@@ -5691,6 +5691,7 @@ function FilesPage({
   const [sshError, setSshError] = (0, import_react4.useState)("");
   const [sshBusy, setSshBusy] = (0, import_react4.useState)(false);
   const [sshNotice, setSshNotice] = (0, import_react4.useState)(null);
+  const schedulerRequestRef = (0, import_react4.useRef)(0);
   const [jobsDrawerOpen, setJobsDrawerOpen] = (0, import_react4.useState)(false);
   const [clusterJobsState, setClusterJobsState] = (0, import_react4.useState)({
     sshSessionId: "",
@@ -5945,11 +5946,12 @@ function FilesPage({
     let active = true;
     const controller = new AbortController();
     const reqSshId = resolvedSshId;
+    const schedulerRequest = schedulerRequestRef.current;
     setSshLoading(true);
     setSshError("");
     setClusterJobsState((prev) => prev.sshSessionId === reqSshId ? prev : { sshSessionId: reqSshId, jobs: [], processes: [], scheduler: null, jobsError: "", loaded: false });
     getJson("global/ssh", reqSshId ? { sshSessionId: reqSshId } : {}, controller.signal).then((data) => {
-      if (!active || latestSshIdRef.current !== reqSshId) return;
+      if (!active || latestSshIdRef.current !== reqSshId || schedulerRequestRef.current !== schedulerRequest) return;
       setSshData(data);
       const respSshId = data?.sshSessionId ?? data?.selectedSessionId ?? reqSshId;
       if (!reqSshId || !respSshId || respSshId === reqSshId) {
@@ -5964,7 +5966,7 @@ function FilesPage({
       }
       setSshLoading(false);
     }).catch((error) => {
-      if (active && !controller.signal.aborted && latestSshIdRef.current === reqSshId) {
+      if (active && !controller.signal.aborted && latestSshIdRef.current === reqSshId && schedulerRequestRef.current === schedulerRequest) {
         const msg = errText(error);
         setSshError(msg);
         setClusterJobsState({
@@ -6154,6 +6156,16 @@ function FilesPage({
     };
   }, [terminalOpen, effectiveBatchId, selectedBatch?.sessionId, filesRev, manualRefresh]);
   async function runSshAction(payload, { successText = "", closeModalOnSuccess = false } = {}) {
+    const schedulerChange = ["set-scheduler", "redetect-scheduler"].includes(payload.action);
+    if (schedulerChange) {
+      schedulerRequestRef.current++;
+      if (latestSshIdRef.current === payload.sshSessionId) {
+        setClusterJobsState((previous) => ({ ...previous, jobs: [], processes: [], loaded: false, jobsError: "" }));
+        jobLogAbortRef.current?.abort();
+        jobLogReqSeqRef.current++;
+        setClusterJobLog((previous) => ({ ...previous, sshSessionId: "", data: null, loading: false }));
+      }
+    }
     setSshBusy(true);
     setSshNotice(null);
     setSshError("");
@@ -6170,6 +6182,10 @@ function FilesPage({
         return null;
       }
       if (!ok) throw new Error(data?.error || "SSH \u64CD\u4F5C\u5931\u8D25");
+      if (schedulerChange) {
+        schedulerRequestRef.current++;
+        if (Array.isArray(data.sessions)) setSshData((previous) => ({ ...previous, sessions: data.sessions }));
+      }
       if (data?.session?.sessionId) {
         researchStore.setSelectedSshSession(data.session.sessionId);
         if (data.session.home) {
@@ -6189,8 +6205,13 @@ function FilesPage({
       return data;
     } catch (error) {
       const msg = errText(error);
+      if (schedulerChange) {
+        schedulerRequestRef.current++;
+        researchStore.bumpRevision({ topic: "ssh" });
+        onRefresh();
+      }
       setSshError(msg);
-      if (!shared.sshModalOpen) onShowToast("error", msg);
+      if (schedulerChange || !shared.sshModalOpen) onShowToast("error", msg);
       return null;
     } finally {
       setSshBusy(false);
@@ -6733,6 +6754,27 @@ function FilesPage({
         h4(
           "div",
           { className: "bioeyes-row" },
+          selectedSession && h4(
+            "select",
+            {
+              "aria-label": "\u8C03\u5EA6\u5668\u9009\u62E9",
+              value: selectedSession.schedulerMode || "auto",
+              disabled: sshBusy || !jobsReadyForSession,
+              onChange: (event) => {
+                if (latestSshIdRef.current !== selectedSession.sessionId) return;
+                const mode = event.target.value;
+                void runSshAction({
+                  action: mode === "auto" ? "redetect-scheduler" : "set-scheduler",
+                  sshSessionId: selectedSession.sessionId,
+                  mode
+                }, { successText: "\u5DF2\u66F4\u65B0\u5F53\u524D\u96C6\u7FA4\u8D26\u53F7\u7684\u8C03\u5EA6\u5668\u9009\u62E9\u3002" });
+              }
+            },
+            h4("option", { value: "auto" }, "\u81EA\u52A8\u68C0\u6D4B"),
+            h4("option", { value: "lsf" }, "LSF"),
+            h4("option", { value: "slurm" }, "Slurm"),
+            h4("option", { value: "pbs" }, "PBS")
+          ),
           selectedSession && h4("button", {
             type: "button",
             className: "bioeyes-btn-compact",
@@ -8182,10 +8224,10 @@ ${jobLogText}` : ""
   );
 }
 
-// staging/bioeyes-public-assets-0.1.1-beta.3/public/assets/plugins/dsh-hpclaw/lib/research-page-library.mjs
+// staging/bioeyes-pub018/assets/plugins/dsh-hpclaw/lib/research-page-library.mjs
 var import_react6 = __toESM(require("react"), 1);
 
-// staging/bioeyes-public-assets-0.1.1-beta.3/public/assets/plugins/dsh-hpclaw/lib/research-locator.mjs
+// staging/bioeyes-pub018/assets/plugins/dsh-hpclaw/lib/research-locator.mjs
 function researchLocatorParts(locator = {}) {
   const parts = [];
   if (locator.page) parts.push(`\u7B2C ${locator.page} \u9875`);
@@ -8196,7 +8238,7 @@ function researchLocatorParts(locator = {}) {
   return parts;
 }
 
-// staging/bioeyes-public-assets-0.1.1-beta.3/public/assets/plugins/dsh-hpclaw/lib/research-icons.mjs
+// staging/bioeyes-pub018/assets/plugins/dsh-hpclaw/lib/research-icons.mjs
 var import_react5 = __toESM(require("react"), 1);
 var h5 = import_react5.default.createElement;
 var GLYPHS = Object.freeze({
@@ -8257,7 +8299,7 @@ function ResearchIcon({ kind = "workbench", size = 18, className = "bioeyes-nati
   }, ...children.map(([tag, attrs], index) => h5(tag, { ...attrs, key: `${kind}-${index}` })));
 }
 
-// staging/bioeyes-public-assets-0.1.1-beta.3/public/assets/plugins/dsh-hpclaw/lib/research-page-library.mjs
+// staging/bioeyes-pub018/assets/plugins/dsh-hpclaw/lib/research-page-library.mjs
 var h6 = import_react6.default.createElement;
 var SKILL_STATUSES = [
   ["", "\u5168\u90E8\u72B6\u6001"],
@@ -9676,7 +9718,7 @@ ${stepsArr.map((s, i) => `${i + 1}. ${s.title || s.id}${s.phase ? ` [${s.phase}]
   );
 }
 
-// staging/bioeyes-public-assets-0.1.1-beta.3/public/assets/plugins/dsh-hpclaw/lib/client.mjs
+// staging/bioeyes-pub018/assets/plugins/dsh-hpclaw/lib/client.mjs
 var name = "hpclaw";
 var inject = ["slots", "sidebarRightTabs", "layout", "uiSession"];
 var h7 = import_react7.default.createElement;
@@ -9878,14 +9920,14 @@ function Workbench({ current, returnToConversation }) {
       }
     }
   }
-  async function fetchJobLog({ jobId, mode = "tail", sshSessionId: targetSshId = "", signal } = {}) {
+  async function fetchJobLog({ jobId, mode = "tail", sshSessionId: targetSshId = "", batchId, signal } = {}) {
     const sid = targetSshId || effectiveSshSessionId;
     if (!sid) throw new Error("\u8BF7\u5148\u8FDE\u63A5\u96C6\u7FA4\u540E\u518D\u67E5\u770B\u8C03\u5EA6\u65E5\u5FD7\u3002");
     if (bridgeInfo.phase !== "ready") {
       const started = await ensureBackendSilently(bridge);
       if (started?.bridge) handleBridgeUpdated(started.bridge);
     }
-    return getJson("global/ssh/job-log", { sshSessionId: sid, jobId, mode }, signal);
+    return getJson("global/ssh/job-log", { sshSessionId: sid, jobId, mode, batchId }, signal);
   }
   function handleOpenBatchOutputFile(batch, relPath = "") {
     const batchId = batch?.batchId || batch?.id || effectiveBatchId;

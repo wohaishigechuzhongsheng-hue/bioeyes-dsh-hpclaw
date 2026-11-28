@@ -121,6 +121,7 @@ export function FilesPage({
   const [sshError, setSshError] = useState('');
   const [sshBusy, setSshBusy] = useState(false);
   const [sshNotice, setSshNotice] = useState(null);
+  const schedulerRequestRef = useRef(0);
   const [jobsDrawerOpen, setJobsDrawerOpen] = useState(false);
   const [clusterJobsState, setClusterJobsState] = useState({
     sshSessionId: '',
@@ -414,6 +415,7 @@ export function FilesPage({
     let active = true;
     const controller = new AbortController();
     const reqSshId = resolvedSshId;
+    const schedulerRequest = schedulerRequestRef.current;
     setSshLoading(true);
     setSshError('');
     setClusterJobsState(prev => (
@@ -422,7 +424,7 @@ export function FilesPage({
         : { sshSessionId: reqSshId, jobs: [], processes: [], scheduler: null, jobsError: '', loaded: false }
     ));
     getJson('global/ssh', reqSshId ? { sshSessionId: reqSshId } : {}, controller.signal).then(data => {
-      if (!active || latestSshIdRef.current !== reqSshId) return;
+      if (!active || latestSshIdRef.current !== reqSshId || schedulerRequestRef.current !== schedulerRequest) return;
       setSshData(data);
       const respSshId = data?.sshSessionId ?? data?.selectedSessionId ?? reqSshId;
       if (!reqSshId || !respSshId || respSshId === reqSshId) {
@@ -437,7 +439,7 @@ export function FilesPage({
       }
       setSshLoading(false);
     }).catch(error => {
-      if (active && !controller.signal.aborted && latestSshIdRef.current === reqSshId) {
+      if (active && !controller.signal.aborted && latestSshIdRef.current === reqSshId && schedulerRequestRef.current === schedulerRequest) {
         const msg = errText(error);
         setSshError(msg);
         setClusterJobsState({
@@ -626,6 +628,16 @@ export function FilesPage({
   // ---------- SSH Action Handlers ----------
 
   async function runSshAction(payload, { successText = '', closeModalOnSuccess = false } = {}) {
+    const schedulerChange = ['set-scheduler', 'redetect-scheduler'].includes(payload.action);
+    if (schedulerChange) {
+      schedulerRequestRef.current++;
+      if (latestSshIdRef.current === payload.sshSessionId) {
+        setClusterJobsState(previous => ({ ...previous, jobs: [], processes: [], loaded: false, jobsError: '' }));
+        jobLogAbortRef.current?.abort();
+        jobLogReqSeqRef.current++;
+        setClusterJobLog(previous => ({ ...previous, sshSessionId: '', data: null, loading: false }));
+      }
+    }
     setSshBusy(true);
     setSshNotice(null);
     setSshError('');
@@ -643,6 +655,10 @@ export function FilesPage({
         return null;
       }
       if (!ok) throw new Error(data?.error || 'SSH 操作失败');
+      if (schedulerChange) {
+        schedulerRequestRef.current++;
+        if (Array.isArray(data.sessions)) setSshData(previous => ({ ...previous, sessions: data.sessions }));
+      }
       if (data?.session?.sessionId) {
         researchStore.setSelectedSshSession(data.session.sessionId);
         if (data.session.home) {
@@ -662,8 +678,13 @@ export function FilesPage({
       return data;
     } catch (error) {
       const msg = errText(error);
+      if (schedulerChange) {
+        schedulerRequestRef.current++;
+        researchStore.bumpRevision({ topic: 'ssh' });
+        onRefresh();
+      }
       setSshError(msg);
-      if (!shared.sshModalOpen) onShowToast('error', msg);
+      if (schedulerChange || !shared.sshModalOpen) onShowToast('error', msg);
       return null;
     } finally {
       setSshBusy(false);
@@ -1275,6 +1296,18 @@ export function FilesPage({
           selectedSession && h('span', { className: 'bioeyes-muted' }, `${text(selectedSession.username)}@${text(selectedSession.host)}`),
           activeScheduler && h(Badge, { tone: 'info' }, String(activeScheduler).toUpperCase())),
         h('div', { className: 'bioeyes-row' },
+          selectedSession && h('select', {
+            'aria-label': '调度器选择',
+            value: selectedSession.schedulerMode || 'auto',
+            disabled: sshBusy || !jobsReadyForSession,
+            onChange: event => {
+              if (latestSshIdRef.current !== selectedSession.sessionId) return;
+              const mode = event.target.value;
+              void runSshAction({ action: mode === 'auto' ? 'redetect-scheduler' : 'set-scheduler',
+                sshSessionId: selectedSession.sessionId, mode }, { successText: '已更新当前集群账号的调度器选择。' });
+            },
+          }, h('option', { value: 'auto' }, '自动检测'), h('option', { value: 'lsf' }, 'LSF'),
+          h('option', { value: 'slurm' }, 'Slurm'), h('option', { value: 'pbs' }, 'PBS')),
           selectedSession && h('button', {
             type: 'button',
             className: 'bioeyes-btn-compact',

@@ -107,7 +107,7 @@ export function createHpclawBridge({ llm, selectDefaultModel, messageHelpers, ds
       encryptionKeyValue = encryptionKey;
       if (!gateway) { gateway = createLlmGateway({ llm, selectDefaultModel, messageHelpers, token: gatewayToken }); gatewayOrigin = await gateway.start(); }
       const port = await freePort(); const candidateOrigin = 'http://127.0.0.1:' + port;
-      const env = Object.fromEntries(Object.entries(process.env).filter(([key]) => !/(KEY|TOKEN|PASSWORD|SECRET|CREDENTIAL|HPCLAW|DSH_HOME|HOME|USERPROFILE|TEMP|TMP)/i.test(key)));
+      const env = Object.fromEntries(Object.entries(process.env).filter(([key]) => !/(KEY|TOKEN|PASSWORD|SECRET|CREDENTIAL|HPCLAW|^TRACE_|DSH_HOME|HOME|USERPROFILE|TEMP|TMP)/i.test(key)));
       Object.assign(env, { NODE_ENV: 'production', PORT: String(port), HPCLAW_HOST: '127.0.0.1', HPCLAW_WEB_MODE: '0', HPCLAW_EDITION: 'full', HPCLAW_AI_ENGINE: 'legacy', HPCLAW_PARENT_PID: String(process.pid),
         HPCLAW_APP_ROOT: payloadRoot, HPCLAW_STATIC_ROOT: payloadRoot, HPCLAW_DATA_ROOT: directories.data,
         HPCLAW_TEAM_TOKEN: token, HPCLAW_TEAM_GATEWAY_ORIGIN: gatewayOrigin + '/v1', HPCLAW_TEAM_GATEWAY_TOKEN: gatewayToken,

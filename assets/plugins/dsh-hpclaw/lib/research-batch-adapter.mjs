@@ -11,6 +11,18 @@ const extractId = output => {
   return match?.[1] || null;
 };
 
+export function assertResearchBatchHost(target, live) {
+  if (typeof target.hostKeyFingerprint !== 'string' || !/^[a-f0-9]{64}$/i.test(target.hostKeyFingerprint)) throw new Error('An explicit SSH host key fingerprint is required');
+  if (!live || live.sessionId !== target.sessionId || live.state !== 'connected' || String(live.host || '') !== target.host || Number(live.port) !== target.port
+    || String(live.username || '') !== target.username || String(live.home || '') !== target.home
+    || typeof live.hostKeyFingerprint !== 'string' || live.hostKeyFingerprint.toLowerCase() !== target.hostKeyFingerprint.toLowerCase()) {
+    throw new Error('Selected HPClaw target host identity changed or is no longer connected');
+  }
+  const identityFingerprint = createHash('sha256').update(JSON.stringify({ home: target.home, host: target.host, port: target.port,
+    scheduler: target.scheduler, username: target.username })).digest('hex');
+  if (target.identityFingerprint !== identityFingerprint) throw new Error('Selected HPClaw target identity metadata changed');
+}
+
 /** Build a deterministic scheduler adapter over the existing HPClaw bridge routes. */
 export function createResearchBatchAdapter({ request } = {}) {
   if (typeof request !== 'function') throw new TypeError('HPClaw bridge request is required');
@@ -18,20 +30,15 @@ export function createResearchBatchAdapter({ request } = {}) {
     if (typeof target?.sessionId !== 'string' || !target.sessionId) throw new Error('The explicitly selected SSH session is required for every HPClaw request');
     return request(route, { ...options, sessionId: target.sessionId });
   };
-  async function assertLiveTarget(target, signal) {
+  async function assertLiveTarget(target, signal, { useRecordedScheduler = false } = {}) {
     const scheduler = schedulerFor(target);
-    if (typeof target.hostKeyFingerprint !== 'string' || !/^[a-f0-9]{64}$/i.test(target.hostKeyFingerprint)) throw new Error('An explicit SSH host key fingerprint is required');
     const result = await request('/api/team/sessions', { signal });
     const live = (Array.isArray(result?.sessions) ? result.sessions : []).find(item => item?.sessionId === target.sessionId);
-    if (!live || live.state !== 'connected' || String(live.host || '') !== target.host || Number(live.port) !== target.port
-      || String(live.username || '') !== target.username || String(live.home || '') !== target.home || live.scheduler !== scheduler
-      || typeof live.hostKeyFingerprint !== 'string' || live.hostKeyFingerprint.toLowerCase() !== target.hostKeyFingerprint.toLowerCase()) {
-      throw new Error('Selected HPClaw target host identity changed or is no longer connected');
+    assertResearchBatchHost(target, live);
+    if (!useRecordedScheduler && live.scheduler !== scheduler) {
+      throw new Error('集群当前调度器与冻结批次不一致。请恢复原调度器，或按当前调度器准备并审批新批次。');
     }
-    const identityFingerprint = createHash('sha256').update(JSON.stringify({ home: target.home, host: target.host, port: target.port,
-      scheduler, username: target.username })).digest('hex');
-    if (target.identityFingerprint !== identityFingerprint) throw new Error('Selected HPClaw target identity metadata changed');
-    return scheduler;
+    return live;
   }
   const schedulerFor = target => {
     if (!target?.workdir || !['lsf', 'slurm', 'pbs'].includes(target.scheduler)) throw new Error('Batch target requires a registered remote workdir and detected scheduler');
@@ -43,8 +50,8 @@ export function createResearchBatchAdapter({ request } = {}) {
     return { token, scriptPath: `${base}.sh`, markerPath: `${base}.state` };
   };
   const jobName = (scheduler, token) => scheduler === 'pbs' ? 'b' + token.slice(0, 14) : token;
-  const remoteExec = (target, command, signal) => call(target, '/api/team/remote/exec', {
-    method: 'POST', body: { command, timeoutMs: 30000, confirmed: true }, signal,
+  const remoteExec = (target, command, signal, expectedScheduler) => call(target, '/api/team/remote/exec', {
+    method: 'POST', body: { command, timeoutMs: 30000, confirmed: true, ...(expectedScheduler ? { expectedScheduler } : {}) }, signal,
   });
   async function readMarker(target, markerPath, signal) {
     try {
@@ -56,9 +63,21 @@ export function createResearchBatchAdapter({ request } = {}) {
       throw error;
     }
   }
-  async function findNamedJob(token, target, signal) {
-    const result = await call(target, '/api/jobs', { signal });
-    const jobs = Array.isArray(result?.jobs) ? result.jobs : [];
+  async function listRecordedJobs(target, live, signal) {
+    try {
+      if (live.scheduler === target.scheduler) {
+        const current = await call(target, '/api/jobs', { signal });
+        if (!current?.scheduler || current.scheduler === target.scheduler) return Array.isArray(current?.jobs) ? current.jobs : [];
+      }
+      const recorded = await call(target, query('/api/jobs', { recordedScheduler: target.scheduler }), { signal });
+      return recorded?.scheduler === target.scheduler && Array.isArray(recorded.jobs) ? recorded.jobs : [];
+    } catch (error) {
+      signal?.throwIfAborted();
+      return [];
+    }
+  }
+  async function findNamedJob(token, target, live, signal) {
+    const jobs = await listRecordedJobs(target, live, signal);
     const name = jobName(target.scheduler, token);
     return jobs.find(job => (job?.name === name || job?.name === token) && jobIdPattern.test(String(job?.jobId || '')));
   }
@@ -170,11 +189,11 @@ export function createResearchBatchAdapter({ request } = {}) {
       return { passed: false, path: safeRelative, reason: 'unavailable' };
     }
   }
-  async function pollJob(jobId, target, signal, step) {
+  async function pollJob(jobId, target, live, signal, step) {
     const scheduler = schedulerFor(target);
     if (!jobIdPattern.test(jobId || '')) return { status: 'unknown', reason: 'invalid_or_missing_job_id' };
-    const current = await call(target, '/api/jobs', { signal });
-    const active = (Array.isArray(current?.jobs) ? current.jobs : []).find(job => {
+    const jobs = await listRecordedJobs(target, live, signal);
+    const active = jobs.find(job => {
       const listedId = String(job?.jobId);
       return listedId === jobId || (scheduler === 'pbs' && listedId === jobId.split('.')[0]);
     });
@@ -202,9 +221,10 @@ export function createResearchBatchAdapter({ request } = {}) {
     return { status: classification, jobId, schedulerState: output.slice(0, 160), ...(validation ? { validation } : {}) };
   }
   const adapter = {
-    async verifyTarget(target, signal) { return assertLiveTarget(target, signal); },
+    async verifyTarget(target, signal, options) { return assertLiveTarget(target, signal, options); },
     async submit({ operationId, step, target, signal }) {
-      const scheduler = await assertLiveTarget(target, signal);
+      await assertLiveTarget(target, signal);
+      const scheduler = schedulerFor(target);
       const { token, scriptPath, markerPath } = pathsFor(operationId, target);
       const marker = await readMarker(target, markerPath, signal);
       if (marker !== null) return adapter.reconcile({ operationId, target, signal, step });
@@ -213,29 +233,33 @@ export function createResearchBatchAdapter({ request } = {}) {
       // A retry that sees it reconciles by operation tag and never submits again.
       await call(target, '/api/remote/write', { method: 'POST', body: { path: markerPath, content: `PREALLOCATED ${operationId}\n` }, signal });
       await call(target, '/api/remote/write', { method: 'POST', body: { path: scriptPath, content: script }, signal });
-      const submitted = await remoteExec(target, submitCommand(scheduler, jobName(scheduler, token), scriptPath), signal);
+      const submitted = await remoteExec(target, submitCommand(scheduler, jobName(scheduler, token), scriptPath), signal, scheduler);
       const id = submitted?.ok ? extractId(submitted.output) : null;
       if (!id || !jobIdPattern.test(id)) return { status: 'unknown', response: submitted ?? null };
       await call(target, '/api/remote/write', { method: 'POST', body: { path: markerPath, content: `SUBMITTED ${id}\n` }, signal });
       return { jobId: id, status: 'running', operationId };
     },
-    async poll({ jobId, target, signal, step }) { await assertLiveTarget(target, signal); return pollJob(jobId, target, signal, step); },
+    async poll({ jobId, target, signal, step }) {
+      const live = await assertLiveTarget(target, signal, { useRecordedScheduler: true });
+      return pollJob(jobId, target, live, signal, step);
+    },
     async reconcile({ operationId, jobId, target, signal, step }) {
-      const scheduler = await assertLiveTarget(target, signal);
+      const live = await assertLiveTarget(target, signal, { useRecordedScheduler: true });
       const { token, markerPath } = pathsFor(operationId, target);
       const marker = await readMarker(target, markerPath, signal);
       const markedId = marker?.match(/^SUBMITTED\s+([A-Za-z0-9][A-Za-z0-9._-]{0,63})/m)?.[1];
-      const found = markedId ? { jobId: markedId } : jobId ? { jobId } : await findNamedJob(token, target, signal);
-      if (!found?.jobId || !jobIdPattern.test(String(found.jobId))) return { status: 'unknown', operationId, scheduler };
-      const result = await pollJob(String(found.jobId), target, signal, step);
+      const found = markedId ? { jobId: markedId } : jobId ? { jobId } : await findNamedJob(token, target, live, signal);
+      if (!found?.jobId || !jobIdPattern.test(String(found.jobId))) return { status: 'unknown', operationId, scheduler: target.scheduler };
+      const result = await pollJob(String(found.jobId), target, live, signal, step);
       return { ...result, jobId: String(found.jobId), operationId };
     },
     async cancel({ jobId, target, signal }) {
-      const scheduler = await assertLiveTarget(target, signal);
+      const live = await assertLiveTarget(target, signal, { useRecordedScheduler: true });
+      const scheduler = schedulerFor(target);
       if (!jobIdPattern.test(jobId || '')) throw new Error('An exact scheduler job ID is required');
       const result = await remoteExec(target, cancelCommand(scheduler, jobId), signal);
       if (!result?.ok) return { status: 'unknown', jobId, response: result ?? null };
-      const checked = await pollJob(jobId, target, signal);
+      const checked = await pollJob(jobId, target, live, signal);
       return checked.status === 'cancelled' ? checked : { status: 'unknown', jobId, response: result, observed: checked };
     },
   };

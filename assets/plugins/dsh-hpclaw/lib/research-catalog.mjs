@@ -5,7 +5,7 @@ import { assertNoResearchReparse, isWithinResearchRoot } from './research-paths.
 import { verifyLicenseRecords } from './research-license.mjs';
 import { buildSkillDisplayZh, categoryLabelZh, subcategoryLabelZh } from './research-catalog-l10n.mjs';
 
-const PINNED = { repository: 'https://github.com/peacezha/HPClaw', version: '0.4.51', commit: '8da3e690fc284eca404df0796b00bff94cb4a2a0' };
+const PINNED = {"repository": "https://github.com/peacezha/TRACE", "version": "0.5.18", "commit": "00a5e9ee09fbdc6d685e2ccd9a32cfcbb4687ac5"};
 const DETAIL_MAX_BYTES = 32 * 1024;
 const FRONTMATTER_READ_BYTES = 8 * 1024;
 const DESCRIPTION_MAX_CHARS = 500;

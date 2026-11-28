@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Create deterministic HPClaw QC summaries from HiDOG V11 outputs.
+"""Create deterministic TRACE QC summaries from HiDOG V11 outputs.
 
 The workflow runner executes this helper after the V11 CLI.  It deliberately
 uses only the Python standard library so report generation does not add another
@@ -166,25 +166,26 @@ def amplicon_summary(input_dir: Path) -> dict[str, Any]:
     }
 
 
-def markdown_report(summary: dict[str, Any], input_dir: Path) -> str:
+def markdown_report(summary: dict[str, Any], input_dir: Path, language: str = 'zh') -> str:
+    en = language == 'en'
     lines = [
-        "# HiDOG V11 分析报告",
+        "# HiDOG V11 Analysis Report" if en else "# HiDOG V11 分析报告",
         "",
-        f"- 模式：`{summary['mode']}`",
-        f"- QC：`{summary['status'].upper()}`",
-        f"- 结果目录：`{input_dir}`",
+        f"- {'Mode: ' if en else '模式：'}`{summary['mode']}`",
+        f"- {'QC: ' if en else '质控：'}`{summary['status'].upper()}`",
+        f"- {'Result directory: ' if en else '结果目录：'}`{input_dir}`",
         "",
-        "## 关键指标",
+        "## Key metrics" if en else "## 关键指标",
         "",
-        "| 指标 | 值 |",
+        "| Metric | Value |" if en else "| 指标 | 值 |",
         "|---|---:|",
     ]
     for key, value in summary["metrics"].items():
         lines.append(f"| {key} | {value} |")
-    lines.extend(["", "## 样本结果", ""])
+    lines.extend(["", "## Sample results" if en else "## 样本结果", ""])
     if summary["mode"] == "vector-trace":
         lines.extend([
-            "| 样本 | 状态 | 锚定 reads | spacer reads | 检出 sgRNA | 原因 |",
+            "| Sample | Status | Anchor-matched reads | Spacer reads | Detected sgRNAs | Reason |" if en else "| 样本 | 状态 | 锚定 reads | spacer reads | 检出 sgRNA | 原因 |",
             "|---|---|---:|---:|---|---|",
         ])
         for row in summary["samples"]:
@@ -195,7 +196,7 @@ def markdown_report(summary: dict[str, Any], input_dir: Path) -> str:
             )
     else:
         lines.extend([
-            "| 参考 | 样本 | Assigned reads | 编辑频率 (%) | 深度 QC |",
+            "| Reference | Sample | Assigned reads | Editing frequency (%) | Depth QC |" if en else "| 参考 | 样本 | Assigned reads | 编辑频率 (%) | 深度 QC |",
             "|---|---|---:|---:|---|",
         ])
         for row in summary["results"]:
@@ -204,21 +205,21 @@ def markdown_report(summary: dict[str, Any], input_dir: Path) -> str:
                 f"| {row['reference']} | {row['sample']} | {row['assigned_reads']} | "
                 f"{frequency} | {row['depth_status']} |"
             )
-    lines.extend(["", "## 产物", ""])
+    lines.extend(["", "## Outputs" if en else "## 产物", ""])
     for item in summary["files"]:
         lines.append(f"- `{item['path']}` ({item['size']} bytes)")
     return "\n".join(lines) + "\n"
 
 
-def write_outputs(summary: dict[str, Any], input_dir: Path, report_dir: Path) -> None:
+def write_outputs(summary: dict[str, Any], input_dir: Path, report_dir: Path, language: str = 'zh') -> None:
     report_dir.mkdir(parents=True, exist_ok=True)
-    markdown = markdown_report(summary, input_dir)
+    markdown = markdown_report(summary, input_dir, language)
     (report_dir / "report.md").write_text(markdown, encoding="utf-8")
     (report_dir / "qc_summary.json").write_text(
         json.dumps(summary, ensure_ascii=False, indent=2) + "\n", encoding="utf-8"
     )
     (report_dir / "report.html").write_text(
-        "<!doctype html><html><head><meta charset='utf-8'><title>HiDOG V11 report</title>"
+        f"<!doctype html><html lang='{'en' if language == 'en' else 'zh-CN'}'><head><meta charset='utf-8'><title>HiDOG V11 {'Analysis Report' if language == 'en' else '分析报告'}</title>"
         "<style>body{font-family:system-ui,sans-serif;max-width:1200px;margin:32px auto;padding:0 24px;}"
         "pre{white-space:pre-wrap;line-height:1.55;background:#f6f8fa;padding:20px;border-radius:8px;}</style>"
         f"</head><body><pre>{html.escape(markdown)}</pre></body></html>",
@@ -227,16 +228,17 @@ def write_outputs(summary: dict[str, Any], input_dir: Path, report_dir: Path) ->
 
 
 def main() -> int:
-    parser = argparse.ArgumentParser(description="Summarize HiDOG V11 outputs for HPClaw")
+    parser = argparse.ArgumentParser(description="Summarize HiDOG V11 outputs for TRACE")
     parser.add_argument("--mode", choices=("vector-trace", "amplicon"), required=True)
     parser.add_argument("--input-dir", required=True)
     parser.add_argument("--report-dir", required=True)
+    parser.add_argument("--language", choices=("zh", "en"), default=os.environ.get('TRACE_REPORT_LANGUAGE', 'zh'))
     args = parser.parse_args()
     input_dir = Path(args.input_dir).expanduser().resolve()
     if not input_dir.is_dir():
         parser.error(f"结果目录不存在: {input_dir}")
     summary = vector_summary(input_dir) if args.mode == "vector-trace" else amplicon_summary(input_dir)
-    write_outputs(summary, input_dir, Path(args.report_dir).expanduser().resolve())
+    write_outputs(summary, input_dir, Path(args.report_dir).expanduser().resolve(), args.language)
     print(json.dumps({"status": summary["status"], "report_dir": args.report_dir}, ensure_ascii=False))
     return 0
 

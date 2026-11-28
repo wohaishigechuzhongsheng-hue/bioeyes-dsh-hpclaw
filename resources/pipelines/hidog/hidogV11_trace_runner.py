@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Deterministic HPClaw launcher for the two HiDOG V11 workflows."""
+"""Deterministic TRACE launcher for the two HiDOG V11 workflows."""
 
 from __future__ import annotations
 
@@ -185,7 +185,7 @@ def amplicon_command(args: argparse.Namespace, hidog: str) -> list[str]:
 
 
 def build_parser() -> argparse.ArgumentParser:
-    parser = argparse.ArgumentParser(description="HPClaw launcher for HiDOG V11")
+    parser = argparse.ArgumentParser(description="TRACE launcher for HiDOG V11")
     parser.add_argument("--hidog", required=True)
     parser.add_argument("--run-dir", required=True)
     parser.add_argument("--dry-run", action="store_true")

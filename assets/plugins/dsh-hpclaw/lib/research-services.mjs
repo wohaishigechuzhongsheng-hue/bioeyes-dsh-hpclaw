@@ -7,7 +7,7 @@ import { buildSkillDisplayZh, localizeTemplateDisplay, parseSkillDisplayMeta } f
 import { createResearchRetrieval } from './research-retrieval.mjs';
 import { createResearchEmbedding } from './research-embedding.mjs';
 import { createResearchBatchEngine } from './research-batch.mjs';
-import { createResearchBatchAdapter } from './research-batch-adapter.mjs';
+import { assertResearchBatchHost, createResearchBatchAdapter } from './research-batch-adapter.mjs';
 import { researchRelativeParts, assertNoResearchReparse, isUnsafeWindowsPath, protectedResearchPathPart } from './research-paths.mjs';
 import { createResearchWorkflowVersions } from './research-workflow-versions.mjs';
 import { redactResearchText } from './research-redaction.mjs';
@@ -32,6 +32,7 @@ const IMAGE_MIME_BY_EXT = Object.freeze({
   '.svg': 'image/svg+xml',
 });
 const JOB_ID_PATTERN = /^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$/;
+const RESEARCH_SCHEDULERS = new Set(['lsf', 'slurm', 'pbs']);
 const TRANSFER_ID_PATTERN = /^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$/;
 const TRASH_ID_PATTERN = /^[0-9a-f-]{36}$/i;
 const VALID_CONFLICT_POLICIES = new Set(['ask', 'overwrite', 'resume', 'skip', 'rename']);
@@ -161,6 +162,7 @@ function sanitizeSession(session, redact) {
     home: redact(String(session.home || '')),
     state: redact(String(session.state || 'unknown')),
     scheduler: session.scheduler ? redact(String(session.scheduler)) : null,
+    schedulerMode: RESEARCH_SCHEDULERS.has(session.schedulerMode) ? session.schedulerMode : 'auto',
     ...(session.schedulerLabel ? { schedulerLabel: redact(String(session.schedulerLabel)) } : {}),
     hostKeyFingerprint: session.hostKeyFingerprint ? redact(String(session.hostKeyFingerprint)) : null,
   };
@@ -991,9 +993,14 @@ export async function researchGlobalSshAction(runtime, bridge, body, signal) {
     };
   }
 
-  if (action === 'redetect-scheduler') {
+  if (action === 'redetect-scheduler' || action === 'set-scheduler') {
     const sshSessionId = validateSshSessionId(body.sshSessionId);
-    const detected = await bridge.request('/api/cluster/scheduler/redetect', { method: 'POST', sessionId: sshSessionId, signal });
+    const manual = action === 'set-scheduler';
+    if (manual && !RESEARCH_SCHEDULERS.has(body.mode)) throw httpError(400, '请选择 LSF、Slurm 或 PBS。');
+    await requireConnectedSshSession(bridge, sshSessionId, signal);
+    const detected = await bridge.request(manual ? '/api/team/scheduler' : '/api/cluster/scheduler/redetect', {
+      method: 'POST', sessionId: sshSessionId, ...(manual ? { body: { mode: body.mode } } : {}), signal,
+    });
     const sessionsResult = await bridge.request('/api/team/sessions', { signal });
     runtime.notify?.('ssh', null);
     return {
@@ -1001,6 +1008,7 @@ export async function researchGlobalSshAction(runtime, bridge, body, signal) {
       payload: {
         ok: true,
         scheduler: detected?.scheduler ? redact(String(detected.scheduler)) : null,
+        schedulerMode: RESEARCH_SCHEDULERS.has(detected?.schedulerMode) ? detected.schedulerMode : 'auto',
         ...(detected?.schedulerLabel ? { schedulerLabel: redact(String(detected.schedulerLabel)) } : {}),
         sessions: (Array.isArray(sessionsResult?.sessions) ? sessionsResult.sessions : []).map(item => sanitizeSession(item, redact)).filter(Boolean),
       },
@@ -1221,7 +1229,7 @@ export async function researchGlobalReadView(runtime, bridge, view, query, signa
         const allowed = frozen.plan.steps.some(step => step.outputScope.some(scope => relative === scope || relative.startsWith(scope.replace(/\/$/, '') + '/')));
         if (!allowed) throw httpError(403, '请求预览的文件不在该批次已批准的输出范围内。');
         const file = frozen.target.workdir.replace(/\/$/, '') + '/' + relative;
-        await services.remote.verifyTarget(frozen.target, signal);
+        await services.remote.verifyTarget(frozen.target, signal, { useRecordedScheduler: true });
         const preview = await previewRemoteFile(bridge, { sessionId: frozen.target.sessionId, remotePath: file, redact, signal });
         return { mode: 'batch', batchId: redact(frozen.batchId), files: [], preview };
       }
@@ -1807,8 +1815,16 @@ export async function researchGlobalSshJobLogRead(runtime, bridge, query, signal
   if (!bridge.status().ready) throw httpError(409, '本地后台服务尚未启动，请先启动后端并连接集群。');
 
   const live = await requireConnectedSshSession(bridge, sshSessionId, signal);
-  const scheduler = String(live.scheduler || '').toLowerCase();
-  if (!['lsf', 'slurm', 'pbs'].includes(scheduler)) {
+  const batchId = query.get('batchId');
+  let scheduler = live.scheduler;
+  if (batchId) {
+    const frozen = batchId.length <= 128 ? runtime.services?.store?.get?.('research-batches', batchId) : null;
+    if (!frozen || !frozen.steps?.some(step => step.jobId === jobId)) throw httpError(404, '未找到该批次的作业记录。');
+    try { assertResearchBatchHost(frozen.target, live); }
+    catch { throw httpError(409, '当前 SSH 连接与该批次的原始集群身份不一致，无法查看历史作业日志。'); }
+    scheduler = frozen.target.scheduler;
+  }
+  if (!RESEARCH_SCHEDULERS.has(scheduler)) {
     throw httpError(409, '当前 SSH 会话未检测到受支持的作业调度器（LSF/Slurm/PBS）。');
   }
 
@@ -2290,7 +2306,7 @@ export async function researchReadView(runtime, bridge, agent, view, query, sign
     const allowed = frozen.plan.steps.some(step => step.outputScope.some(scope => relative === scope || relative.startsWith(scope.replace(/\/$/, '') + '/')));
     if (!allowed) throw httpError(403, '请求预览的文件不在该批次已批准的输出范围内。');
     const file = frozen.target.workdir.replace(/\/$/, '') + '/' + relative;
-    await services.remote.verifyTarget(frozen.target, signal);
+    await services.remote.verifyTarget(frozen.target, signal, { useRecordedScheduler: true });
     const preview = await previewRemoteFile(bridge, { sessionId: frozen.target.sessionId, remotePath: file, redact, signal });
     return { files: [], preview };
   }
