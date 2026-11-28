@@ -2,17 +2,17 @@
 
 TRACE 科研工作台是面向 DeepSeek Harness（DSH）的科研插件。在一个 DSH 会话里，可以整理科研资料、跟踪实验批次、连接 HPC 集群，并让独立的审查 Agent 核对证据。
 
-上游 TRACE 由 [@peacezha](https://github.com/peacezha) 开发。本仓库由 BioEyes 维护，提供 DSH 界面、科研预设、任务审查及后端适配。[TRACE 上游项目](https://github.com/peacezha/TRACE) · [下载 DSH 插件 v0.1.9](https://github.com/wohaishigechuzhongsheng-hue/bioeyes-dsh-hpclaw/releases/tag/v0.1.9) · [全部版本](https://github.com/wohaishigechuzhongsheng-hue/bioeyes-dsh-hpclaw/releases)
+上游 TRACE 由 [@peacezha](https://github.com/peacezha) 开发。本仓库由 BioEyes 维护，提供 DSH 界面、科研预设、任务审查及后端适配。[TRACE 上游项目](https://github.com/peacezha/TRACE) · [下载 DSH 插件 v0.1.10](https://github.com/wohaishigechuzhongsheng-hue/bioeyes-dsh-hpclaw/releases/tag/v0.1.10) · [全部版本](https://github.com/wohaishigechuzhongsheng-hue/bioeyes-dsh-hpclaw/releases)
 
 ## 安装与升级
 
-当前公开预发布版为 `v0.1.9`，内置 TRACE `0.5.18`，在 Windows 和官方 DSH `0.2.2-rc.5` 上验证。
+当前公开预发布版为 `v0.1.10`，内置 TRACE `0.5.18`，在 Windows 和官方 DSH `0.2.2-rc.5` 上验证。
 
-1. 下载 `bioeyes-dsh-hpclaw-0.1.9.tgz` 和同名的 `.sha256` 文件。运行 `Get-FileHash -Algorithm SHA256 -LiteralPath .\bioeyes-dsh-hpclaw-0.1.9.tgz`，对照摘要后解压。
+1. 下载 `trace-dsh-0.1.10.tgz` 和同名的 `.sha256` 文件。运行 `Get-FileHash -Algorithm SHA256 -LiteralPath .\trace-dsh-0.1.10.tgz`，对照摘要后解压。
 2. 打开 DSH 的插件管理器，添加 `file:` 加解压所得的 `package` 目录绝对路径，然后启用插件。已安装旧版时，在原 DSH profile 中更新同一个 `dsh-hpclaw` 插件。
-3. 从左侧打开「科研工作台」。需要在会话中使用科研工具时，新建会话并选择「科研」预设。
+3. 从左侧打开「TRACE 科研工作台」。需要在会话中使用科研工具时，新建会话并选择「科研」预设。
 
-启用插件后，DSH 会自动注册「科研」与「科研审查」。用户可选择「科研」开展任务，工作台会按需启动「科研审查」子 Agent。公开项目使用 TRACE 科研工作台名称。以前分享的下载链接仍指向各自的版本。
+启用插件后，DSH 会自动注册「科研」与「科研审查」。用户可选择「科研」开展任务，工作台会按需启动「科研审查」子 Agent。以前分享的下载链接仍指向各自的版本，升级后即可看到新的工作台名称。[v0.1.9 历史发布](https://github.com/wohaishigechuzhongsheng-hue/bioeyes-dsh-hpclaw/releases/tag/v0.1.9)
 
 ## 工作台功能
 

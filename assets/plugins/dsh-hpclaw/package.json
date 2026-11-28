@@ -1,10 +1,10 @@
 {
   "name": "dsh-hpclaw",
-  "version": "0.1.9",
+  "version": "0.1.10",
   "private": true,
   "type": "module",
   "main": "lib/index.mjs",
-  "description": "BioEyes research workbench plugin for DeepSeek Harness",
+  "description": "TRACE research workbench plugin for DeepSeek Harness",
   "exports": {
     ".": "./lib/index.mjs",
     "./client": "./lib/client.js",

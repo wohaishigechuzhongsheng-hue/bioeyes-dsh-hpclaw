@@ -35,6 +35,7 @@ import { ResearchIcon } from './research-icons.mjs';
 export const name = 'hpclaw';
 export const inject = ['slots', 'sidebarRightTabs', 'layout', 'uiSession'];
 const h = React.createElement;
+const WORKBENCH_NAME = 'TRACE 科研工作台';
 
 const WORKBENCH_PAGES = [
   ['experiments', '① 实验台', 'experiments'],
@@ -527,8 +528,8 @@ export function Workbench({ current, returnToConversation }) {
     h('header', { className: 'bioeyes-workbench-header' },
       h('div', { className: 'bioeyes-workbench-title' },
         h(Icon),
-        h('h1', {}, '科研工作台'),
-        h('nav', { className: 'bioeyes-seg-nav', 'aria-label': '科研工作台专页' },
+        h('h1', {}, WORKBENCH_NAME),
+        h('nav', { className: 'bioeyes-seg-nav', 'aria-label': WORKBENCH_NAME + '专页' },
           ...WORKBENCH_PAGES.map(([id, label, kind]) => h('button', {
             key: id,
             type: 'button',
@@ -657,7 +658,7 @@ export function apply(ctx) {
     name: 'sidebar.panellist',
     id: 'hpclaw',
     order: 24,
-    label: () => '科研工作台',
+    label: () => WORKBENCH_NAME,
   }, Icon)), 'hpclaw: workbench entry');
   ctx.effect(() => ctx.slots.inject('main', () => ctx.slots.register({
     name: 'main',

@@ -10196,6 +10196,7 @@ ${stepsArr.map((s, i) => `${i + 1}. ${s.title || s.id}${s.phase ? ` [${s.phase}]
 var name = "hpclaw";
 var inject = ["slots", "sidebarRightTabs", "layout", "uiSession"];
 var h7 = import_react7.default.createElement;
+var WORKBENCH_NAME = "TRACE \u79D1\u7814\u5DE5\u4F5C\u53F0";
 var WORKBENCH_PAGES = [
   ["experiments", "\u2460 \u5B9E\u9A8C\u53F0", "experiments"],
   ["files", "\u2461 \u96C6\u7FA4\u4E0E\u6587\u4EF6", "files"],
@@ -10701,10 +10702,10 @@ function Workbench({ current, returnToConversation }) {
         "div",
         { className: "bioeyes-workbench-title" },
         h7(Icon),
-        h7("h1", {}, "\u79D1\u7814\u5DE5\u4F5C\u53F0"),
+        h7("h1", {}, WORKBENCH_NAME),
         h7(
           "nav",
-          { className: "bioeyes-seg-nav", "aria-label": "\u79D1\u7814\u5DE5\u4F5C\u53F0\u4E13\u9875" },
+          { className: "bioeyes-seg-nav", "aria-label": WORKBENCH_NAME + "\u4E13\u9875" },
           ...WORKBENCH_PAGES.map(([id, label, kind]) => h7("button", {
             key: id,
             type: "button",
@@ -10842,7 +10843,7 @@ function apply(ctx) {
     name: "sidebar.panellist",
     id: "hpclaw",
     order: 24,
-    label: () => "\u79D1\u7814\u5DE5\u4F5C\u53F0"
+    label: () => WORKBENCH_NAME
   }, Icon)), "hpclaw: workbench entry");
   ctx.effect(() => ctx.slots.inject("main", () => ctx.slots.register({
     name: "main",
