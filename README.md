@@ -1,21 +1,39 @@
-# BioEyes dsh-hpclaw
+# TRACE 科研工作台
 
-BioEyes 科研工作台是 DeepSeek Harness 的第三方插件。0.1.9 内置 TRACE 0.5.18，以 Windows 和官方 DSH 0.2.2-rc.5 为验证基线。
+TRACE 科研工作台是面向 DeepSeek Harness（DSH）的科研插件。在一个 DSH 会话里，可以整理科研资料、跟踪实验批次、连接 HPC 集群，并让独立的审查 Agent 核对证据。
 
-## 安装
+上游 TRACE 由 [@peacezha](https://github.com/peacezha) 开发。本仓库由 BioEyes 维护，提供 DSH 界面、科研预设、任务审查及后端适配。[TRACE 上游项目](https://github.com/peacezha/TRACE) · [下载 DSH 插件 v0.1.9](https://github.com/wohaishigechuzhongsheng-hue/bioeyes-dsh-hpclaw/releases/tag/v0.1.9) · [全部版本](https://github.com/wohaishigechuzhongsheng-hue/bioeyes-dsh-hpclaw/releases)
 
-从 Releases 下载 `.tgz` 和同名 `.sha256`。在 PowerShell 中用 `Get-FileHash -Algorithm SHA256` 核对安装包后解压，再在 DSH 插件管理器添加 `file:` 加解压后 `package` 目录的绝对路径。启用后在左侧打开「科研工作台」。
+## 安装与升级
 
-## 随包资源
+当前公开预发布版为 `v0.1.9`，内置 TRACE `0.5.18`，在 Windows 和官方 DSH `0.2.2-rc.5` 上验证。
 
-安装包内含 BioSkills、集群和科研辅助技能、流程脚本，以及两份使用合成数据的新版演示图。集群路径、队列、账号和软件环境按实际配置。
+1. 下载 `bioeyes-dsh-hpclaw-0.1.9.tgz` 和同名的 `.sha256` 文件。运行 `Get-FileHash -Algorithm SHA256 -LiteralPath .\bioeyes-dsh-hpclaw-0.1.9.tgz`，对照摘要后解压。
+2. 打开 DSH 的插件管理器，添加 `file:` 加解压所得的 `package` 目录绝对路径，然后启用插件。已安装旧版时，在原 DSH profile 中更新同一个 `dsh-hpclaw` 插件。
+3. 从左侧打开「科研工作台」。需要在会话中使用科研工具时，新建会话并选择「科研」预设。
 
-- [处理批次的质控通过率](resources/demo-assets/qc-curve-demo.svg)
-- [结果核验分类](resources/demo-assets/editing-summary-demo.svg)
+启用插件后，DSH 会自动注册「科研」与「科研审查」。用户可选择「科研」开展任务，工作台会按需启动「科研审查」子 Agent。公开项目使用 TRACE 科研工作台名称。以前分享的下载链接仍指向各自的版本。
+
+## 工作台功能
+
+| 入口 | 可以做什么 |
+|---|---|
+| 实验台 | 查看会话关联的实验批次、任务依赖图、对照指标和关键产物，浏览历史批次与作业日志。 |
+| 集群与文件 | 通过 SSH 连接集群，浏览本地与远端目录，管理 SFTP 上传、下载和续传，选择 LSF、Slurm 或 PBS 调度器。 |
+| 科研资料库 | 查找和预览 549 项内置技能和工作流模板，查看中文速览、启动话术及推荐配套技能。工作流模板提供运行前参数清单和分阶段步骤。也可登记本地语料并检索项目资料。PDF 文字提取需要可导入 PyMuPDF 的本地 Python 环境。 |
+| 会话右侧「科研」 | 查看当前任务进度、证据和审查结果，将选定材料发送给当前会话，跟踪主 Agent 的修订与复审。 |
+
+插件带有 BioSkills、集群参考资料、14 个流程相关文件和两份合成数据演示。集群账号、队列和项目路径按各自环境配置。[批次质控通过率](resources/demo-assets/qc-curve-demo.svg) · [结果核验分类](resources/demo-assets/editing-summary-demo.svg)
+
+## 运行方式与本地数据
+
+DSH 提供界面宿主、会话、默认模型、联网检索和原生审批。插件在需要连接集群、传输文件或查询作业时，在本机回环地址启动 TRACE 后端。提交作业等需要审批的操作通过当前 DSH 会话发起。
+
+独立安装的数据根目录为 `%LOCALAPPDATA%\bioeyes-agent\dsh-hpclaw\<DSH_HOME 摘要>\`。科研数据库、索引、已采用的技能和集群配置保存在该目录下。保存的集群密码会加密，Windows DPAPI 保护其加密密钥。
 
 ## 从源码构建
 
-需要 Git、Node.js 24 和 npm。从本仓库根目录执行。
+需要 Windows、Git、Node.js 24 和 npm。在仓库根目录运行以下命令。
 
 ```powershell
 git clone -c core.autocrlf=true https://github.com/peacezha/TRACE.git HPClaw
@@ -26,8 +44,8 @@ node integrations/hpclaw/verify-payload.mjs
 npm pack ./assets/plugins/dsh-hpclaw --ignore-scripts
 ```
 
-构建检查固定 TRACE 提交、依赖锁、载荷及许可文本的摘要。官方 DSH 由使用者单独安装。真实集群、模型和联网检索须在各自环境中验收。
+构建脚本核对上游提交、依赖锁、载荷文件与许可文本。公开包通过隔离 DSH CLI 的安装及升级验证。真实集群、官方模型和完整桌面交互需在实际使用环境验收。
 
 ## 许可
 
-插件源码采用 MIT。TRACE 来源和运行依赖许可见安装包内的 `payload/NOTICE.txt`、`payload/manifest.json` 和 `payload/licenses/`。
+插件源码采用 MIT。TRACE 和其他随包组件的来源及许可记录见 `payload/NOTICE.txt`、`payload/manifest.json` 和 `payload/licenses/`。
