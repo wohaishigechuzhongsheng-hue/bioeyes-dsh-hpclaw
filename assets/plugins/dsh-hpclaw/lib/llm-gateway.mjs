@@ -81,7 +81,7 @@ function createMessages(input, helpers, provider, model) {
       }
       case 'tool': {
         if (typeof item.tool_call_id !== 'string' || typeof item.content !== 'string') throw httpError(400, 'tool messages require string tool_call_id and content.');
-        out.push(helpers.createToolMessage({ callId: item.tool_call_id, content: contentText(item.content, 'tool'), isError: false }));
+        out.push(helpers.createToolResultMessage({ callId: item.tool_call_id, content: contentText(item.content, 'tool'), isError: false }));
         break;
       }
       default: throw httpError(400, `Unsupported message role: ${item.role}.`);
@@ -264,6 +264,7 @@ export function createLlmGateway({ llm, token, selectDefaultModel, messageHelper
     createDeveloperMessage: messageHelpers?.createDeveloperMessage,
     createSystemMessage: messageHelpers?.createSystemMessage,
     createToolMessage: messageHelpers?.createToolMessage ?? messageHelpers?.createToolResultMessage,
+    createToolResultMessage: messageHelpers?.createToolResultMessage ?? messageHelpers?.createToolMessage,
   };
   if (Object.values(helpers).some((helper) => typeof helper !== 'function')) throw new TypeError('messageHelpers must provide createUserMessage, createAssistantMessage, createDeveloperMessage, createSystemMessage and createToolMessage/createToolResultMessage');
   let server;

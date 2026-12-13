@@ -2165,6 +2165,31 @@ var researchStore = createResearchClientStore();
 var RESEARCH_TAB_ID = "bioeyes-research";
 var API = "api/dsh-hpclaw/research";
 var h = import_react.default.createElement;
+function shallowResearchStateEqual(a, b) {
+  if (Object.is(a, b)) return true;
+  if (!a || !b || typeof a !== "object" || typeof b !== "object") return false;
+  const aKeys = Object.keys(a);
+  const bKeys = Object.keys(b);
+  return aKeys.length === bKeys.length && aKeys.every((key) => Object.is(a[key], b[key]));
+}
+function useResearchStoreSelector(selector, equal = Object.is) {
+  const selectorRef = (0, import_react.useRef)(selector);
+  const equalRef = (0, import_react.useRef)(equal);
+  const snapshotRef = (0, import_react.useRef)({ ready: false, value: null });
+  const getSnapshotRef = (0, import_react.useRef)(null);
+  selectorRef.current = selector;
+  equalRef.current = equal;
+  if (!getSnapshotRef.current) {
+    getSnapshotRef.current = () => {
+      const next = selectorRef.current(researchStore.getSnapshot());
+      if (!snapshotRef.current.ready || !equalRef.current(snapshotRef.current.value, next)) {
+        snapshotRef.current = { ready: true, value: next };
+      }
+      return snapshotRef.current.value;
+    };
+  }
+  return (0, import_react.useSyncExternalStore)(researchStore.subscribe, getSnapshotRef.current, getSnapshotRef.current);
+}
 var EXECUTION_LABELS = {
   preparing: "\u51C6\u5907\u4E2D",
   completed: "\u5DF2\u5B8C\u6210",
@@ -2269,6 +2294,7 @@ var CHANNEL_LABELS = {
 };
 var UUID = /[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}/gi;
 var SAFE_IMAGE_DATA_URL = /^data:image\/(?:png|jpeg|jpg|webp|gif|svg\+xml);base64,[A-Za-z0-9+/=\s]+$/i;
+var MAX_TABLE_COLUMNS = 50;
 var GUI_HEADERS = {
   "Content-Type": "application/json",
   "X-BioEyes-Research": "gui"
@@ -2581,6 +2607,31 @@ var STORED_APPROVAL_STATUS = /* @__PURE__ */ new Set([...ACTIVE_APPROVAL_STATUS,
 var APPROVAL_LABELS = { resumeTask: "\u6062\u590D\u4EFB\u52A1", executeBatch: "\u6267\u884C\u6279\u6B21", resumeBatch: "\u7EE7\u7EED\u6279\u6B21", cancelJob: "\u53D6\u6D88\u4F5C\u4E1A", exec: "\u8FDC\u7AEF\u547D\u4EE4" };
 var STORED_APPROVAL_ACTIONS = { resumeTask: "resumeTask", execute: "executeBatch", resume: "resumeBatch", cancel: "cancelJob", exec: "exec" };
 var MAX_RETAINED_APPROVALS = 32;
+var APPROVAL_REQUEST_TIMEOUT_MS = 1e4;
+var APPROVAL_HYDRATE_RETRY_MS = Object.freeze([1e3, 3e3]);
+async function getApprovalJson(route, params, signal) {
+  const controller = new AbortController();
+  const abort = () => controller.abort();
+  if (signal?.aborted) controller.abort();
+  else signal?.addEventListener?.("abort", abort, { once: true });
+  const timer = setTimeout(() => controller.abort(), APPROVAL_REQUEST_TIMEOUT_MS);
+  try {
+    return await getJson(route, params, controller.signal);
+  } finally {
+    clearTimeout(timer);
+    signal?.removeEventListener?.("abort", abort);
+  }
+}
+function useMountedRef() {
+  const mountedRef = (0, import_react.useRef)(false);
+  (0, import_react.useEffect)(() => {
+    mountedRef.current = true;
+    return () => {
+      mountedRef.current = false;
+    };
+  }, []);
+  return mountedRef;
+}
 function researchProjectDirectoryNotice(status) {
   switch (status?.projectDirectoryState) {
     case "unset":
@@ -2603,11 +2654,15 @@ function useResearchApprovals(sessionId, batchId, section = "") {
   const entries = (0, import_react.useRef)(/* @__PURE__ */ new Map());
   const [snapshot, setSnapshot] = (0, import_react.useState)([]);
   const [limitNotice, setLimitNotice] = (0, import_react.useState)(null);
+  const mountedRef = useMountedRef();
   const scope = JSON.stringify([section, batchId || ""]);
   const active = (0, import_react.useRef)(null);
   active.current = { sessionId, scope };
   const isCurrentScope = () => active.current?.sessionId === sessionId && active.current.scope === scope;
-  const publish = () => setSnapshot([...entries.current.values()].sort((a, b) => (a.updatedAt || "").localeCompare(b.updatedAt || "")));
+  const publish = () => {
+    if (!mountedRef.current) return;
+    setSnapshot([...entries.current.values()].sort((a, b) => (a.updatedAt || "").localeCompare(b.updatedAt || "")));
+  };
   const keyOf = (input) => JSON.stringify([
     sessionId,
     input.action || "exec",
@@ -2656,50 +2711,62 @@ function useResearchApprovals(sessionId, batchId, section = "") {
       });
       interrupted = true;
     }
-    if (interrupted) publish();
+    if (interrupted && mountedRef.current) publish();
   }, [sessionId, scope]);
   (0, import_react.useEffect)(() => {
     if (!sessionId) return void 0;
     const controller = new AbortController();
     const beforeRead = new Map(entries.current);
-    void getJson("request", { sessionId }, controller.signal).then((data) => {
-      if (controller.signal.aborted || !isCurrentScope() || !Array.isArray(data?.requests)) return;
-      const receipts = data.requests.slice(0, MAX_RETAINED_APPROVALS).filter((item) => typeof item?.requestId === "string" && item.requestId && STORED_APPROVAL_STATUS.has(item.status) && Object.hasOwn(STORED_APPROVAL_ACTIONS, item.action) && (!item.batchId || item.batchId === batchId));
-      receipts.sort((a, b) => String(a.updatedAt || "").localeCompare(String(b.updatedAt || "")));
-      let changed = false;
-      for (const receipt of receipts) {
-        const { requestId, status } = receipt;
-        const matching = (item) => item.sessionId === sessionId && (item.requestId === requestId || item.retryId === requestId);
-        const existing = [...entries.current].find(([, item]) => matching(item));
-        const updatedAt = typeof receipt.updatedAt === "string" ? receipt.updatedAt : "";
-        if (existing) {
-          const [key, entry] = existing;
-          const recoveredFailedSend = !entry.requestId && entry.status === "error" && entry.retryId === requestId;
-          const acknowledgedElsewhere = entry.status === "needs_reconcile" && status === "reconciled" && updatedAt >= entry.updatedAt;
-          if (entry === beforeRead.get(key) && !entry.controller && !entry.recoverId && (recoveredFailedSend || acknowledgedElsewhere)) {
-            entries.current.set(key, { ...entry, requestId, status, updatedAt, message: "", pollError: false });
+    let retryTimer;
+    let attempt = 0;
+    async function hydrate() {
+      try {
+        const data = await getApprovalJson("request", { sessionId }, controller.signal);
+        if (controller.signal.aborted || !isCurrentScope() || !Array.isArray(data?.requests)) return;
+        const receipts = data.requests.slice(0, MAX_RETAINED_APPROVALS).filter((item) => typeof item?.requestId === "string" && item.requestId && STORED_APPROVAL_STATUS.has(item.status) && Object.hasOwn(STORED_APPROVAL_ACTIONS, item.action) && (!item.batchId || item.batchId === batchId));
+        receipts.sort((a, b) => String(a.updatedAt || "").localeCompare(String(b.updatedAt || "")));
+        let changed = false;
+        for (const receipt of receipts) {
+          const { requestId, status } = receipt;
+          const matching = (item) => item.sessionId === sessionId && (item.requestId === requestId || item.retryId === requestId);
+          const existing = [...entries.current].find(([, item]) => matching(item));
+          const updatedAt = typeof receipt.updatedAt === "string" ? receipt.updatedAt : "";
+          if (existing) {
+            const [key, entry] = existing;
+            const recoveredFailedSend = !entry.requestId && entry.status === "error" && entry.retryId === requestId;
+            const acknowledgedElsewhere = entry.status === "needs_reconcile" && status === "reconciled" && updatedAt >= entry.updatedAt;
+            if (entry === beforeRead.get(key) && !entry.controller && !entry.recoverId && (recoveredFailedSend || acknowledgedElsewhere)) {
+              entries.current.set(key, { ...entry, requestId, status, updatedAt, message: "", pollError: false });
+              changed = true;
+            }
+          } else {
+            const key = receiptKey(requestId);
+            if ([...beforeRead.values()].some(matching) || !reserve(key)) continue;
+            entries.current.set(key, {
+              sessionId,
+              scope,
+              batchId: receipt.batchId || "",
+              action: STORED_APPROVAL_ACTIONS[receipt.action],
+              requestId,
+              status,
+              updatedAt,
+              hydrated: true
+            });
             changed = true;
           }
-        } else {
-          const key = receiptKey(requestId);
-          if ([...beforeRead.values()].some(matching) || !reserve(key)) continue;
-          entries.current.set(key, {
-            sessionId,
-            scope,
-            batchId: receipt.batchId || "",
-            action: STORED_APPROVAL_ACTIONS[receipt.action],
-            requestId,
-            status,
-            updatedAt,
-            hydrated: true
-          });
-          changed = true;
         }
+        if (changed) publish();
+      } catch {
+        if (controller.signal.aborted || attempt >= APPROVAL_HYDRATE_RETRY_MS.length) return;
+        const delay = APPROVAL_HYDRATE_RETRY_MS[attempt++];
+        retryTimer = setTimeout(() => void hydrate(), delay);
       }
-      if (changed) publish();
-    }).catch(() => {
-    });
-    return () => controller.abort();
+    }
+    void hydrate();
+    return () => {
+      controller.abort();
+      clearTimeout(retryTimer);
+    };
   }, [sessionId, scope]);
   const visible = snapshot.filter(inScope);
   const recoveryIds = JSON.stringify([...new Set(visible.filter((entry) => entry.recoverId).map((entry) => entry.recoverId))].sort());
@@ -2710,7 +2777,7 @@ function useResearchApprovals(sessionId, batchId, section = "") {
     void Promise.all(ids.map(async (recoverId) => {
       let receipt;
       try {
-        const data = await getJson("request", { sessionId, requestId: recoverId }, controller.signal);
+        const data = await getApprovalJson("request", { sessionId, requestId: recoverId }, controller.signal);
         if (typeof data?.requestId === "string" && data.requestId && STORED_APPROVAL_STATUS.has(data.status)) receipt = data;
       } catch {
       }
@@ -2743,30 +2810,29 @@ function useResearchApprovals(sessionId, batchId, section = "") {
     const controller = new AbortController();
     let nextPoll;
     async function poll() {
-      const results = await Promise.all(ids.map(async (requestId) => {
+      await Promise.all(ids.map(async (requestId) => {
+        let update;
         try {
-          const data = await getJson("request", { sessionId, requestId }, controller.signal);
+          const data = await getApprovalJson("request", { sessionId, requestId }, controller.signal);
           if (data?.requestId !== requestId || !STORED_APPROVAL_STATUS.has(data.status)) throw new Error("Invalid approval receipt");
-          return { requestId, status: data.status, ...data.updatedAt ? { updatedAt: data.updatedAt } : {}, pollError: false };
+          update = { requestId, status: data.status, ...data.updatedAt ? { updatedAt: data.updatedAt } : {}, pollError: false };
         } catch {
-          return { requestId, pollError: true };
+          update = { requestId, pollError: true };
         }
+        if (controller.signal.aborted) return;
+        let changed = false;
+        for (const [key, entry] of entries.current) {
+          if (!inScope(entry) || entry.requestId !== requestId || entry.recoverId || !pending(entry)) continue;
+          const next = { ...entry, ...update };
+          if (next.status !== entry.status || next.pollError !== entry.pollError || next.updatedAt !== entry.updatedAt) {
+            entries.current.set(key, next);
+            changed = true;
+          }
+        }
+        if (changed) publish();
       }));
       if (controller.signal.aborted) return;
-      let changed = false;
-      let stillPending = false;
-      const updates = new Map(results.map((update) => [update.requestId, update]));
-      for (const [key, entry] of entries.current) {
-        const update = updates.get(entry.requestId);
-        if (!inScope(entry) || !update || entry.recoverId || !pending(entry)) continue;
-        const next = { ...entry, ...update };
-        if (next.status !== entry.status || next.pollError !== entry.pollError || next.updatedAt !== entry.updatedAt) {
-          entries.current.set(key, next);
-          changed = true;
-        }
-        stillPending ||= pending(next);
-      }
-      if (changed) publish();
+      const stillPending = [...entries.current.values()].some((entry) => inScope(entry) && entry.requestId && !entry.recoverId && pending(entry));
       if (stillPending) nextPoll = setTimeout(() => void poll(), 2500);
     }
     void poll();
@@ -3080,6 +3146,7 @@ function ConfirmModal({
   title,
   description,
   details,
+  error = "",
   confirmLabel = "\u786E\u8BA4\u6267\u884C",
   cancelLabel = "\u53D6\u6D88",
   danger = false,
@@ -3088,22 +3155,45 @@ function ConfirmModal({
   onCancel
 }) {
   const cancelBtnRef = (0, import_react.useRef)(null);
+  const modalRef = (0, import_react.useRef)(null);
+  const previousFocusRef = (0, import_react.useRef)(null);
+  const onCancelRef = (0, import_react.useRef)(onCancel);
+  const busyRef = (0, import_react.useRef)(busy);
+  onCancelRef.current = onCancel;
+  busyRef.current = busy;
   (0, import_react.useEffect)(() => {
     if (!open) return void 0;
+    previousFocusRef.current = globalThis.document?.activeElement || null;
     cancelBtnRef.current?.focus?.();
     const target = globalThis.window || globalThis.document;
     if (!target || typeof target.addEventListener !== "function") return void 0;
     const onKeyDown = (event) => {
-      if (event?.key === "Escape" && !busy) {
+      if (event?.key === "Escape" && !busyRef.current) {
         event.preventDefault?.();
-        onCancel?.();
+        onCancelRef.current?.();
+      }
+      if (event?.key === "Tab") {
+        const modal = modalRef.current;
+        const activeElement = globalThis.document?.activeElement;
+        const focusable = modal?.querySelectorAll?.('button:not(:disabled), [href], input:not(:disabled), select:not(:disabled), textarea:not(:disabled), [tabindex]:not([tabindex="-1"])');
+        if (!focusable?.length) return;
+        const first = focusable[0];
+        const last = focusable[focusable.length - 1];
+        if (event.shiftKey && (activeElement === first || !modal?.contains?.(activeElement))) {
+          event.preventDefault?.();
+          last.focus?.();
+        } else if (!event.shiftKey && (activeElement === last || !modal?.contains?.(activeElement))) {
+          event.preventDefault?.();
+          first.focus?.();
+        }
       }
     };
     target.addEventListener("keydown", onKeyDown);
     return () => {
       target.removeEventListener?.("keydown", onKeyDown);
+      previousFocusRef.current?.focus?.();
     };
-  }, [open, busy, onCancel]);
+  }, [open]);
   if (!open) return null;
   return h(
     "div",
@@ -3118,12 +3208,14 @@ function ConfirmModal({
       "div",
       {
         className: "bioeyes-modal",
+        ref: modalRef,
         role: "dialog",
         "aria-modal": true,
         "aria-label": title || "\u786E\u8BA4\u64CD\u4F5C"
       },
       h("h3", {}, title || "\u786E\u8BA4\u64CD\u4F5C"),
       description && h("p", {}, description),
+      error && h("p", { role: "alert", style: { margin: 0 } }, error),
       details && h("div", { className: "bioeyes-card-subtle bioeyes-mono bioeyes-modal-details" }, details),
       h(
         "div",
@@ -3369,6 +3461,7 @@ function RichFilePreview({
   const pathLower = String(preview.path || fallbackTitle || "").toLowerCase();
   const inferredKind = preview.kind || (preview.dataUrl ? "image" : pathLower.endsWith(".json") ? "json" : pathLower.endsWith(".csv") || pathLower.endsWith(".tsv") ? "table" : pathLower.endsWith(".md") || pathLower.endsWith(".markdown") || pathLower.endsWith(".rmd") ? "markdown" : "text");
   let body;
+  let columnsTruncated = false;
   if (inferredKind === "image") {
     const safeUrl = typeof preview.dataUrl === "string" && SAFE_IMAGE_DATA_URL.test(preview.dataUrl.trim()) ? preview.dataUrl.trim() : "";
     body = safeUrl ? h("img", { className: "bioeyes-preview-img", src: safeUrl, alt: title }) : h("p", { role: "alert" }, "\u56FE\u50CF\u6570\u636E\u683C\u5F0F\u672A\u901A\u8FC7\u5B89\u5168\u6821\u9A8C\uFF0C\u5DF2\u62D2\u7EDD\u5185\u5D4C\u663E\u793A\u3002");
@@ -3376,6 +3469,8 @@ function RichFilePreview({
     const delimiter = preview.delimiter || (pathLower.endsWith(".tsv") ? "	" : ",");
     const rows = parseDelimitedRows(String(rawContent), delimiter);
     const header = rows[0] || [];
+    const shownHeader = header.slice(0, MAX_TABLE_COLUMNS);
+    columnsTruncated = header.length > shownHeader.length;
     const dataRows = rows.slice(1, 101);
     body = rows.length > 0 ? h(
       "div",
@@ -3392,11 +3487,11 @@ function RichFilePreview({
         h(
           "table",
           { className: "bioeyes-table" },
-          h("thead", {}, h("tr", {}, ...header.map((col, i) => h("th", { key: i }, col)))),
+          h("thead", {}, h("tr", {}, ...shownHeader.map((col, i) => h("th", { key: i }, col)))),
           h("tbody", {}, ...dataRows.map((cols, rIdx) => h(
             "tr",
             { key: rIdx },
-            ...header.map((_, cIdx) => h("td", { key: cIdx }, cols[cIdx] ?? ""))
+            ...shownHeader.map((_, cIdx) => h("td", { key: cIdx }, cols[cIdx] ?? ""))
           )))
         )
       )
@@ -3449,7 +3544,7 @@ function RichFilePreview({
         { className: "bioeyes-row" },
         preview.mime && h(Badge, { tone: "neutral" }, preview.mime),
         Number.isFinite(preview.totalSize) && h("span", { className: "bioeyes-muted" }, formatBytes(preview.totalSize)),
-        preview.truncated && h(Badge, { tone: "warn" }, "\u5DF2\u622A\u65AD\u9884\u89C8"),
+        (preview.truncated || inferredKind === "table" && columnsTruncated) && h(Badge, { tone: "warn" }, "\u5DF2\u622A\u65AD\u9884\u89C8"),
         onOpenInWorkbench && h("button", {
           type: "button",
           className: "bioeyes-link-btn",
@@ -3597,7 +3692,13 @@ function pickCockpitWorkflow(workflows) {
 }
 function ResearchSidebar({ sessionId, onOpenWorkbench }) {
   useResearchStyle();
-  const shared = (0, import_react.useSyncExternalStore)(researchStore.subscribe, researchStore.getSnapshot);
+  const mountedRef = useMountedRef();
+  const shared = useResearchStoreSelector((state) => ({
+    selectedBatchId: state.selectedBatchId,
+    selectedSshSessionId: state.selectedSshSessionId,
+    overviewRev: selectTopicRevision(state, ["bridge", "ssh", "batches", "workflows", "review", "task", "session"]),
+    filesRev: selectTopicRevision(state, ["batches", "files"])
+  }), shallowResearchStateEqual);
   const [overview, setOverview] = (0, import_react.useState)(null);
   const [overviewError, setOverviewError] = (0, import_react.useState)("");
   const [manualRefresh, setManualRefresh] = (0, import_react.useState)(0);
@@ -3610,7 +3711,10 @@ function ResearchSidebar({ sessionId, onOpenWorkbench }) {
   const [confirmState, setConfirmState] = (0, import_react.useState)(null);
   const [toast, setToast] = (0, import_react.useState)(null);
   const [actionBusy, setActionBusy] = (0, import_react.useState)(false);
+  const [actionError, setActionError] = (0, import_react.useState)("");
   const requestController = (0, import_react.useRef)(null);
+  const actionControllerRef = (0, import_react.useRef)(null);
+  const liveSessionRef = (0, import_react.useRef)({ sessionId: "", projectId: "" });
   const overviewData = overview?.sessionId === sessionId ? overview.data : null;
   const status = overviewData?.status || {};
   const enabled = status.enabled === true;
@@ -3619,10 +3723,11 @@ function ResearchSidebar({ sessionId, onOpenWorkbench }) {
   const selectedBatchId = shared.selectedBatchId && batches.some((b) => (b.batchId || b.id) === shared.selectedBatchId) ? shared.selectedBatchId : status.task?.selectedBatchId && batches.some((b) => (b.batchId || b.id) === status.task.selectedBatchId) ? status.task.selectedBatchId : batches[0]?.batchId || batches[0]?.id || "";
   const selectedBatch = batches.find((b) => (b.batchId || b.id) === selectedBatchId) || null;
   const approvals = useResearchApprovals(sessionId, selectedBatchId);
-  const overviewRev = selectTopicRevision(shared, ["bridge", "ssh", "batches", "workflows", "review", "task", "session"]);
-  const filesRev = selectTopicRevision(shared, ["batches", "files"]);
+  const { overviewRev, filesRev } = shared;
   (0, import_react.useEffect)(() => researchStore.retainLiveSync(), []);
   (0, import_react.useEffect)(() => {
+    actionControllerRef.current?.abort();
+    actionControllerRef.current = null;
     setCmdOpen(false);
     setTerminalCommand("");
     setPreviewPath("");
@@ -3630,6 +3735,9 @@ function ResearchSidebar({ sessionId, onOpenWorkbench }) {
     setFilesListState({ batchId: "", sessionId: "", files: [], loading: false, error: "" });
     setRequestState(null);
     setToast(null);
+    setConfirmState(null);
+    setActionError("");
+    setActionBusy(false);
   }, [sessionId]);
   (0, import_react.useEffect)(() => {
     setPreviewPath("");
@@ -3638,8 +3746,12 @@ function ResearchSidebar({ sessionId, onOpenWorkbench }) {
   (0, import_react.useEffect)(() => () => {
     requestController.current?.abort();
     requestController.current = null;
-    setRequestState((prev) => prev?.status === "sending" ? null : prev);
+    if (mountedRef.current) setRequestState((prev) => prev?.status === "sending" ? null : prev);
   }, [sessionId, selectedBatchId]);
+  (0, import_react.useEffect)(() => () => {
+    actionControllerRef.current?.abort();
+    actionControllerRef.current = null;
+  }, []);
   (0, import_react.useEffect)(() => {
     let active = true;
     const controller = new AbortController();
@@ -3735,6 +3847,7 @@ function ResearchSidebar({ sessionId, onOpenWorkbench }) {
   const submitAgentRequest = async (input) => {
     setToast(null);
     if (await approvals.submit(input) && input.action === "exec") {
+      if (!mountedRef.current) return;
       setTerminalCommand((previous) => previous.trim() === input.command ? "" : previous);
     }
   };
@@ -3747,12 +3860,12 @@ function ResearchSidebar({ sessionId, onOpenWorkbench }) {
     setToast(null);
     try {
       await postResearchContext(sessionId, payload, controller.signal);
-      if (!controller.signal.aborted && requestController.current === controller) {
+      if (mountedRef.current && !controller.signal.aborted && requestController.current === controller) {
         setRequestState(null);
         setToast({ tone: "ok", message: `\u5DF2\u5C06\u300C${payload.title || "\u9009\u4E2D\u4E0A\u4E0B\u6587"}\u300D\u53D1\u9001\u5230\u5F53\u524D\u4F1A\u8BDD\uFF0C\u4E3B Agent \u5C06\u5728\u4E0B\u4E00\u8F6E\u5904\u7406\u3002` });
       }
     } catch (error) {
-      if (!controller.signal.aborted && requestController.current === controller) {
+      if (mountedRef.current && !controller.signal.aborted && requestController.current === controller) {
         setRequestState(null);
         setToast({ tone: "error", message: `\u53D1\u9001\u5230\u5F53\u524D\u4F1A\u8BDD\u5931\u8D25\uFF1A${errText(error)}` });
       }
@@ -3760,18 +3873,29 @@ function ResearchSidebar({ sessionId, onOpenWorkbench }) {
   };
   const runConfirmedLocalAction = async () => {
     if (!confirmState?.payload) return;
+    const live = liveSessionRef.current;
+    if (confirmState.boundSessionId && confirmState.boundSessionId !== live.sessionId || confirmState.boundProjectId && (!live.sessionId || live.projectId !== confirmState.boundProjectId)) {
+      setConfirmState(null);
+      setToast({ tone: "error", message: "\u5F53\u524D\u4F1A\u8BDD\u6216\u9879\u76EE\u5DF2\u5207\u6362\uFF0C\u5DF2\u53D6\u6D88\u65E7\u76EE\u6807\u7684\u5F85\u786E\u8BA4\u64CD\u4F5C\uFF0C\u8BF7\u5728\u5F53\u524D\u4F1A\u8BDD\u91CD\u65B0\u786E\u8BA4\u3002" });
+      return;
+    }
+    actionControllerRef.current?.abort();
+    const controller = new AbortController();
+    actionControllerRef.current = controller;
     setActionBusy(true);
+    setActionError("");
     setToast(null);
     try {
-      await postLocalAction({ ...confirmState.payload, confirm: true });
+      await postLocalAction({ ...confirmState.payload, confirm: true }, controller.signal);
+      if (controller.signal.aborted || !mountedRef.current) return;
       setToast({ tone: "ok", message: confirmState.successMessage || "\u64CD\u4F5C\u5DF2\u5B8C\u6210\u3002" });
       setConfirmState(null);
-      setManualRefresh((n) => n + 1);
     } catch (error) {
+      if (controller.signal.aborted || !mountedRef.current) return;
       setToast({ tone: "error", message: `\u64CD\u4F5C\u5931\u8D25\uFF1A${errText(error)}` });
-      setConfirmState(null);
+      setActionError(errText(error));
     } finally {
-      setActionBusy(false);
+      if (mountedRef.current && !controller.signal.aborted) setActionBusy(false);
     }
   };
   const visibleRequest = requestState?.sessionId === sessionId && (!requestState.batchId || requestState.batchId === selectedBatchId) ? requestState : null;
@@ -3783,6 +3907,11 @@ function ResearchSidebar({ sessionId, onOpenWorkbench }) {
   const bridgeInfo = backendStatusInfo(overviewData?.bridge);
   const effectiveTaskId = selectedBatch?.taskId || status.task?.taskId || "";
   const effectiveProjectId = selectedBatch?.projectId || status.task?.projectId || "";
+  liveSessionRef.current = { sessionId, projectId: effectiveProjectId };
+  (0, import_react.useEffect)(() => {
+    setConfirmState(null);
+    setActionError("");
+  }, [sessionId, selectedBatchId, effectiveProjectId]);
   const rawComparisons = Array.isArray(overviewData?.comparisons) ? overviewData.comparisons : [];
   const comparisons = effectiveTaskId ? rawComparisons.filter((cmp) => cmp && (!cmp.sessionId || cmp.sessionId === sessionId) && typeof cmp.taskId === "string" && cmp.taskId === effectiveTaskId) : [];
   const rawWorkflows = Array.isArray(overviewData?.workflows) ? overviewData.workflows : [];
@@ -3950,6 +4079,8 @@ function ResearchSidebar({ sessionId, onOpenWorkbench }) {
           disabled: actionBusy,
           onClick: () => setConfirmState({
             title: "\u786E\u8BA4\u540C\u6B65\u4F5C\u4E1A\u72B6\u6001",
+            boundSessionId: sessionId,
+            boundProjectId: effectiveProjectId,
             description: "\u7ACB\u5373\u67E5\u8BE2\u8FDC\u7A0B\u8C03\u5EA6\u5668\u5E76\u540C\u6B65\u5F53\u524D\u5B9E\u9A8C\u5404\u6B65\u9AA4\u7684\u6700\u65B0\u4F5C\u4E1A\u72B6\u6001\uFF08\u672C\u5730\u67E5\u8BE2\uFF0C\u4E0D\u6D88\u8017\u6A21\u578B\u8F6E\u6B21\uFF09\u3002",
             details: `\u76EE\u6807\u96C6\u7FA4\uFF1A${selectedBatch.target?.host || "\u5F53\u524D\u96C6\u7FA4"} \xB7 \u8BA1\u5212\u54C8\u5E0C ${shortHash(selectedBatch.planHash)}`,
             confirmLabel: "\u786E\u8BA4\u540C\u6B65",
@@ -4084,6 +4215,8 @@ function ResearchSidebar({ sessionId, onOpenWorkbench }) {
             if (!effectiveProjectId || featuredWorkflow.projectId !== effectiveProjectId) return;
             setConfirmState({
               title: "\u786E\u8BA4\u64A4\u56DE\u5DF2\u91C7\u7528\u5DE5\u4F5C\u6D41",
+              boundSessionId: sessionId,
+              boundProjectId: effectiveProjectId,
               description: "\u64A4\u56DE\u540E\u8BE5\u7248\u672C\u5C06\u4E0D\u518D\u4F5C\u4E3A\u9879\u76EE\u6D3B\u8DC3\u5DE5\u4F5C\u6D41\uFF0C\u5386\u53F2\u5B9E\u9A8C\u8FD0\u884C\u5FEB\u7167\u4FDD\u6301\u5B8C\u6574\u53EA\u8BFB\u3002",
               details: [
                 `\u9879\u76EE\u6807\u8BC6\uFF1A${rawText(featuredWorkflow.projectId)}`,
@@ -4110,6 +4243,8 @@ function ResearchSidebar({ sessionId, onOpenWorkbench }) {
             if (!effectiveProjectId || featuredWorkflow.projectId !== effectiveProjectId) return;
             setConfirmState({
               title: "\u786E\u8BA4\u91C7\u7528\u6B64\u5DE5\u4F5C\u6D41\u65B9\u6848",
+              boundSessionId: sessionId,
+              boundProjectId: effectiveProjectId,
               description: "\u5C06\u8BE5\u5019\u9009\u5DE5\u4F5C\u6D41\u8BBE\u4E3A\u5F53\u524D\u9879\u76EE\u6D3B\u8DC3\u7248\u672C\uFF08\u5DF2\u6709\u5B9E\u9A8C\u8FD0\u884C\u8BB0\u5F55\u4FDD\u7559\u4E0D\u52A8\uFF09\u3002",
               details: [
                 `\u9879\u76EE\u6807\u8BC6\uFF1A${rawText(featuredWorkflow.projectId)}`,
@@ -4245,11 +4380,15 @@ function ResearchSidebar({ sessionId, onOpenWorkbench }) {
       title: confirmState?.title,
       description: confirmState?.description,
       details: confirmState?.details,
+      error: actionError,
       confirmLabel: confirmState?.confirmLabel,
       danger: confirmState?.danger,
       busy: actionBusy,
       onConfirm: runConfirmedLocalAction,
-      onCancel: () => setConfirmState(null)
+      onCancel: () => {
+        setConfirmState(null);
+        setActionError("");
+      }
     })
   );
 }
@@ -4546,8 +4685,16 @@ function BatchDagView({
   const batchSessionId = batch?.sessionId || "";
   const effectiveLogSshId = batch?.target?.sessionId || sshSessionId || "";
   const logRequestSeqRef = (0, import_react2.useRef)(0);
+  const mountedRef = (0, import_react2.useRef)(true);
   const latestOwnerRef = (0, import_react2.useRef)({ batchId: batchKey, sessionId: batchSessionId, sshSessionId: effectiveLogSshId });
   latestOwnerRef.current = { batchId: batchKey, sessionId: batchSessionId, sshSessionId: effectiveLogSshId };
+  (0, import_react2.useEffect)(() => {
+    mountedRef.current = true;
+    return () => {
+      mountedRef.current = false;
+      logRequestSeqRef.current += 1;
+    };
+  }, []);
   (0, import_react2.useEffect)(() => {
     logRequestSeqRef.current += 1;
     setSelectedId(defaultSelectedStepId(steps));
@@ -4588,7 +4735,7 @@ function BatchDagView({
     });
     try {
       const data = await onFetchJobLog({ jobId: reqJobId, mode, sshSessionId: reqSshId, batchId: reqBatchId });
-      if (logRequestSeqRef.current !== reqSeq || latestOwnerRef.current.batchId !== reqBatchId || latestOwnerRef.current.sshSessionId !== reqSshId) {
+      if (logRequestSeqRef.current !== reqSeq || !mountedRef.current || latestOwnerRef.current.batchId !== reqBatchId || latestOwnerRef.current.sshSessionId !== reqSshId) {
         return;
       }
       if (data?.sshSessionId && data.sshSessionId !== reqSshId || data?.jobId && String(data.jobId) !== reqJobId) {
@@ -4605,7 +4752,7 @@ function BatchDagView({
         data
       });
     } catch (error) {
-      if (logRequestSeqRef.current !== reqSeq || latestOwnerRef.current.batchId !== reqBatchId || latestOwnerRef.current.sshSessionId !== reqSshId) {
+      if (logRequestSeqRef.current !== reqSeq || !mountedRef.current || latestOwnerRef.current.batchId !== reqBatchId || latestOwnerRef.current.sshSessionId !== reqSshId) {
         return;
       }
       setJobLogState({
@@ -5099,6 +5246,7 @@ function buildExperimentContextContent(batch, workflows, comparisons, review) {
 function ExperimentsPage({
   sessionId,
   overview,
+  overviewPending = false,
   activeSessionStatus,
   activeResearchEnabled,
   activeSessionCwd,
@@ -5129,18 +5277,28 @@ function ExperimentsPage({
     loading: false,
     error: ""
   });
+  const overviewCollectionsReady = Boolean(overview) && Array.isArray(overview.batches) && Array.isArray(overview.workflows) && Array.isArray(overview.comparisons) && Array.isArray(overview.reviews);
   (0, import_react3.useEffect)(() => {
+    if (overviewPending || overviewCollectionsReady) {
+      setBatchesData(null);
+      setWorkflowsData(null);
+      setLoading(false);
+      setError("");
+      return void 0;
+    }
     let active = true;
     const controller = new AbortController();
     setLoading(true);
     setError("");
-    Promise.all([
-      getJson("global/batches", {}, controller.signal),
-      getJson("global/workflows", {}, controller.signal)
-    ]).then(([bData, wData]) => {
+    const requests = [];
+    if (!Array.isArray(overview?.batches)) requests.push(getJson("global/batches", {}, controller.signal).then((data) => ({ batches: data })));
+    if (!Array.isArray(overview?.workflows) || !Array.isArray(overview?.comparisons) || !Array.isArray(overview?.reviews)) {
+      requests.push(getJson("global/workflows", {}, controller.signal).then((data) => ({ workflows: data })));
+    }
+    Promise.all(requests).then((results) => {
       if (!active) return;
-      setBatchesData(bData);
-      setWorkflowsData(wData);
+      setBatchesData(results.find((result) => result.batches)?.batches || null);
+      setWorkflowsData(results.find((result) => result.workflows)?.workflows || null);
       setLoading(false);
     }).catch((err) => {
       if (active && !controller.signal.aborted) {
@@ -5152,7 +5310,7 @@ function ExperimentsPage({
       active = false;
       controller.abort();
     };
-  }, [batchesRev, manualRefresh]);
+  }, [batchesRev, manualRefresh, overviewPending, overviewCollectionsReady]);
   const allBatches = batchesData ? batchRows(batchesData) : batchRows(overview);
   const workflows = Array.isArray(workflowsData?.workflows) ? workflowsData.workflows : Array.isArray(overview?.workflows) ? overview.workflows : [];
   const comparisons = Array.isArray(workflowsData?.comparisons) ? workflowsData.comparisons : Array.isArray(overview?.comparisons) ? overview.comparisons : [];
@@ -5722,6 +5880,15 @@ function ExperimentsPage({
 // assets/plugins/dsh-hpclaw/lib/research-page-files.mjs
 var import_react4 = __toESM(require("react"), 1);
 var h4 = import_react4.default.createElement;
+var LIST_PAGE_SIZE = 200;
+function renderListMore(total, limit, onMore) {
+  if (total <= limit) return null;
+  return h4("button", {
+    type: "button",
+    className: "bioeyes-btn-compact",
+    onClick: onMore
+  }, `\u663E\u793A\u66F4\u591A\uFF08${total - limit}\uFF09`);
+}
 var EMPTY_PROFILE_FORM = {
   profileId: "",
   name: "",
@@ -5792,6 +5959,7 @@ function FilesPage({
   onSendToChat,
   onFetchJobLog
 }) {
+  const mountedRef = useMountedRef();
   const bridgeInfo = backendStatusInfo(bridge);
   const allBatches = batchRows(overview);
   const [ensuringBackend, setEnsuringBackend] = (0, import_react4.useState)(false);
@@ -5863,6 +6031,7 @@ function FilesPage({
   const [transfersError, setTransfersError] = (0, import_react4.useState)("");
   const [transferBusy, setTransferBusy] = (0, import_react4.useState)(false);
   const [transferConfirmModal, setTransferConfirmModal] = (0, import_react4.useState)(null);
+  const [listLimit, setListLimit] = (0, import_react4.useState)(LIST_PAGE_SIZE);
   const lastConsumedPreviewSeq = (0, import_react4.useRef)(0);
   const lastConsumedModeSeq = (0, import_react4.useRef)(0);
   const prevSshIdRef = (0, import_react4.useRef)("");
@@ -5872,6 +6041,10 @@ function FilesPage({
   const jobLogReqSeqRef = (0, import_react4.useRef)(0);
   const jobLogAbortRef = (0, import_react4.useRef)(null);
   const preflightSeqRef = (0, import_react4.useRef)(0);
+  const sshActionControllerRef = (0, import_react4.useRef)(null);
+  const localPreviewControllerRef = (0, import_react4.useRef)(null);
+  const preflightControllerRef = (0, import_react4.useRef)(null);
+  const transferActionControllerRef = (0, import_react4.useRef)(null);
   function switchFilesMode(nextMode) {
     if (nextMode === filesMode) return;
     setFilesMode(nextMode);
@@ -5898,14 +6071,15 @@ function FilesPage({
     setEnsureError("");
     try {
       const result = await ensureBackendSilently(bridge);
+      if (!mountedRef.current) return false;
       if (result?.bridge) onBridgeUpdated?.(result.bridge);
-      onRefresh?.();
       return true;
     } catch (error) {
+      if (!mountedRef.current) return false;
       setEnsureError(errText(error));
       return false;
     } finally {
-      setEnsuringBackend(false);
+      if (mountedRef.current) setEnsuringBackend(false);
     }
   }
   (0, import_react4.useEffect)(() => {
@@ -6001,6 +6175,10 @@ function FilesPage({
   (0, import_react4.useEffect)(() => () => {
     jobLogAbortRef.current?.abort();
     jobLogAbortRef.current = null;
+    sshActionControllerRef.current?.abort();
+    localPreviewControllerRef.current?.abort();
+    preflightControllerRef.current?.abort();
+    transferActionControllerRef.current?.abort();
   }, []);
   (0, import_react4.useEffect)(() => {
     if (shared.sshModalOpen && sshProfiles.length === 0) {
@@ -6267,6 +6445,7 @@ function FilesPage({
     };
   }, [terminalOpen, effectiveBatchId, selectedBatch?.sessionId, filesRev, manualRefresh]);
   async function runSshAction(payload, { successText = "", closeModalOnSuccess = false } = {}) {
+    const actionOwnerSshId = payload.sshSessionId ? null : latestSshIdRef.current;
     const schedulerChange = ["set-scheduler", "redetect-scheduler"].includes(payload.action);
     if (schedulerChange) {
       schedulerRequestRef.current++;
@@ -6280,8 +6459,12 @@ function FilesPage({
     setSshBusy(true);
     setSshNotice(null);
     setSshError("");
+    sshActionControllerRef.current?.abort();
+    const controller = new AbortController();
+    sshActionControllerRef.current = controller;
     try {
-      const { ok, status, data } = await postRawJson("global/ssh", payload);
+      const { ok, status, data } = await postRawJson("global/ssh", payload, controller.signal);
+      if (controller.signal.aborted || !mountedRef.current || actionOwnerSshId !== null && latestSshIdRef.current !== actionOwnerSshId) return null;
       if (status === 428 && data?.code === "HOST_FINGERPRINT_REQUIRED" || status === 409 && data?.code === "HOST_FINGERPRINT_MISMATCH") {
         setHostKeyPrompt({
           mismatch: data.code === "HOST_FINGERPRINT_MISMATCH",
@@ -6312,20 +6495,19 @@ function FilesPage({
       onShowToast("ok", msg);
       if (closeModalOnSuccess) researchStore.setSshModalOpen(false);
       researchStore.bumpRevision({ topic: "ssh" });
-      onRefresh();
       return data;
     } catch (error) {
+      if (controller.signal.aborted || !mountedRef.current || actionOwnerSshId !== null && latestSshIdRef.current !== actionOwnerSshId) return null;
       const msg = errText(error);
       if (schedulerChange) {
         schedulerRequestRef.current++;
         researchStore.bumpRevision({ topic: "ssh" });
-        onRefresh();
       }
       setSshError(msg);
       if (schedulerChange || !shared.sshModalOpen) onShowToast("error", msg);
       return null;
     } finally {
-      setSshBusy(false);
+      if (mountedRef.current && !controller.signal.aborted) setSshBusy(false);
     }
   }
   async function handleAcceptHostKey() {
@@ -6494,6 +6676,7 @@ function FilesPage({
     setLocalError("");
     try {
       const res = await postJson("global/local-files", { action: "pickDirectory" });
+      if (!mountedRef.current) return;
       if (!res?.cancelled && res?.path) {
         setLocalViewMode("list");
         setLocalDir(res.path);
@@ -6503,24 +6686,30 @@ function FilesPage({
         onShowToast("ok", `\u5DF2\u6388\u6743\u5E76\u6253\u5F00\u672C\u5730\u76EE\u5F55\uFF1A${res.path}`);
       }
     } catch (error) {
+      if (!mountedRef.current) return;
       onShowToast("error", `\u9009\u62E9\u672C\u5730\u76EE\u5F55\u5931\u8D25\uFF1A${errText(error)}`);
     } finally {
-      setLocalBusy(false);
+      if (mountedRef.current) setLocalBusy(false);
     }
   }
   async function handleLocalPreview(entry) {
     if (!entry?.path) return;
+    localPreviewControllerRef.current?.abort();
+    const controller = new AbortController();
+    localPreviewControllerRef.current = controller;
     setLocalBusy(true);
     setLocalError("");
     try {
-      const data = await getJson("global/local-files", { mode: "preview", path: entry.path, ensure: "true" });
+      const data = await getJson("global/local-files", { mode: "preview", path: entry.path, ensure: "true" }, controller.signal);
+      if (controller.signal.aborted || !mountedRef.current) return;
       setLocalPreview(data?.preview || null);
       setPreviewSource("local");
       setTerminalOpen(false);
     } catch (error) {
+      if (controller.signal.aborted || !mountedRef.current) return;
       setLocalError(errText(error));
     } finally {
-      setLocalBusy(false);
+      if (mountedRef.current && !controller.signal.aborted) setLocalBusy(false);
     }
   }
   async function handleLocalInlineSubmit(event) {
@@ -6534,20 +6723,23 @@ function FilesPage({
       const currentDir = localData?.dir || localDir || "";
       if (localInlineOp.kind === "mkdir") {
         await postJson("global/local-files", { action: "mkdir", parentDir: currentDir, name: nameVal });
+        if (!mountedRef.current) return;
         onShowToast("ok", `\u5DF2\u521B\u5EFA\u672C\u5730\u76EE\u5F55\uFF1A${nameVal}`);
       } else if (localInlineOp.kind === "rename" && localInlineOp.targetPath) {
         const parent = parentLocalPath(localInlineOp.targetPath);
         const to = joinLocalPath(parent, nameVal);
         await postJson("global/local-files", { action: "rename", from: localInlineOp.targetPath, to });
+        if (!mountedRef.current) return;
         onShowToast("ok", `\u5DF2\u91CD\u547D\u540D\u4E3A\uFF1A${nameVal}`);
       }
+      if (!mountedRef.current) return;
       setLocalInlineOp(null);
       researchStore.bumpRevision({ topic: "files" });
-      onRefresh();
     } catch (error) {
+      if (!mountedRef.current) return;
       setLocalError(errText(error));
     } finally {
-      setLocalBusy(false);
+      if (mountedRef.current) setLocalBusy(false);
     }
   }
   async function handleRestoreTrash(id) {
@@ -6555,13 +6747,14 @@ function FilesPage({
     setLocalError("");
     try {
       const res = await postJson("global/local-files", { action: "restoreTrash", id });
+      if (!mountedRef.current) return;
       onShowToast("ok", `\u5DF2\u8FD8\u539F\u5230\u672C\u5730\u8DEF\u5F84\uFF1A${res?.path || "\u539F\u4F4D\u7F6E"}`);
       researchStore.bumpRevision({ topic: "files" });
-      onRefresh();
     } catch (error) {
+      if (!mountedRef.current) return;
       onShowToast("error", `\u8FD8\u539F\u5931\u8D25\uFF1A${errText(error)}`);
     } finally {
-      setLocalBusy(false);
+      if (mountedRef.current) setLocalBusy(false);
     }
   }
   async function handleRemoteInlineSubmit(event) {
@@ -6574,17 +6767,20 @@ function FilesPage({
       const currentRemote = remoteListing?.path || filesData?.path || remotePath || "/";
       if (remoteInlineOp.kind === "mkdir") {
         await postJson("global/remote-files", { action: "mkdir", sshSessionId: resolvedSshId, parentPath: currentRemote, name: nameVal });
+        if (!mountedRef.current) return;
         onShowToast("ok", `\u5DF2\u521B\u5EFA\u8FDC\u7AEF\u76EE\u5F55\uFF1A${nameVal}`);
       } else if (remoteInlineOp.kind === "rename" && remoteInlineOp.targetPath) {
         const parent = parentRemotePath(remoteInlineOp.targetPath);
         const to = joinRemotePath(parent, nameVal);
         await postJson("global/remote-files", { action: "rename", sshSessionId: resolvedSshId, from: remoteInlineOp.targetPath, to });
+        if (!mountedRef.current) return;
         onShowToast("ok", `\u5DF2\u5C06\u8FDC\u7AEF\u6761\u76EE\u91CD\u547D\u540D\u4E3A\uFF1A${nameVal}`);
       }
+      if (!mountedRef.current) return;
       setRemoteInlineOp(null);
       researchStore.bumpRevision({ topic: "files" });
-      onRefresh();
     } catch (error) {
+      if (!mountedRef.current) return;
       setFilesError(errText(error));
     }
   }
@@ -6599,6 +6795,9 @@ function FilesPage({
       username: selectedSession?.username || "",
       hostKeyFingerprint: selectedSession?.hostKeyFingerprint || ""
     };
+    preflightControllerRef.current?.abort();
+    const controller = new AbortController();
+    preflightControllerRef.current = controller;
     setTransferBusy(true);
     setTransfersError("");
     try {
@@ -6608,8 +6807,9 @@ function FilesPage({
         sshSessionId: reqSshId,
         localPath,
         remotePath: remotePath2
-      });
+      }, controller.signal);
       if (preflightSeqRef.current !== reqSeq || latestSshIdRef.current !== reqSshId) return;
+      if (controller.signal.aborted || !mountedRef.current) return;
       setTransferConfirmModal({
         direction,
         sshSessionId: preflight?.sshSessionId || reqSshId,
@@ -6630,11 +6830,11 @@ function FilesPage({
         busy: false
       });
     } catch (error) {
-      if (preflightSeqRef.current === reqSeq && latestSshIdRef.current === reqSshId) {
+      if (!controller.signal.aborted && mountedRef.current && preflightSeqRef.current === reqSeq && latestSshIdRef.current === reqSshId) {
         onShowToast("error", `\u4F20\u8F93\u9884\u68C0\u5931\u8D25\uFF1A${errText(error)}`);
       }
     } finally {
-      if (preflightSeqRef.current === reqSeq) {
+      if (mountedRef.current && !controller.signal.aborted && preflightSeqRef.current === reqSeq) {
         setTransferBusy(false);
       }
     }
@@ -6677,6 +6877,9 @@ function FilesPage({
       return;
     }
     const policy = ["skip", "rename", "overwrite"].includes(modal.conflictPolicy) ? modal.conflictPolicy : "skip";
+    transferActionControllerRef.current?.abort();
+    const controller = new AbortController();
+    transferActionControllerRef.current = controller;
     setTransferConfirmModal((prev) => prev ? { ...prev, busy: true } : null);
     setTransferBusy(true);
     setTransfersError("");
@@ -6690,17 +6893,20 @@ function FilesPage({
         conflictPolicy: policy,
         ...policy === "overwrite" ? { confirmOverwrite: true } : {},
         ...Number.isFinite(modal.totalBytes) ? { totalBytes: modal.totalBytes } : {}
-      });
+      }, controller.signal);
+      if (controller.signal.aborted || !mountedRef.current) return;
       const finalTarget = modal.direction === "upload" ? res?.transfer?.remotePath || modal.remotePath : res?.transfer?.localPath || modal.localPath;
       const verb = modal.direction === "upload" ? "\u4E0A\u4F20" : "\u4E0B\u8F7D";
       setTransferConfirmModal(null);
       onShowToast("ok", `\u5DF2\u52A0\u5165${verb}\u961F\u5217\uFF1A${modal.fileName} \u2192 ${finalTarget}`);
       researchStore.bumpRevision({ topic: "transfers" });
     } catch (error) {
-      setTransferConfirmModal((prev) => prev ? { ...prev, busy: false } : null);
-      onShowToast("error", `\u53D1\u8D77${modal.direction === "upload" ? "\u4E0A\u4F20" : "\u4E0B\u8F7D"}\u5931\u8D25\uFF1A${errText(error)}`);
+      if (!controller.signal.aborted && mountedRef.current) {
+        setTransferConfirmModal((prev) => prev ? { ...prev, busy: false } : null);
+        onShowToast("error", `\u53D1\u8D77${modal.direction === "upload" ? "\u4E0A\u4F20" : "\u4E0B\u8F7D"}\u5931\u8D25\uFF1A${errText(error)}`);
+      }
     } finally {
-      setTransferBusy(false);
+      if (mountedRef.current && !controller.signal.aborted) setTransferBusy(false);
     }
   }
   async function handleTransferControl(action, taskOrId = null) {
@@ -6728,18 +6934,21 @@ function FilesPage({
         transferId: ownedTask.id
       };
     }
+    transferActionControllerRef.current?.abort();
+    const controller = new AbortController();
+    transferActionControllerRef.current = controller;
     setTransferBusy(true);
     try {
-      await postJson("global/transfers", payload);
+      await postJson("global/transfers", payload, controller.signal);
+      if (controller.signal.aborted || !mountedRef.current) return;
       if (latestSshIdRef.current !== reqSshId) return;
       researchStore.bumpRevision({ topic: "transfers" });
-      onRefresh();
     } catch (error) {
-      if (latestSshIdRef.current === reqSshId) {
+      if (!controller.signal.aborted && mountedRef.current && latestSshIdRef.current === reqSshId) {
         onShowToast("error", `\u4F20\u8F93\u64CD\u4F5C\u5931\u8D25\uFF1A${errText(error)}`);
       }
     } finally {
-      setTransferBusy(false);
+      if (mountedRef.current && !controller.signal.aborted) setTransferBusy(false);
     }
   }
   const jobsReadyForSession = Boolean(
@@ -6765,6 +6974,7 @@ function FilesPage({
   const currentListing = remoteListing?.sshSessionId === resolvedSshId ? remoteListing : null;
   const remoteEntries = sortFileEntries(Array.isArray(currentListing?.entries) ? currentListing.entries : []);
   const currentRemoteDir = currentListing?.path || remotePath || "/";
+  (0, import_react4.useEffect)(() => setListLimit(LIST_PAGE_SIZE), [resolvedSshId, currentLocalDir, currentRemoteDir, filesMode, effectiveBatchId]);
   const remoteHome = currentListing?.home || selectedSession?.home || "/";
   const remoteOrBatchPreview = filesMode === "batch" ? batchFilePath && filesData?.mode === "batch" && filesData.batchId === effectiveBatchId && filesData.requestedPath === batchFilePath ? filesData.preview || null : null : remotePreviewPath && filesData?.mode === "remote" && filesData.sshSessionId === resolvedSshId && filesData.requestedPath === remotePreviewPath ? filesData.preview || null : null;
   const showLocalPreview = previewSource === "local" && Boolean(localPreview);
@@ -6843,7 +7053,12 @@ function FilesPage({
         type: "button",
         className: "bioeyes-btn-compact",
         onClick: onRefresh
-      }, "\u5237\u65B0")
+      }, "\u5237\u65B0"),
+      jobs.length > listLimit && h4("button", {
+        type: "button",
+        className: "bioeyes-btn-compact",
+        onClick: () => setListLimit((value) => value + LIST_PAGE_SIZE)
+      }, `\u663E\u793A\u66F4\u591A\u4F5C\u4E1A\uFF08${jobs.length - listLimit}\uFF09`)
     )
   );
   const renderJobsDrawer = () => {
@@ -6906,7 +7121,7 @@ function FilesPage({
           "table",
           { className: "bioeyes-table", "aria-label": "\u96C6\u7FA4\u4F5C\u4E1A\u5217\u8868" },
           h4("thead", {}, h4("tr", {}, h4("th", {}, "\u4F5C\u4E1A ID"), h4("th", {}, "\u540D\u79F0"), h4("th", {}, "\u72B6\u6001"), h4("th", {}, "\u961F\u5217"), h4("th", {}, "\u64CD\u4F5C"))),
-          h4("tbody", {}, ...jobs.map((job, idx) => {
+          h4("tbody", {}, ...jobs.slice(0, listLimit).map((job, idx) => {
             const failed = isFailedJobStatus(job.status);
             return h4(
               "tr",
@@ -7020,7 +7235,7 @@ ${jobLogText}` : ""
             "table",
             { className: "bioeyes-table", "aria-label": "\u8FDC\u7AEF\u8FDB\u7A0B\u5217\u8868" },
             h4("thead", {}, h4("tr", {}, h4("th", {}, "PID"), h4("th", {}, "\u72B6\u6001"), h4("th", {}, "\u65F6\u957F"), h4("th", {}, "CPU/MEM"), h4("th", {}, "\u547D\u4EE4"))),
-            h4("tbody", {}, ...processes.map((proc, idx) => h4(
+            h4("tbody", {}, ...processes.slice(0, listLimit).map((proc, idx) => h4(
               "tr",
               { key: proc.pid || idx },
               h4("td", { className: "bioeyes-mono" }, rawText(proc.pid)),
@@ -7161,7 +7376,7 @@ ${jobLogText}` : ""
           { className: "bioeyes-muted" },
           bridgeInfo.phase === "ready" ? "\u5F53\u524D\u672C\u5730\u76EE\u5F55\u4E3A\u7A7A\u3002" : "\u70B9\u51FB\u4E0A\u65B9\u300C\u9009\u76EE\u5F55\u300D\u6388\u6743\u672C\u5730\u9879\u76EE\u76EE\u5F55\u3002"
         ),
-        ...localEntries.map((entry, idx) => {
+        ...localEntries.slice(0, listLimit).map((entry, idx) => {
           const isDir = entry.kind === "directory" || entry.type === "directory";
           const isSelected = selectedLocalEntry?.path === entry.path;
           return h4(
@@ -7224,7 +7439,8 @@ ${jobLogText}` : ""
               }, "\u79FB\u5165\u56DE\u6536\u7AD9")
             )
           );
-        })
+        }),
+        renderListMore(localEntries.length, listLimit, () => setListLimit((value) => value + LIST_PAGE_SIZE))
       ),
       h4(
         "div",
@@ -7311,7 +7527,7 @@ ${jobLogText}` : ""
         !effectiveBatchId && h4("p", { className: "bioeyes-muted" }, "\u9009\u62E9\u4E00\u4E2A\u5B9E\u9A8C\u6279\u6B21\u4EE5\u67E5\u770B\u5176\u53D7\u5BA1\u6279\u8F93\u51FA\u8303\u56F4\u7684\u6587\u4EF6\u3002"),
         filesLoading && h4("p", { role: "status", className: "bioeyes-muted" }, "\u6B63\u5728\u8BFB\u53D6\u6279\u6B21\u8F93\u51FA\u6587\u4EF6\u2026"),
         effectiveBatchId && !filesLoading && batchFiles.length === 0 && h4("p", { className: "bioeyes-muted" }, "\u5F53\u524D\u6279\u6B21\u6682\u65E0\u53EF\u5217\u51FA\u7684\u8F93\u51FA\u6587\u4EF6\u3002"),
-        ...batchFiles.map((file, idx) => {
+        ...batchFiles.slice(0, listLimit).map((file, idx) => {
           const p = file.path || file.name || "";
           const isSelected = batchFilePath === p && previewSource === "remote";
           return h4(
@@ -7339,7 +7555,8 @@ ${jobLogText}` : ""
               }
             }, "\u9884\u89C8")
           );
-        })
+        }),
+        renderListMore(batchFiles.length, listLimit, () => setListLimit((value) => value + LIST_PAGE_SIZE))
       )
     ) : !resolvedSshId ? h4(
       "div",
@@ -7439,7 +7656,7 @@ ${jobLogText}` : ""
         { className: "bioeyes-files-pane-list" },
         filesLoading && remoteEntries.length === 0 && h4("p", { role: "status", className: "bioeyes-muted" }, "\u6B63\u5728\u8BFB\u53D6\u8FDC\u7AEF\u76EE\u5F55\u2026"),
         !filesLoading && remoteEntries.length === 0 && h4("p", { className: "bioeyes-muted" }, "\u5F53\u524D\u8FDC\u7AEF\u76EE\u5F55\u4E3A\u7A7A\u3002"),
-        ...remoteEntries.map((entry, idx) => {
+        ...remoteEntries.slice(0, listLimit).map((entry, idx) => {
           const isDir = entry.kind === "directory" || entry.type === "directory";
           const isSelected = selectedRemoteEntry?.path === entry.path;
           return h4(
@@ -7509,7 +7726,8 @@ ${jobLogText}` : ""
               }, "\u5220\u9664")
             )
           );
-        })
+        }),
+        renderListMore(remoteEntries.length, listLimit, () => setListLimit((value) => value + LIST_PAGE_SIZE))
       ),
       h4(
         "div",
@@ -7704,7 +7922,7 @@ ${jobLogText}` : ""
         transfersError && h4("p", { role: "alert", style: { margin: 0 } }, transfersError),
         transfersLoading && !transfersReadyForSession && h4("p", { role: "status", className: "bioeyes-muted", style: { margin: 0 } }, "\u6B63\u5728\u540C\u6B65\u5F53\u524D\u96C6\u7FA4\u4F20\u8F93\u961F\u5217\u2026"),
         transfersReadyForSession && transfers.length === 0 && h4("p", { className: "bioeyes-muted", style: { margin: 0 } }, "\u5F53\u524D\u6CA1\u6709\u4F20\u8F93\u8BB0\u5F55\u3002"),
-        ...transfers.map((task) => {
+        ...transfers.slice(0, listLimit).map((task) => {
           const total = Number(task.totalBytes) || 0;
           const done = Number(task.transferredBytes) || 0;
           const pct = task.state === "completed" ? 100 : total > 0 ? Math.min(100, Math.round(done / total * 100)) : 0;
@@ -7768,7 +7986,8 @@ ${jobLogText}` : ""
             h4("div", { className: "bioeyes-muted bioeyes-mono" }, `${rawText(task.localPath)} \u2194 ${rawText(task.remotePath)}`),
             task.error && h4("p", { role: "alert", style: { margin: 0 } }, rawText(task.error))
           );
-        })
+        }),
+        renderListMore(transfers.length, listLimit, () => setListLimit((value) => value + LIST_PAGE_SIZE))
       )
     );
   };
@@ -8445,6 +8664,7 @@ function LibraryPage({
   onRequestConfirm,
   onSendToChat
 }) {
+  const mountedRef = useMountedRef();
   const bridgeInfo = backendStatusInfo(bridge);
   const sources = Array.isArray(overview?.sources) ? overview.sources : [];
   const resSummary = overview?.resources || {};
@@ -8807,7 +9027,7 @@ function LibraryPage({
     setResourcesError("");
     try {
       const data = await getJson("global/resources", { ...catalogQuery, cursor: resourcesData.nextCursor }, controller.signal);
-      if (!isCurrent()) return;
+      if (!isCurrent() || !mountedRef.current) return;
       const appended = Array.isArray(data?.resources) ? data.resources : [];
       setCatalogPage((prev) => {
         if (prev?.scope !== request.scope) return prev;
@@ -8816,9 +9036,9 @@ function LibraryPage({
         return { ...prev, data: { ...prev.data, ...data, resources } };
       });
     } catch (error) {
-      if (isCurrent()) setResourcesError(errText(error));
+      if (isCurrent() && mountedRef.current) setResourcesError(errText(error));
     } finally {
-      if (isCurrent()) {
+      if (isCurrent() && mountedRef.current) {
         request.next = null;
         setLoadingMore(false);
       }
@@ -8829,16 +9049,19 @@ function LibraryPage({
     try {
       if (bridgeInfo.phase !== "ready") {
         const started = await ensureBackendSilently(bridge);
+        if (!mountedRef.current) return;
         if (started?.bridge) onBridgeUpdated?.(started.bridge);
       }
       const res = await postJson("global/local-files", { action: "pickDirectory" });
+      if (!mountedRef.current) return;
       if (!res?.cancelled && res?.path) {
         setCorpusRootDraft(res.path);
       }
     } catch (error) {
+      if (!mountedRef.current) return;
       onShowToast("error", `\u9009\u62E9\u76EE\u5F55\u5931\u8D25\uFF1A${errText(error)}`);
     } finally {
-      setPickingDir(false);
+      if (mountedRef.current) setPickingDir(false);
     }
   }
   async function handleConfirmMediaImport() {
@@ -8859,10 +9082,11 @@ function LibraryPage({
         confirm: true,
         ...src.scope === "project" && activeResearchEnabled && (!src.projectId || src.projectId === activeProjectId) ? { sessionId } : {}
       });
+      if (!mountedRef.current) return;
       onShowToast("ok", `\u5DF2\u89E6\u53D1\u300C${sourceLabel(src)}\u300D\u663E\u5F0F\u6279\u91CF\u591A\u5A92\u4F53\u5165\u5E93\u3002`);
       setMediaImportModal(null);
-      onRefresh();
     } catch (error) {
+      if (!mountedRef.current) return;
       onShowToast("error", `\u6279\u91CF\u5BFC\u5165\u591A\u5A92\u4F53\u5931\u8D25\uFF1A${errText(error)}`);
       setMediaImportModal(null);
     }
@@ -10196,7 +10420,6 @@ ${stepsArr.map((s, i) => `${i + 1}. ${s.title || s.id}${s.phase ? ` [${s.phase}]
 var name = "hpclaw";
 var inject = ["slots", "sidebarRightTabs", "layout", "uiSession"];
 var h7 = import_react7.default.createElement;
-var WORKBENCH_NAME = "TRACE \u79D1\u7814\u5DE5\u4F5C\u53F0";
 var WORKBENCH_PAGES = [
   ["experiments", "\u2460 \u5B9E\u9A8C\u53F0", "experiments"],
   ["files", "\u2461 \u96C6\u7FA4\u4E0E\u6587\u4EF6", "files"],
@@ -10212,13 +10435,41 @@ function Icon({ size = 18 } = {}) {
 }
 function Workbench({ current, returnToConversation }) {
   useResearchStyle();
+  const mountedRef = useMountedRef();
+  const currentRef = (0, import_react7.useRef)(current);
+  currentRef.current = current;
+  const subscribeCurrentRef = (0, import_react7.useRef)(null);
+  const getCurrentKeyRef = (0, import_react7.useRef)(null);
+  if (!subscribeCurrentRef.current) {
+    subscribeCurrentRef.current = (listener) => {
+      const source = currentRef.current;
+      return source?.subscribe ? source.subscribe(listener) : () => {
+      };
+    };
+    getCurrentKeyRef.current = () => currentRef.current?.getSnapshot?.()?.key || "";
+  }
   const sessionId = (0, import_react7.useSyncExternalStore)(
-    (listener) => current?.subscribe ? current.subscribe(listener) : () => {
-    },
-    () => current?.getSnapshot?.()?.key || ""
+    subscribeCurrentRef.current,
+    getCurrentKeyRef.current
   );
-  const shared = (0, import_react7.useSyncExternalStore)(researchStore.subscribe, researchStore.getSnapshot);
-  const activeTab = normalizeWorkbenchTab(shared.activeWorkbenchTab);
+  const activeTab = useResearchStoreSelector((state) => normalizeWorkbenchTab(state.activeWorkbenchTab));
+  const shared = useResearchStoreSelector((state) => ({
+    selectedBatchId: state.selectedBatchId,
+    selectedBatchSessionId: state.selectedBatchSessionId,
+    selectedSshSessionId: state.selectedSshSessionId,
+    selectedPreviewFile: state.selectedPreviewFile,
+    filesModeRequest: state.filesModeRequest,
+    statusDrawerOpen: state.statusDrawerOpen,
+    sshModalOpen: state.sshModalOpen,
+    libraryCategory: state.libraryCategory,
+    sseStatus: state.sseStatus,
+    overviewRev: selectTopicRevision(state, ["bridge", "ssh", "batches", "workflows", "resources", "retrieval", "review", "task", "session"]),
+    clusterRev: activeTab === "files" ? selectTopicRevision(state, ["bridge", "ssh"]) : 0,
+    batchesRev: activeTab === "experiments" ? selectTopicRevision(state, ["batches", "workflows", "review"]) : 0,
+    filesRev: activeTab === "files" ? selectTopicRevision(state, ["batches", "files"]) : 0,
+    transfersRev: activeTab === "files" ? selectTopicRevision(state, ["transfers"]) : 0,
+    resourcesRev: activeTab === "library" ? selectTopicRevision(state, ["resources"]) : 0
+  }), shallowResearchStateEqual);
   const [manualRefresh, setManualRefresh] = (0, import_react7.useState)(0);
   const [overview, setOverview] = (0, import_react7.useState)(null);
   const [overviewError, setOverviewError] = (0, import_react7.useState)("");
@@ -10226,21 +10477,23 @@ function Workbench({ current, returnToConversation }) {
   const [checklistOpen, setChecklistOpen] = (0, import_react7.useState)(false);
   const [confirmState, setConfirmState] = (0, import_react7.useState)(null);
   const [actionBusy, setActionBusy] = (0, import_react7.useState)(false);
+  const [actionError, setActionError] = (0, import_react7.useState)("");
   const [toast, setToast] = (0, import_react7.useState)(null);
   const [agentRequestState, setAgentRequestState] = (0, import_react7.useState)(null);
   const agentRequestController = (0, import_react7.useRef)(null);
+  const actionControllerRef = (0, import_react7.useRef)(null);
   const refresh = () => setManualRefresh((n) => n + 1);
-  const overviewRev = selectTopicRevision(shared, ["bridge", "ssh", "batches", "workflows", "resources", "retrieval", "review", "task", "session"]);
-  const clusterRev = selectTopicRevision(shared, ["bridge", "ssh"]);
-  const batchesRev = selectTopicRevision(shared, ["batches", "workflows", "review"]);
-  const filesRev = selectTopicRevision(shared, ["batches", "files"]);
-  const transfersRev = selectTopicRevision(shared, ["transfers"]);
-  const resourcesRev = selectTopicRevision(shared, ["resources"]);
+  const { overviewRev, clusterRev, batchesRev, filesRev, transfersRev, resourcesRev } = shared;
   (0, import_react7.useEffect)(() => researchStore.retainLiveSync(), []);
   (0, import_react7.useEffect)(() => () => {
     agentRequestController.current?.abort();
     agentRequestController.current = null;
-    setAgentRequestState((prev) => prev?.status === "sending" ? null : prev);
+    actionControllerRef.current?.abort();
+    actionControllerRef.current = null;
+    if (mountedRef.current) {
+      setAgentRequestState((prev) => prev?.status === "sending" ? null : prev);
+      setActionBusy(false);
+    }
   }, [sessionId, activeTab]);
   (0, import_react7.useEffect)(() => {
     if (!shared.statusDrawerOpen || confirmState) return void 0;
@@ -10316,15 +10569,17 @@ function Workbench({ current, returnToConversation }) {
   async function handleRetryBackend() {
     setRetryingBackend(true);
     setToast(null);
+    const controller = new AbortController();
     try {
-      const result = await postBackendStart();
+      const result = await postBackendStart(controller.signal);
+      if (!mountedRef.current || controller.signal.aborted) return;
       if (result?.bridge) handleBridgeUpdated(result.bridge);
       showToast("ok", "\u96C6\u7FA4\u8FDE\u63A5\u670D\u52A1\u5DF2\u6062\u590D\u5C31\u7EEA\u3002");
-      refresh();
     } catch (error) {
+      if (!mountedRef.current || controller.signal.aborted) return;
       showToast("error", `\u542F\u52A8\u96C6\u7FA4\u8FDE\u63A5\u670D\u52A1\u5931\u8D25\uFF1A${errText(error)}`);
     } finally {
-      setRetryingBackend(false);
+      if (mountedRef.current && !controller.signal.aborted) setRetryingBackend(false);
     }
   }
   async function runConfirmedAction() {
@@ -10336,16 +10591,20 @@ function Workbench({ current, returnToConversation }) {
       return;
     }
     const onSuccess = confirmState.onSuccess;
+    actionControllerRef.current?.abort();
+    const controller = new AbortController();
+    actionControllerRef.current = controller;
     setActionBusy(true);
+    setActionError("");
     setToast(null);
     try {
       if (confirmState.kind === "ssh-delete") {
-        const res = await postRawJson("global/ssh", { action: "delete-profile", profileId: confirmState.profileId });
+        const res = await postRawJson("global/ssh", { action: "delete-profile", profileId: confirmState.profileId }, controller.signal);
         if (!res.ok) throw new Error(res.data?.error || "\u5220\u9664\u914D\u7F6E\u5931\u8D25");
         showToast("ok", "\u5DF2\u5220\u9664\u96C6\u7FA4\u914D\u7F6E\u3002");
         researchStore.bumpRevision({ topic: "ssh" });
       } else if (confirmState.kind === "local-trash") {
-        await postJson("global/local-files", { action: "trash", targetPath: confirmState.targetPath, confirm: true });
+        await postJson("global/local-files", { action: "trash", targetPath: confirmState.targetPath, confirm: true }, controller.signal);
         showToast("ok", confirmState.successMessage || "\u5DF2\u79FB\u5165\u672C\u5730\u56DE\u6536\u7AD9\u3002");
         researchStore.bumpRevision({ topic: "files" });
       } else if (confirmState.kind === "remote-remove") {
@@ -10355,21 +10614,23 @@ function Workbench({ current, returnToConversation }) {
           path: confirmState.path,
           recursive: Boolean(confirmState.recursive),
           confirm: true
-        });
+        }, controller.signal);
         showToast("ok", confirmState.successMessage || "\u5DF2\u5220\u9664\u8FDC\u7AEF\u6761\u76EE\u3002");
         researchStore.bumpRevision({ topic: "files" });
       } else if (confirmState.kind === "local-action") {
-        await postLocalAction({ ...confirmState.payload, confirm: true });
+        await postLocalAction({ ...confirmState.payload, confirm: true }, controller.signal);
         showToast("ok", confirmState.successMessage || "\u64CD\u4F5C\u5DF2\u5B8C\u6210\u3002");
       }
+      if (controller.signal.aborted || !mountedRef.current) return;
       onSuccess?.();
       setConfirmState(null);
-      refresh();
+      setActionError("");
     } catch (error) {
+      if (controller.signal.aborted || !mountedRef.current) return;
       showToast("error", `\u64CD\u4F5C\u5931\u8D25\uFF1A${errText(error)}`);
-      setConfirmState(null);
+      setActionError(errText(error));
     } finally {
-      setActionBusy(false);
+      if (mountedRef.current && !controller.signal.aborted) setActionBusy(false);
     }
   }
   async function handleSendToChat(payload) {
@@ -10384,12 +10645,12 @@ function Workbench({ current, returnToConversation }) {
     setToast(null);
     try {
       await postResearchContext(sessionId, payload, controller.signal);
-      if (!controller.signal.aborted && agentRequestController.current === controller) {
+      if (mountedRef.current && !controller.signal.aborted && agentRequestController.current === controller) {
         setAgentRequestState(null);
         showToast("ok", `\u5DF2\u5C06\u300C${payload.title || "\u9009\u4E2D\u4E0A\u4E0B\u6587"}\u300D\u53D1\u9001\u5230\u5F53\u524D\u4F1A\u8BDD\uFF0C\u4E3B Agent \u5C06\u5728\u4E0B\u4E00\u8F6E\u5206\u6790\u5904\u7406\u3002`, { showReturn: true });
       }
     } catch (error) {
-      if (!controller.signal.aborted && agentRequestController.current === controller) {
+      if (mountedRef.current && !controller.signal.aborted && agentRequestController.current === controller) {
         setAgentRequestState(null);
         showToast("error", `\u53D1\u9001\u5230\u5F53\u524D\u4F1A\u8BDD\u5931\u8D25\uFF1A${errText(error)}`);
       }
@@ -10400,6 +10661,7 @@ function Workbench({ current, returnToConversation }) {
     if (!sid) throw new Error("\u8BF7\u5148\u8FDE\u63A5\u96C6\u7FA4\u540E\u518D\u67E5\u770B\u8C03\u5EA6\u65E5\u5FD7\u3002");
     if (bridgeInfo.phase !== "ready") {
       const started = await ensureBackendSilently(bridge);
+      if (!mountedRef.current) throw new Error("\u8BF7\u6C42\u5DF2\u53D6\u6D88\u3002");
       if (started?.bridge) handleBridgeUpdated(started.bridge);
     }
     return getJson("global/ssh/job-log", { sshSessionId: sid, jobId, mode, batchId }, signal);
@@ -10482,7 +10744,7 @@ function Workbench({ current, returnToConversation }) {
             h7(
               Badge,
               { tone: bridgeInfo.tone },
-              bridgeInfo.phase === "ready" ? `\u5DF2\u5C31\u7EEA (v${text(bridge?.upstreamVersion || "0.4.51")})` : bridgeInfo.phase === "stopped" ? "\u6309\u9700\u81EA\u52A8\u542F\u52A8" : bridgeInfo.label
+              bridgeInfo.phase === "ready" ? `\u5DF2\u5C31\u7EEA (v${text(bridge?.upstreamVersion || "0.5.18")})` : bridgeInfo.phase === "stopped" ? "\u6309\u9700\u81EA\u52A8\u542F\u52A8" : bridgeInfo.label
             )
           ),
           h7(
@@ -10702,10 +10964,10 @@ function Workbench({ current, returnToConversation }) {
         "div",
         { className: "bioeyes-workbench-title" },
         h7(Icon),
-        h7("h1", {}, WORKBENCH_NAME),
+        h7("h1", {}, "\u79D1\u7814\u5DE5\u4F5C\u53F0"),
         h7(
           "nav",
-          { className: "bioeyes-seg-nav", "aria-label": WORKBENCH_NAME + "\u4E13\u9875" },
+          { className: "bioeyes-seg-nav", "aria-label": "\u79D1\u7814\u5DE5\u4F5C\u53F0\u4E13\u9875" },
           ...WORKBENCH_PAGES.map(([id, label, kind]) => h7("button", {
             key: id,
             type: "button",
@@ -10767,6 +11029,7 @@ function Workbench({ current, returnToConversation }) {
       activeTab === "experiments" ? h7(ExperimentsPage, {
         sessionId,
         overview,
+        overviewPending: !overview && !overviewError,
         activeSessionStatus,
         activeResearchEnabled,
         activeSessionCwd,
@@ -10829,11 +11092,15 @@ function Workbench({ current, returnToConversation }) {
       title: confirmState?.title,
       description: confirmState?.description,
       details: confirmState?.details,
+      error: actionError,
       confirmLabel: confirmState?.confirmLabel,
       danger: confirmState?.danger,
       busy: actionBusy,
       onConfirm: runConfirmedAction,
-      onCancel: () => setConfirmState(null)
+      onCancel: () => {
+        setConfirmState(null);
+        setActionError("");
+      }
     })
   );
 }
@@ -10843,7 +11110,7 @@ function apply(ctx) {
     name: "sidebar.panellist",
     id: "hpclaw",
     order: 24,
-    label: () => WORKBENCH_NAME
+    label: () => "\u79D1\u7814\u5DE5\u4F5C\u53F0"
   }, Icon)), "hpclaw: workbench entry");
   ctx.effect(() => ctx.slots.inject("main", () => ctx.slots.register({
     name: "main",

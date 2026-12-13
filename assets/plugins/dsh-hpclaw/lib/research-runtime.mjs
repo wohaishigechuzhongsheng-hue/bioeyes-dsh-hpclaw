@@ -129,6 +129,7 @@ export function createResearchRuntime({ ctx, home, redact: legacyRedact, store, 
   const pending = new Set();
   const completing = new Set();
   const skillForks = new Map();
+  const skillForkMounts = new Set();
   const observedSessions = new Map();
   const trackedAgentContexts = new WeakSet();
   const runtimeDisposers = [];
@@ -219,12 +220,19 @@ export function createResearchRuntime({ ctx, home, redact: legacyRedact, store, 
     assertNoResearchReparse(activeRoot, { allowMissing: true });
     fs.mkdirSync(activeRoot, { recursive: true });
     const fork = agent.ctx.plugin(skillFilesystem, { providerName: 'bioeyes-project-' + task.projectId, includeDefaultRoots: false, customSkillDirs: [activeRoot], watch: true });
-    const entry = { fork, ready: Promise.resolve(fork).then(() => binding, async error => {
+    const entry = { fork: null, ready: null };
+    entry.ready = Promise.resolve(fork).then(resolved => {
+      entry.fork = resolved;
+      if (shutdown.signal.aborted) throw new Error('Research runtime is closing');
+      return binding;
+    }, async error => {
       if (skillForks.get(agent.id) === entry) skillForks.delete(agent.id);
-      try { await fork?.dispose?.(); } catch { /* Keep the original activation failure. */ }
+      try { await entry.fork?.dispose?.(); } catch { /* Keep the original activation failure. */ }
       throw error;
-    }) };
+    });
     skillForks.set(agent.id, entry);
+    const trackedMount = entry.ready.catch(() => {}).finally(() => skillForkMounts.delete(trackedMount));
+    skillForkMounts.add(trackedMount);
     trackAgentDisposal(agent);
     return entry.ready;
   };
@@ -613,7 +621,7 @@ export function createResearchRuntime({ ctx, home, redact: legacyRedact, store, 
       closeListeners.clear();
       eventListeners.clear();
       observedSessions.clear();
-      await Promise.allSettled([...pending]);
+      await Promise.allSettled([...pending, ...skillForkMounts]);
       for (const entry of skillForks.values()) await entry.fork?.dispose?.();
       skillForks.clear();
       for (const service of Object.values(services)) await service?.close?.();

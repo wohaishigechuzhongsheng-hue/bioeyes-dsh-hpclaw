@@ -179,7 +179,12 @@ export function createResearchBatchEngine({ store, adapter, redact = value => St
     else if (states.every(status => terminal.has(status))) batch.status = 'cancelled';
     else batch.status = 'prepared';
   }
-  async function executeReady(batch, signal) {
+  async function executeReady(batch, signal, { queuePrepared = false } = {}) {
+    if (adapter.verifyTarget && batch.steps.some(step => ['prepared', 'queued'].includes(step.status)
+      && dependencyStatus(batch, step).every(dep => dep.status === 'completed'))) {
+      await adapter.verifyTarget(batch.target, signal);
+    }
+    if (queuePrepared) for (const step of batch.steps) if (step.status === 'prepared') step.status = 'queued';
     const submitting = new Set();
     const occupiesSlot = step => submitting.has(step.id) || ['preallocated', 'submitting', 'running'].includes(step.status);
     let madeProgress = true;
@@ -271,16 +276,19 @@ export function createResearchBatchEngine({ store, adapter, redact = value => St
   return Object.freeze({
     async prepare({ taskId, sessionId, target, projectId, plan }) {
       await ready;
-      if (closed) throw new Error('Batch engine is closed');
       const normalized = normalizePlan({ taskId, sessionId, target, projectId, plan, redact });
       const planHash = digest(json(normalized));
-      const existing = (await store.list(COLLECTION)).find(batch => batch.sessionId === sessionId && batch.taskId === taskId && batch.planHash === planHash);
-      if (existing) return publicBatch(existing);
-      const batchId = randomUUID(); const now = new Date().toISOString();
-      const batch = { batchId, taskId, sessionId, target: normalized.target, projectId: normalized.projectId, plan: normalized,
-        planHash, revision: 0, status: 'prepared', createdAt: now, updatedAt: now,
-        steps: normalized.steps.map(planStep => ({ id: planStep.id, plan: planStep, status: 'prepared', updatedAt: now })) };
-      await emit(batch); return publicBatch(batch);
+      const prepareKey = 'prepare:' + JSON.stringify([sessionId, taskId, planHash]);
+      return locked(prepareKey, async () => {
+        if (closed) throw new Error('Batch engine is closed');
+        const existing = (await store.list(COLLECTION)).find(batch => batch.sessionId === sessionId && batch.taskId === taskId && batch.planHash === planHash);
+        if (existing) return publicBatch(existing);
+        const batchId = randomUUID(); const now = new Date().toISOString();
+        const batch = { batchId, taskId, sessionId, target: normalized.target, projectId: normalized.projectId, plan: normalized,
+          planHash, revision: 0, status: 'prepared', createdAt: now, updatedAt: now,
+          steps: normalized.steps.map(planStep => ({ id: planStep.id, plan: planStep, status: 'prepared', updatedAt: now })) };
+        await emit(batch); return publicBatch(batch);
+      });
     },
     async get({ batchId, sessionId }) { await ready; return publicBatch(await owned(batchId, sessionId)); },
     async list({ sessionId }) {
@@ -295,8 +303,7 @@ export function createResearchBatchEngine({ store, adapter, redact = value => St
         const batch = await owned(batchId, sessionId); assertApproval(approval, batch, sessionId);
         if (signal?.aborted) throw signal.reason || new Error('Execution aborted');
         if (batch.steps.some(step => ['unknown', 'needs-reconcile'].includes(step.status))) throw new Error('Reconcile uncertain operations before executing this batch');
-        for (const step of batch.steps) if (step.status === 'prepared') step.status = 'queued';
-        return executeReady(batch, signal);
+        return executeReady(batch, signal, { queuePrepared: true });
       });
     },
     async reconcile({ batchId, sessionId, signal }) {

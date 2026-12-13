@@ -148,6 +148,7 @@ function buildExperimentContextContent(batch, workflows, comparisons, review) {
 export function ExperimentsPage({
   sessionId,
   overview,
+  overviewPending = false,
   activeSessionStatus,
   activeResearchEnabled,
   activeSessionCwd,
@@ -178,19 +179,33 @@ export function ExperimentsPage({
     loading: false,
     error: '',
   });
+  const overviewCollectionsReady = Boolean(overview)
+    && Array.isArray(overview.batches)
+    && Array.isArray(overview.workflows)
+    && Array.isArray(overview.comparisons)
+    && Array.isArray(overview.reviews);
 
   useEffect(() => {
+    if (overviewPending || overviewCollectionsReady) {
+      setBatchesData(null);
+      setWorkflowsData(null);
+      setLoading(false);
+      setError('');
+      return undefined;
+    }
     let active = true;
     const controller = new AbortController();
     setLoading(true);
     setError('');
-    Promise.all([
-      getJson('global/batches', {}, controller.signal),
-      getJson('global/workflows', {}, controller.signal),
-    ]).then(([bData, wData]) => {
+    const requests = [];
+    if (!Array.isArray(overview?.batches)) requests.push(getJson('global/batches', {}, controller.signal).then(data => ({ batches: data })));
+    if (!Array.isArray(overview?.workflows) || !Array.isArray(overview?.comparisons) || !Array.isArray(overview?.reviews)) {
+      requests.push(getJson('global/workflows', {}, controller.signal).then(data => ({ workflows: data })));
+    }
+    Promise.all(requests).then(results => {
       if (!active) return;
-      setBatchesData(bData);
-      setWorkflowsData(wData);
+      setBatchesData(results.find(result => result.batches)?.batches || null);
+      setWorkflowsData(results.find(result => result.workflows)?.workflows || null);
       setLoading(false);
     }).catch(err => {
       if (active && !controller.signal.aborted) {
@@ -199,7 +214,7 @@ export function ExperimentsPage({
       }
     });
     return () => { active = false; controller.abort(); };
-  }, [batchesRev, manualRefresh]);
+  }, [batchesRev, manualRefresh, overviewPending, overviewCollectionsReady]);
 
   const allBatches = batchesData ? batchRows(batchesData) : batchRows(overview);
   const workflows = Array.isArray(workflowsData?.workflows)

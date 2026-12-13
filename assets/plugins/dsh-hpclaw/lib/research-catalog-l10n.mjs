@@ -75,7 +75,6 @@ export const SUBCATEGORY_LABELS_ZH = {
   'rna-structure': 'RNA 二级结构',
   bio: '通用生信报告',
   hpc: '高性能计算与内存调优',
-  research: '科研复现与规范',
   'bioskills-installer': '技能库安装器',
   'github-mirror': 'GitHub 镜像加速',
   'ncbi-reference-to-cluster': 'NCBI 参考基因组下载',
@@ -97,8 +96,8 @@ export const TOOL_TYPE_LABELS_ZH = {
 const CORE_ZH_OVERRIDES = {
   'lsf_skills/SKILL.md': {
     titleZh: '集群 LSF 作业调度指南',
-    summaryZh: '面向集群 LSF 环境，涵盖 normal、smp、high、gpu、parallel 等队列与串行、多线程、MPI、GPU、数组作业；规范编写 .lsf 脚本并使用 bsub、bjobs、bpeek、bkill、bhist 等命令管理作业。',
-    whenToUseZh: '适用于在 LSF 集群编写和提交作业、选择队列与 slot 数、查询作业状态或排查调度问题时。',
+    summaryZh: '面向本集群 LSF 环境，涵盖 normal、smp、high、gpu、parallel 队列与串行、多线程、MPI、GPU、数组作业；按集群规范编写 .lsf 脚本并使用 bsub、bjobs、bpeek、bkill、bhist 等命令管理作业。',
+    whenToUseZh: '适用于在 集群编写和提交 LSF 作业、选择队列与 slot 数、查询作业状态或排查调度问题时。',
   },
   'donau_skills/SKILL.md': {
     titleZh: '多瑙（Donau）作业调度指南',
@@ -115,25 +114,10 @@ const CORE_ZH_OVERRIDES = {
     summaryZh: '自动探测当前网络环境下最快的 GitHub 镜像代理，加速仓库克隆、源码拉取与 Release 资产下载。',
     whenToUseZh: '适用于国内网络环境下执行 git clone、下载 GitHub 文件或 Release 资产缓慢超时时。',
   },
-  'skills/hpc/job-review/SKILL.md': {
-    titleZh: '计算作业提交前复核',
-    summaryZh: '在集群提交前系统核对调度器类型、资源要求、输入/输出路径、预计运行时间与验收条件，并在完成后记录作业标识与输出校验结果。',
-    whenToUseZh: '适用于向 HPC 集群提交正式计算作业前，需要逐项核验路径、资源配额和影响范围时。',
-  },
-  'skills/hpc/file-integrity/SKILL.md': {
-    titleZh: '文件传输与完整性核对',
-    summaryZh: '记录文件名、字节数与 SHA-256 摘要，在传输前确认目标位置与覆盖策略，并在完成后独立核验目的端摘要与差异记录。',
-    whenToUseZh: '适用于本地与集群间大文件上传下载、数据归档移交或核查测序文件是否损坏时。',
-  },
-  'skills/research/reproducibility/SKILL.md': {
-    titleZh: '科研结果复现证据记录',
-    summaryZh: '为科研产物规范记录数据来源与版本、软件版本、随机种子、关键参数、核心日志与输出校验，并将推断与实测结果严格区分。',
-    whenToUseZh: '适用于阶段性实验结案、提交独立审查前或准备论文复现材料时。',
-  },
   'skills/hpc/lsf-memory-scaling/SKILL.md': {
     titleZh: 'LSF 作业内存扩容与 OOM 排查',
-    summaryZh: '针对 LSF 作业因内存不足触发 SSUSP、EXIT 或 MEMLIMIT 的情况，按单 slot 内存配额估算可用运行内存，并通过调整 bsub -n 的 slot 数扩容。',
-    whenToUseZh: '适用于 LSF 作业因内存不足被挂起或终止，需要估算 #BSUB -n 核数或比较不同队列单 slot 内存限制时。',
+    summaryZh: '针对本集群 LSF 作业因内存不足触发 SSUSP、EXIT 或 MEMLIMIT 的情况，按约 5GB/slot 估算可用运行内存，并通过增加 bsub -n 的 slot 数调整容量。',
+    whenToUseZh: '适用于本集群作业因内存不足被挂起或终止，需要按 5GB/slot 估算 #BSUB -n，或比较 normal、smp、high 队列的单 slot 内存限制时。',
   },
   'skills/cluster-data-manage/SKILL.md': {
     titleZh: '集群基因组数据压缩与全生命周期管理',
@@ -142,8 +126,8 @@ const CORE_ZH_OVERRIDES = {
   },
   'skills/cluster-lsf/SKILL.md': {
     titleZh: '集群 LSF 作业调度与脚本规范',
-    summaryZh: '说明集群 LSF 队列的作业提交与资源选择，覆盖串行、多线程、MPI、GPU 和数组作业，并按集群规范保持作业脚本简洁可读。',
-    whenToUseZh: '适用于在 LSF 集群编写 .lsf 脚本、通过 bsub 提交任务、用 bjobs/bpeek/bhist 查看状态与输出，或排查队列和作业失败问题。',
+    summaryZh: '面向 专用 LSF 环境，说明 normal、smp、high、gpu、parallel 队列的作业提交与资源选择，覆盖串行、多线程、MPI、GPU 和数组作业，并按该集群规则避免重复设置内存与运行时限。',
+    whenToUseZh: '适用于 集群上编写 .lsf 脚本、通过 bsub 提交任务、用 bjobs/bpeek/bhist 查看状态与输出，或排查队列、资源申请和作业失败问题。',
   },
   'skills/cluster-software/SKILL.md': {
     titleZh: '集群生信软件选型与加速优化',
@@ -158,18 +142,6 @@ const CORE_ZH_OVERRIDES = {
 };
 
 const CURATED_SKILL_PROMPTS_ZH = {
-  'skills/hpc/job-review/SKILL.md': [
-    { tag: '提交前复核', text: '准备向集群提交这批分析作业，请先帮我逐项复核调度器类型、核数与内存申请、输入输出路径及验收条件。' },
-    { tag: '结果登记', text: '这批计算作业已跑完，请帮我汇总作业号、关键输出路径和校验结果，记入本次科研任务。' },
-  ],
-  'skills/hpc/file-integrity/SKILL.md': [
-    { tag: '传输核验', text: '我要把这批测序数据上传到集群工作目录，请先记录本地文件大小与 SHA-256，传输后独立核对远端摘要。' },
-    { tag: '覆盖确认', text: '请先检查目标目录是否存在同名文件并明确覆盖策略，再协助完成文件传输与完整性比对。' },
-  ],
-  'skills/research/reproducibility/SKILL.md': [
-    { tag: '复现清单', text: '请为当前实验整理一份可复现记录表，包含输入数据版本、软件版本、随机种子、主要参数和输出校验摘要。' },
-    { tag: '证据区分', text: '帮我核对这份实验总结，把实际运行测量值与推断结论明确分开标注，补齐缺失的关键日志路径。' },
-  ],
   'skills/cluster-bio-router/SKILL.md': [
     { tag: '任务规划', text: '我有一批测序数据在集群目录里，请先根据集群环境帮我梳理推荐软件组合、分析步骤和需要预检的依赖。' },
     { tag: '选型核对', text: '帮我核对当前集群已有模块与参考数据位置，推荐适合本任务的调度队列和执行方案。' },
@@ -179,7 +151,7 @@ const CURATED_SKILL_PROMPTS_ZH = {
     { tag: '批量与排障', text: '帮我把这批样本整理成带前后依赖的批量 LSF 提交方案，或排查已提交作业一直 PEND / 异常 EXIT 的原因。' },
   ],
   'lsf_skills/SKILL.md': [
-    { tag: '提交作业', text: '请按集群 LSF 规范为我的多样本分析生成 .lsf 作业脚本，合理选择队列和核数并保留标准输出日志。' },
+    { tag: '提交作业', text: '请按本集群 LSF 规范为我的多样本分析生成 .lsf 作业脚本，合理选择队列和核数并保留标准输出日志。' },
     { tag: '状态查询', text: '帮我查看近期 LSF 作业的状态、历史耗时和输出日志，定位排队慢或运行失败的原因。' },
   ],
   'donau_skills/SKILL.md': [
@@ -195,8 +167,8 @@ const CURATED_SKILL_PROMPTS_ZH = {
     { tag: '汇报整理', text: '帮我把这轮实验的关键指标、样本质控通过率和核心图表汇总成可直接审阅的中文分析报告。' },
   ],
   'skills/hpc/lsf-memory-scaling/SKILL.md': [
-    { tag: 'OOM 扩容', text: '我的 LSF 作业因为 MEMLIMIT / OOM 退出了，请按集群单 slot 内存配额核算需要调整的 #BSUB -n 核数并改写脚本。' },
-    { tag: '队列评估', text: '对比一下集群各队列的单 slot 内存配额，帮我判断这个大内存任务应该选哪个队列重跑。' },
+    { tag: 'OOM 扩容', text: '我的 LSF 作业因为 MEMLIMIT / OOM 退出了，请按本集群约 5GB/slot 规则核算需要调整的 #BSUB -n 核数并改写脚本。' },
+    { tag: '队列评估', text: '对比一下 normal、smp 和 high 队列的内存配额，帮我判断这个大内存任务应该选哪个队列重跑。' },
   ],
   'skills/bioSkills/read-qc/fastp-workflow/SKILL.md': [
     { tag: '原始质控', text: '请使用 fastp 对当前目录的双端 FASTQ 做去接头、低质量过滤和质控报告生成，并汇总过滤前后保留率。' },

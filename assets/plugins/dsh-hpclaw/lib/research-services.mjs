@@ -38,9 +38,6 @@ const TRASH_ID_PATTERN = /^[0-9a-f-]{36}$/i;
 const VALID_CONFLICT_POLICIES = new Set(['ask', 'overwrite', 'resume', 'skip', 'rename']);
 const VALID_VERIFICATION_MODES = new Set(['size', 'sha256']);
 const RECOMMENDED_STARTER_HINTS = [
-  'hpc/job-review',
-  'hpc/file-integrity',
-  'research/reproducibility',
   'cluster-bio-router',
   'cluster-lsf',
   'provision-bioinformatics-software',
@@ -1141,13 +1138,19 @@ export async function researchGlobalSshAction(runtime, bridge, body, signal) {
       await bridge.request('/api/team/profiles', { method: 'POST', body: { profile: profileBody }, signal }).catch(() => {});
     }
 
-    const [sessionsResult, profilesResult] = await Promise.all([
+    const [sessionsOutcome, profilesOutcome] = await Promise.allSettled([
       bridge.request('/api/team/sessions', { signal }),
       bridge.request('/api/team/profiles', { signal }),
     ]);
-    const sessions = (Array.isArray(sessionsResult?.sessions) ? sessionsResult.sessions : []).map(item => sanitizeSession(item, redact)).filter(Boolean);
+    if (signal?.aborted) {
+      if (loginResult?.sessionId) await bridge.request('/api/logout', { method: 'POST', body: { sessionId: loginResult.sessionId }, signal: AbortSignal.timeout(5000) }).catch(() => {});
+      signal.throwIfAborted();
+    }
+    const sessionsResult = sessionsOutcome.status === 'fulfilled' ? sessionsOutcome.value : { sessions: [] };
+    const profilesResult = profilesOutcome.status === 'fulfilled' ? profilesOutcome.value : { profiles: [] };
+    const listedSessions = (Array.isArray(sessionsResult?.sessions) ? sessionsResult.sessions : []).map(item => sanitizeSession(item, redact)).filter(Boolean);
     const profiles = (Array.isArray(profilesResult?.profiles) ? profilesResult.profiles : []).map(item => sanitizeProfile(item, redact)).filter(Boolean);
-    const live = sessions.find(item => item.sessionId === loginResult?.sessionId);
+    const live = listedSessions.find(item => item.sessionId === loginResult?.sessionId);
     const session = live ? {
       ...live,
       ...(loginResult?.schedulerLabel ? { schedulerLabel: redact(String(loginResult.schedulerLabel)) } : {}),
@@ -1164,6 +1167,7 @@ export async function researchGlobalSshAction(runtime, bridge, body, signal) {
     }, redact);
 
     runtime.notify?.('ssh', null);
+    const sessions = live ? listedSessions : [...listedSessions, session];
     return {
       statusCode: 200,
       payload: { ok: true, session, sessions, profiles },

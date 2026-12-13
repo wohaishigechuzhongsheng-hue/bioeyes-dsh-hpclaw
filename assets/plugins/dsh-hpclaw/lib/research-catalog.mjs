@@ -5,15 +5,12 @@ import { assertNoResearchReparse, isWithinResearchRoot } from './research-paths.
 import { verifyLicenseRecords } from './research-license.mjs';
 import { buildSkillDisplayZh, categoryLabelZh, subcategoryLabelZh } from './research-catalog-l10n.mjs';
 
-const PINNED = {"repository": "https://github.com/peacezha/TRACE", "version": "0.5.18", "commit": "00a5e9ee09fbdc6d685e2ccd9a32cfcbb4687ac5"};
+const PINNED = { repository: 'https://github.com/peacezha/TRACE', version: '0.5.18', commit: '00a5e9ee09fbdc6d685e2ccd9a32cfcbb4687ac5' };
 const DETAIL_MAX_BYTES = 32 * 1024;
 const FRONTMATTER_READ_BYTES = 8 * 1024;
 const DESCRIPTION_MAX_CHARS = 500;
 const TEXT_ASSET_PATTERN = /(?:^|\/)(?:LICENSE|NOTICE|README|CHANGELOG|AUTHORS|COPYING)(?:\.[^/]+)?$|\.(?:md|txt|json|ya?ml|py|sh|r|rmd|smk|nf|wdl|lsf|slurm|pbs|toml|csv|tsv|js|mjs|cjs|ts|css|html|xml|tex|bib|cfg|ini|conf)$/i;
 const RECOMMENDED_SKILL_PATHS = new Set([
-  'skills/hpc/job-review/SKILL.md',
-  'skills/hpc/file-integrity/SKILL.md',
-  'skills/research/reproducibility/SKILL.md',
   'skills/cluster-bio-router/SKILL.md',
   'skills/cluster-lsf/SKILL.md',
   'skills/provision-bioinformatics-software/SKILL.md',

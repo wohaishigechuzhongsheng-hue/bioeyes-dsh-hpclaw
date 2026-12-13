@@ -63,7 +63,16 @@ export function resolveHpclawInstallation({
   assertPlainPath(home);
   if (home === path.parse(home).root || !statIfPresent(home)?.isDirectory()) throw new Error('DSH_HOME must be an existing directory');
   const markerPath = path.join(home, '.dsh-bundle-install.json');
-  const installedPayload = path.resolve(packageRoot, 'payload');
+  // The official plugin manager installs local bundles through a pnpm link.
+  // Canonicalize that trusted package root, then keep rejecting reparse paths
+  // everywhere inside the payload and data tree.
+  let canonicalPackageRoot = path.resolve(packageRoot);
+  if (fs.existsSync(canonicalPackageRoot)) {
+    if (!fs.statSync(canonicalPackageRoot).isDirectory()) throw new Error('Plugin package root must be a directory');
+    canonicalPackageRoot = fs.realpathSync.native(canonicalPackageRoot);
+  }
+  assertPlainPath(canonicalPackageRoot);
+  const installedPayload = path.resolve(canonicalPackageRoot, 'payload');
 
   let installation;
   if (statIfPresent(markerPath)) {

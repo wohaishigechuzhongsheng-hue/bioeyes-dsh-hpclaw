@@ -25,6 +25,9 @@ import {
   text,
   useResearchApprovals,
   useResearchStyle,
+  useMountedRef,
+  useResearchStoreSelector,
+  shallowResearchStateEqual,
 } from './research-client.mjs';
 import { normalizeWorkbenchTab, researchStore, selectTopicRevision } from './research-client-store.mjs';
 import { ExperimentsPage } from './research-page-experiments.mjs';
@@ -35,7 +38,6 @@ import { ResearchIcon } from './research-icons.mjs';
 export const name = 'hpclaw';
 export const inject = ['slots', 'sidebarRightTabs', 'layout', 'uiSession'];
 const h = React.createElement;
-const WORKBENCH_NAME = 'TRACE 科研工作台';
 
 const WORKBENCH_PAGES = [
   ['experiments', '① 实验台', 'experiments'],
@@ -54,12 +56,40 @@ function Icon({ size = 18 } = {}) {
 
 export function Workbench({ current, returnToConversation }) {
   useResearchStyle();
+  const mountedRef = useMountedRef();
+  const currentRef = useRef(current);
+  currentRef.current = current;
+  const subscribeCurrentRef = useRef(null);
+  const getCurrentKeyRef = useRef(null);
+  if (!subscribeCurrentRef.current) {
+    subscribeCurrentRef.current = listener => {
+      const source = currentRef.current;
+      return source?.subscribe ? source.subscribe(listener) : () => {};
+    };
+    getCurrentKeyRef.current = () => currentRef.current?.getSnapshot?.()?.key || '';
+  }
   const sessionId = useSyncExternalStore(
-    listener => (current?.subscribe ? current.subscribe(listener) : () => {}),
-    () => current?.getSnapshot?.()?.key || '',
+    subscribeCurrentRef.current,
+    getCurrentKeyRef.current,
   );
-  const shared = useSyncExternalStore(researchStore.subscribe, researchStore.getSnapshot);
-  const activeTab = normalizeWorkbenchTab(shared.activeWorkbenchTab);
+  const activeTab = useResearchStoreSelector(state => normalizeWorkbenchTab(state.activeWorkbenchTab));
+  const shared = useResearchStoreSelector(state => ({
+    selectedBatchId: state.selectedBatchId,
+    selectedBatchSessionId: state.selectedBatchSessionId,
+    selectedSshSessionId: state.selectedSshSessionId,
+    selectedPreviewFile: state.selectedPreviewFile,
+    filesModeRequest: state.filesModeRequest,
+    statusDrawerOpen: state.statusDrawerOpen,
+    sshModalOpen: state.sshModalOpen,
+    libraryCategory: state.libraryCategory,
+    sseStatus: state.sseStatus,
+    overviewRev: selectTopicRevision(state, ['bridge', 'ssh', 'batches', 'workflows', 'resources', 'retrieval', 'review', 'task', 'session']),
+    clusterRev: activeTab === 'files' ? selectTopicRevision(state, ['bridge', 'ssh']) : 0,
+    batchesRev: activeTab === 'experiments' ? selectTopicRevision(state, ['batches', 'workflows', 'review']) : 0,
+    filesRev: activeTab === 'files' ? selectTopicRevision(state, ['batches', 'files']) : 0,
+    transfersRev: activeTab === 'files' ? selectTopicRevision(state, ['transfers']) : 0,
+    resourcesRev: activeTab === 'library' ? selectTopicRevision(state, ['resources']) : 0,
+  }), shallowResearchStateEqual);
 
   const [manualRefresh, setManualRefresh] = useState(0);
   const [overview, setOverview] = useState(null);
@@ -70,19 +100,16 @@ export function Workbench({ current, returnToConversation }) {
   // Shared confirmations, dismissible toast banners, and DSH Agent request feedback
   const [confirmState, setConfirmState] = useState(null);
   const [actionBusy, setActionBusy] = useState(false);
+  const [actionError, setActionError] = useState('');
   const [toast, setToast] = useState(null);
   const [agentRequestState, setAgentRequestState] = useState(null);
   const agentRequestController = useRef(null);
+  const actionControllerRef = useRef(null);
 
   const refresh = () => setManualRefresh(n => n + 1);
 
   // Topic-filtered SSE revisions so unrelated events never refetch unrelated views
-  const overviewRev = selectTopicRevision(shared, ['bridge', 'ssh', 'batches', 'workflows', 'resources', 'retrieval', 'review', 'task', 'session']);
-  const clusterRev = selectTopicRevision(shared, ['bridge', 'ssh']);
-  const batchesRev = selectTopicRevision(shared, ['batches', 'workflows', 'review']);
-  const filesRev = selectTopicRevision(shared, ['batches', 'files']);
-  const transfersRev = selectTopicRevision(shared, ['transfers']);
-  const resourcesRev = selectTopicRevision(shared, ['resources']);
+  const { overviewRev, clusterRev, batchesRev, filesRev, transfersRev, resourcesRev } = shared;
 
   useEffect(() => researchStore.retainLiveSync(), []);
 
@@ -90,7 +117,12 @@ export function Workbench({ current, returnToConversation }) {
   useEffect(() => () => {
     agentRequestController.current?.abort();
     agentRequestController.current = null;
-    setAgentRequestState(prev => (prev?.status === 'sending' ? null : prev));
+    actionControllerRef.current?.abort();
+    actionControllerRef.current = null;
+    if (mountedRef.current) {
+      setAgentRequestState(prev => (prev?.status === 'sending' ? null : prev));
+      setActionBusy(false);
+    }
   }, [sessionId, activeTab]);
 
   // Escape-to-close Top-Right Status Popover Drawer
@@ -187,15 +219,17 @@ export function Workbench({ current, returnToConversation }) {
   async function handleRetryBackend() {
     setRetryingBackend(true);
     setToast(null);
+    const controller = new AbortController();
     try {
-      const result = await postBackendStart();
+      const result = await postBackendStart(controller.signal);
+      if (!mountedRef.current || controller.signal.aborted) return;
       if (result?.bridge) handleBridgeUpdated(result.bridge);
       showToast('ok', '集群连接服务已恢复就绪。');
-      refresh();
     } catch (error) {
+      if (!mountedRef.current || controller.signal.aborted) return;
       showToast('error', `启动集群连接服务失败：${errText(error)}`);
     } finally {
-      setRetryingBackend(false);
+      if (mountedRef.current && !controller.signal.aborted) setRetryingBackend(false);
     }
   }
 
@@ -215,16 +249,20 @@ export function Workbench({ current, returnToConversation }) {
       return;
     }
     const onSuccess = confirmState.onSuccess;
+    actionControllerRef.current?.abort();
+    const controller = new AbortController();
+    actionControllerRef.current = controller;
     setActionBusy(true);
+    setActionError('');
     setToast(null);
     try {
       if (confirmState.kind === 'ssh-delete') {
-        const res = await postRawJson('global/ssh', { action: 'delete-profile', profileId: confirmState.profileId });
+        const res = await postRawJson('global/ssh', { action: 'delete-profile', profileId: confirmState.profileId }, controller.signal);
         if (!res.ok) throw new Error(res.data?.error || '删除配置失败');
         showToast('ok', '已删除集群配置。');
         researchStore.bumpRevision({ topic: 'ssh' });
       } else if (confirmState.kind === 'local-trash') {
-        await postJson('global/local-files', { action: 'trash', targetPath: confirmState.targetPath, confirm: true });
+        await postJson('global/local-files', { action: 'trash', targetPath: confirmState.targetPath, confirm: true }, controller.signal);
         showToast('ok', confirmState.successMessage || '已移入本地回收站。');
         researchStore.bumpRevision({ topic: 'files' });
       } else if (confirmState.kind === 'remote-remove') {
@@ -234,21 +272,23 @@ export function Workbench({ current, returnToConversation }) {
           path: confirmState.path,
           recursive: Boolean(confirmState.recursive),
           confirm: true,
-        });
+        }, controller.signal);
         showToast('ok', confirmState.successMessage || '已删除远端条目。');
         researchStore.bumpRevision({ topic: 'files' });
       } else if (confirmState.kind === 'local-action') {
-        await postLocalAction({ ...confirmState.payload, confirm: true });
+        await postLocalAction({ ...confirmState.payload, confirm: true }, controller.signal);
         showToast('ok', confirmState.successMessage || '操作已完成。');
       }
+      if (controller.signal.aborted || !mountedRef.current) return;
       onSuccess?.();
       setConfirmState(null);
-      refresh();
+      setActionError('');
     } catch (error) {
+      if (controller.signal.aborted || !mountedRef.current) return;
       showToast('error', `操作失败：${errText(error)}`);
-      setConfirmState(null);
+      setActionError(errText(error));
     } finally {
-      setActionBusy(false);
+      if (mountedRef.current && !controller.signal.aborted) setActionBusy(false);
     }
   }
 
@@ -264,12 +304,12 @@ export function Workbench({ current, returnToConversation }) {
     setToast(null);
     try {
       await postResearchContext(sessionId, payload, controller.signal);
-      if (!controller.signal.aborted && agentRequestController.current === controller) {
+      if (mountedRef.current && !controller.signal.aborted && agentRequestController.current === controller) {
         setAgentRequestState(null);
         showToast('ok', `已将「${payload.title || '选中上下文'}」发送到当前会话，主 Agent 将在下一轮分析处理。`, { showReturn: true });
       }
     } catch (error) {
-      if (!controller.signal.aborted && agentRequestController.current === controller) {
+      if (mountedRef.current && !controller.signal.aborted && agentRequestController.current === controller) {
         setAgentRequestState(null);
         showToast('error', `发送到当前会话失败：${errText(error)}`);
       }
@@ -281,6 +321,7 @@ export function Workbench({ current, returnToConversation }) {
     if (!sid) throw new Error('请先连接集群后再查看调度日志。');
     if (bridgeInfo.phase !== 'ready') {
       const started = await ensureBackendSilently(bridge);
+      if (!mountedRef.current) throw new Error('请求已取消。');
       if (started?.bridge) handleBridgeUpdated(started.bridge);
     }
     return getJson('global/ssh/job-log', { sshSessionId: sid, jobId, mode, batchId }, signal);
@@ -367,7 +408,7 @@ export function Workbench({ current, returnToConversation }) {
           h('span', {}, '集群连接服务'),
           h(Badge, { tone: bridgeInfo.tone },
             bridgeInfo.phase === 'ready'
-              ? `已就绪 (v${text(bridge?.upstreamVersion || '0.4.51')})`
+              ? `已就绪 (v${text(bridge?.upstreamVersion || '0.5.18')})`
               : bridgeInfo.phase === 'stopped'
                 ? '按需自动启动'
                 : bridgeInfo.label)),
@@ -528,8 +569,8 @@ export function Workbench({ current, returnToConversation }) {
     h('header', { className: 'bioeyes-workbench-header' },
       h('div', { className: 'bioeyes-workbench-title' },
         h(Icon),
-        h('h1', {}, WORKBENCH_NAME),
-        h('nav', { className: 'bioeyes-seg-nav', 'aria-label': WORKBENCH_NAME + '专页' },
+        h('h1', {}, '科研工作台'),
+        h('nav', { className: 'bioeyes-seg-nav', 'aria-label': '科研工作台专页' },
           ...WORKBENCH_PAGES.map(([id, label, kind]) => h('button', {
             key: id,
             type: 'button',
@@ -578,6 +619,7 @@ export function Workbench({ current, returnToConversation }) {
         ? h(ExperimentsPage, {
           sessionId,
           overview,
+          overviewPending: !overview && !overviewError,
           activeSessionStatus,
           activeResearchEnabled,
           activeSessionCwd,
@@ -644,11 +686,12 @@ export function Workbench({ current, returnToConversation }) {
       title: confirmState?.title,
       description: confirmState?.description,
       details: confirmState?.details,
+      error: actionError,
       confirmLabel: confirmState?.confirmLabel,
       danger: confirmState?.danger,
       busy: actionBusy,
       onConfirm: runConfirmedAction,
-      onCancel: () => setConfirmState(null),
+      onCancel: () => { setConfirmState(null); setActionError(''); },
     }));
 }
 
@@ -658,7 +701,7 @@ export function apply(ctx) {
     name: 'sidebar.panellist',
     id: 'hpclaw',
     order: 24,
-    label: () => WORKBENCH_NAME,
+    label: () => '科研工作台',
   }, Icon)), 'hpclaw: workbench entry');
   ctx.effect(() => ctx.slots.inject('main', () => ctx.slots.register({
     name: 'main',

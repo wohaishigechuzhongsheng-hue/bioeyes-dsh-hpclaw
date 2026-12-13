@@ -24,6 +24,7 @@ import {
   sourceLabel,
   statusTone,
   text,
+  useMountedRef,
 } from './research-client.mjs';
 import { researchStore } from './research-client-store.mjs';
 import { researchLocatorParts } from './research-locator.mjs';
@@ -64,6 +65,7 @@ export function LibraryPage({
   onRequestConfirm,
   onSendToChat,
 }) {
+  const mountedRef = useMountedRef();
   const bridgeInfo = backendStatusInfo(bridge);
   const sources = Array.isArray(overview?.sources) ? overview.sources : [];
   const resSummary = overview?.resources || {};
@@ -474,7 +476,7 @@ export function LibraryPage({
     setResourcesError('');
     try {
       const data = await getJson('global/resources', { ...catalogQuery, cursor: resourcesData.nextCursor }, controller.signal);
-      if (!isCurrent()) return;
+      if (!isCurrent() || !mountedRef.current) return;
       const appended = Array.isArray(data?.resources) ? data.resources : [];
       setCatalogPage(prev => {
         if (prev?.scope !== request.scope) return prev;
@@ -483,9 +485,9 @@ export function LibraryPage({
         return { ...prev, data: { ...prev.data, ...data, resources } };
       });
     } catch (error) {
-      if (isCurrent()) setResourcesError(errText(error));
+      if (isCurrent() && mountedRef.current) setResourcesError(errText(error));
     } finally {
-      if (isCurrent()) {
+      if (isCurrent() && mountedRef.current) {
         request.next = null;
         setLoadingMore(false);
       }
@@ -497,16 +499,19 @@ export function LibraryPage({
     try {
       if (bridgeInfo.phase !== 'ready') {
         const started = await ensureBackendSilently(bridge);
+        if (!mountedRef.current) return;
         if (started?.bridge) onBridgeUpdated?.(started.bridge);
       }
       const res = await postJson('global/local-files', { action: 'pickDirectory' });
+      if (!mountedRef.current) return;
       if (!res?.cancelled && res?.path) {
         setCorpusRootDraft(res.path);
       }
     } catch (error) {
+      if (!mountedRef.current) return;
       onShowToast('error', `选择目录失败：${errText(error)}`);
     } finally {
-      setPickingDir(false);
+      if (mountedRef.current) setPickingDir(false);
     }
   }
 
@@ -534,10 +539,11 @@ export function LibraryPage({
         confirm: true,
         ...(src.scope === 'project' && activeResearchEnabled && (!src.projectId || src.projectId === activeProjectId) ? { sessionId } : {}),
       });
+      if (!mountedRef.current) return;
       onShowToast('ok', `已触发「${sourceLabel(src)}」显式批量多媒体入库。`);
       setMediaImportModal(null);
-      onRefresh();
     } catch (error) {
+      if (!mountedRef.current) return;
       onShowToast('error', `批量导入多媒体失败：${errText(error)}`);
       setMediaImportModal(null);
     }

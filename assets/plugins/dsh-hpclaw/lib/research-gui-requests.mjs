@@ -146,7 +146,7 @@ export function createResearchGuiRequests({ ctx, store, createMessage }) {
     const binding = turns.get(sessionId);
     if (binding) return binding;
     const open = agent && ctx.agents?.turnBoundaryOf?.(agent.session)?.openTurnStartSeq;
-    const turn = Number.isInteger(open) ? agent.session?.log?.[open]?.data?.turn : undefined;
+    const turn = Number.isInteger(open) ? agent.session?.eventAt?.(open)?.data?.turn : undefined;
     return Number.isInteger(turn) && store.get(attemptTurns, key(sessionId, turn)) ? { blocked: true } : undefined;
   }
 

@@ -2680,9 +2680,9 @@
     "whenToUseZh": "适用于分析缺失已核准参考基因组、需从 NCBI 拉取物种组装或缓存集群索引时。"
   },
   "skills/cluster-bio-router/SKILL.md": {
-    "titleZh": "cluster 集群生信分析路由与脚本",
-    "summaryZh": "面向 cluster 计算集群的生信任务路由工具，负责将用户的分析需求自动转化为集群本地软件选型、计算资源规划及标准 LSF 作业提交脚本。",
-    "whenToUseZh": "适用于在 cluster 集群开展生信分析并需匹配本地软件环境与生成 LSF 脚本时。"
+    "titleZh": "集群生信分析路由与脚本",
+    "summaryZh": "面向 计算集群的生信任务路由工具，负责将用户的分析需求自动转化为集群本地软件选型、计算资源规划及标准 LSF 作业提交脚本。",
+    "whenToUseZh": "适用于在 集群开展生信分析并需匹配本地软件环境与生成 LSF 脚本时。"
   },
   "skills/provision-bioinformatics-software/SKILL.md": {
     "titleZh": "HPC 集群生信软件审计与可复现部署",

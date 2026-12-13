@@ -1,5 +1,3 @@
-import { createRequire } from 'node:module';
-
 export const RESEARCH_PRESET_ID = 'bioeyes-research';
 export const REVIEW_PRESET_ID = 'bioeyes-review';
 
@@ -32,9 +30,8 @@ export function composedAgentPreset(agent) {
 
 export async function registerResearchPresets(registry) {
   const source = await registry.readDocument('standard');
-  const { entryListSchema } = await import('@deepseek-ai/cordis-plugin-include');
-  const { load } = createRequire(import.meta.resolve('@deepseek-ai/cordis-plugin-include'))('js-yaml');
-  const base = load(source.content, { schema: entryListSchema });
+  const { parseEntryYaml } = await import('@deepseek-ai/cordis-plugin-include');
+  const base = parseEntryYaml(source.content);
   if (!Array.isArray(base) || base.length === 0) throw new TypeError('The official Standard preset composition is required');
   const tools = registry.ctx?.get?.('tools');
   const hasSessionSearch = tools?.get?.('session_search') && tools.get('session_event_read');

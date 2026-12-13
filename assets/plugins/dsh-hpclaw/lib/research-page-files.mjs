@@ -25,10 +25,21 @@ import {
   shortHash,
   statusTone,
   text,
+  useMountedRef,
 } from './research-client.mjs';
 import { researchStore } from './research-client-store.mjs';
 
 const h = React.createElement;
+const LIST_PAGE_SIZE = 200;
+
+function renderListMore(total, limit, onMore) {
+  if (total <= limit) return null;
+  return h('button', {
+    type: 'button',
+    className: 'bioeyes-btn-compact',
+    onClick: onMore,
+  }, `显示更多（${total - limit}）`);
+}
 
 const EMPTY_PROFILE_FORM = {
   profileId: '',
@@ -107,6 +118,7 @@ export function FilesPage({
   onSendToChat,
   onFetchJobLog,
 }) {
+  const mountedRef = useMountedRef();
   const bridgeInfo = backendStatusInfo(bridge);
   const allBatches = batchRows(overview);
 
@@ -196,6 +208,7 @@ export function FilesPage({
   const [transfersError, setTransfersError] = useState('');
   const [transferBusy, setTransferBusy] = useState(false);
   const [transferConfirmModal, setTransferConfirmModal] = useState(null);
+  const [listLimit, setListLimit] = useState(LIST_PAGE_SIZE);
 
   const lastConsumedPreviewSeq = useRef(0);
   const lastConsumedModeSeq = useRef(0);
@@ -206,6 +219,10 @@ export function FilesPage({
   const jobLogReqSeqRef = useRef(0);
   const jobLogAbortRef = useRef(null);
   const preflightSeqRef = useRef(0);
+  const sshActionControllerRef = useRef(null);
+  const localPreviewControllerRef = useRef(null);
+  const preflightControllerRef = useRef(null);
+  const transferActionControllerRef = useRef(null);
 
   function switchFilesMode(nextMode) {
     if (nextMode === filesMode) return;
@@ -241,14 +258,15 @@ export function FilesPage({
     setEnsureError('');
     try {
       const result = await ensureBackendSilently(bridge);
+      if (!mountedRef.current) return false;
       if (result?.bridge) onBridgeUpdated?.(result.bridge);
-      onRefresh?.();
       return true;
     } catch (error) {
+      if (!mountedRef.current) return false;
       setEnsureError(errText(error));
       return false;
     } finally {
-      setEnsuringBackend(false);
+      if (mountedRef.current) setEnsuringBackend(false);
     }
   }
 
@@ -353,6 +371,10 @@ export function FilesPage({
   useEffect(() => () => {
     jobLogAbortRef.current?.abort();
     jobLogAbortRef.current = null;
+    sshActionControllerRef.current?.abort();
+    localPreviewControllerRef.current?.abort();
+    preflightControllerRef.current?.abort();
+    transferActionControllerRef.current?.abort();
   }, []);
 
   // Auto-expand the add-cluster form when the SSH modal opens with 0 saved profiles
@@ -628,6 +650,7 @@ export function FilesPage({
   // ---------- SSH Action Handlers ----------
 
   async function runSshAction(payload, { successText = '', closeModalOnSuccess = false } = {}) {
+    const actionOwnerSshId = payload.sshSessionId ? null : latestSshIdRef.current;
     const schedulerChange = ['set-scheduler', 'redetect-scheduler'].includes(payload.action);
     if (schedulerChange) {
       schedulerRequestRef.current++;
@@ -641,8 +664,12 @@ export function FilesPage({
     setSshBusy(true);
     setSshNotice(null);
     setSshError('');
+    sshActionControllerRef.current?.abort();
+    const controller = new AbortController();
+    sshActionControllerRef.current = controller;
     try {
-      const { ok, status, data } = await postRawJson('global/ssh', payload);
+      const { ok, status, data } = await postRawJson('global/ssh', payload, controller.signal);
+      if (controller.signal.aborted || !mountedRef.current || (actionOwnerSshId !== null && latestSshIdRef.current !== actionOwnerSshId)) return null;
       if ((status === 428 && data?.code === 'HOST_FINGERPRINT_REQUIRED')
         || (status === 409 && data?.code === 'HOST_FINGERPRINT_MISMATCH')) {
         setHostKeyPrompt({
@@ -674,20 +701,19 @@ export function FilesPage({
       onShowToast('ok', msg);
       if (closeModalOnSuccess) researchStore.setSshModalOpen(false);
       researchStore.bumpRevision({ topic: 'ssh' });
-      onRefresh();
       return data;
     } catch (error) {
+      if (controller.signal.aborted || !mountedRef.current || (actionOwnerSshId !== null && latestSshIdRef.current !== actionOwnerSshId)) return null;
       const msg = errText(error);
       if (schedulerChange) {
         schedulerRequestRef.current++;
         researchStore.bumpRevision({ topic: 'ssh' });
-        onRefresh();
       }
       setSshError(msg);
       if (schedulerChange || !shared.sshModalOpen) onShowToast('error', msg);
       return null;
     } finally {
-      setSshBusy(false);
+      if (mountedRef.current && !controller.signal.aborted) setSshBusy(false);
     }
   }
 
@@ -886,6 +912,7 @@ export function FilesPage({
     setLocalError('');
     try {
       const res = await postJson('global/local-files', { action: 'pickDirectory' });
+      if (!mountedRef.current) return;
       if (!res?.cancelled && res?.path) {
         setLocalViewMode('list');
         setLocalDir(res.path);
@@ -895,25 +922,31 @@ export function FilesPage({
         onShowToast('ok', `已授权并打开本地目录：${res.path}`);
       }
     } catch (error) {
+      if (!mountedRef.current) return;
       onShowToast('error', `选择本地目录失败：${errText(error)}`);
     } finally {
-      setLocalBusy(false);
+      if (mountedRef.current) setLocalBusy(false);
     }
   }
 
   async function handleLocalPreview(entry) {
     if (!entry?.path) return;
+    localPreviewControllerRef.current?.abort();
+    const controller = new AbortController();
+    localPreviewControllerRef.current = controller;
     setLocalBusy(true);
     setLocalError('');
     try {
-      const data = await getJson('global/local-files', { mode: 'preview', path: entry.path, ensure: 'true' });
+      const data = await getJson('global/local-files', { mode: 'preview', path: entry.path, ensure: 'true' }, controller.signal);
+      if (controller.signal.aborted || !mountedRef.current) return;
       setLocalPreview(data?.preview || null);
       setPreviewSource('local');
       setTerminalOpen(false);
     } catch (error) {
+      if (controller.signal.aborted || !mountedRef.current) return;
       setLocalError(errText(error));
     } finally {
-      setLocalBusy(false);
+      if (mountedRef.current && !controller.signal.aborted) setLocalBusy(false);
     }
   }
 
@@ -928,20 +961,23 @@ export function FilesPage({
       const currentDir = localData?.dir || localDir || '';
       if (localInlineOp.kind === 'mkdir') {
         await postJson('global/local-files', { action: 'mkdir', parentDir: currentDir, name: nameVal });
+        if (!mountedRef.current) return;
         onShowToast('ok', `已创建本地目录：${nameVal}`);
       } else if (localInlineOp.kind === 'rename' && localInlineOp.targetPath) {
         const parent = parentLocalPath(localInlineOp.targetPath);
         const to = joinLocalPath(parent, nameVal);
         await postJson('global/local-files', { action: 'rename', from: localInlineOp.targetPath, to });
+        if (!mountedRef.current) return;
         onShowToast('ok', `已重命名为：${nameVal}`);
       }
+      if (!mountedRef.current) return;
       setLocalInlineOp(null);
       researchStore.bumpRevision({ topic: 'files' });
-      onRefresh();
     } catch (error) {
+      if (!mountedRef.current) return;
       setLocalError(errText(error));
     } finally {
-      setLocalBusy(false);
+      if (mountedRef.current) setLocalBusy(false);
     }
   }
 
@@ -950,13 +986,14 @@ export function FilesPage({
     setLocalError('');
     try {
       const res = await postJson('global/local-files', { action: 'restoreTrash', id });
+      if (!mountedRef.current) return;
       onShowToast('ok', `已还原到本地路径：${res?.path || '原位置'}`);
       researchStore.bumpRevision({ topic: 'files' });
-      onRefresh();
     } catch (error) {
+      if (!mountedRef.current) return;
       onShowToast('error', `还原失败：${errText(error)}`);
     } finally {
-      setLocalBusy(false);
+      if (mountedRef.current) setLocalBusy(false);
     }
   }
 
@@ -970,17 +1007,20 @@ export function FilesPage({
       const currentRemote = remoteListing?.path || filesData?.path || remotePath || '/';
       if (remoteInlineOp.kind === 'mkdir') {
         await postJson('global/remote-files', { action: 'mkdir', sshSessionId: resolvedSshId, parentPath: currentRemote, name: nameVal });
+        if (!mountedRef.current) return;
         onShowToast('ok', `已创建远端目录：${nameVal}`);
       } else if (remoteInlineOp.kind === 'rename' && remoteInlineOp.targetPath) {
         const parent = parentRemotePath(remoteInlineOp.targetPath);
         const to = joinRemotePath(parent, nameVal);
         await postJson('global/remote-files', { action: 'rename', sshSessionId: resolvedSshId, from: remoteInlineOp.targetPath, to });
+        if (!mountedRef.current) return;
         onShowToast('ok', `已将远端条目重命名为：${nameVal}`);
       }
+      if (!mountedRef.current) return;
       setRemoteInlineOp(null);
       researchStore.bumpRevision({ topic: 'files' });
-      onRefresh();
     } catch (error) {
+      if (!mountedRef.current) return;
       setFilesError(errText(error));
     }
   }
@@ -996,6 +1036,9 @@ export function FilesPage({
       username: selectedSession?.username || '',
       hostKeyFingerprint: selectedSession?.hostKeyFingerprint || '',
     };
+    preflightControllerRef.current?.abort();
+    const controller = new AbortController();
+    preflightControllerRef.current = controller;
     setTransferBusy(true);
     setTransfersError('');
     try {
@@ -1005,8 +1048,9 @@ export function FilesPage({
         sshSessionId: reqSshId,
         localPath,
         remotePath,
-      });
+      }, controller.signal);
       if (preflightSeqRef.current !== reqSeq || latestSshIdRef.current !== reqSshId) return;
+      if (controller.signal.aborted || !mountedRef.current) return;
       setTransferConfirmModal({
         direction,
         sshSessionId: preflight?.sshSessionId || reqSshId,
@@ -1026,11 +1070,11 @@ export function FilesPage({
         busy: false,
       });
     } catch (error) {
-      if (preflightSeqRef.current === reqSeq && latestSshIdRef.current === reqSshId) {
+      if (!controller.signal.aborted && mountedRef.current && preflightSeqRef.current === reqSeq && latestSshIdRef.current === reqSshId) {
         onShowToast('error', `传输预检失败：${errText(error)}`);
       }
     } finally {
-      if (preflightSeqRef.current === reqSeq) {
+      if (mountedRef.current && !controller.signal.aborted && preflightSeqRef.current === reqSeq) {
         setTransferBusy(false);
       }
     }
@@ -1078,6 +1122,9 @@ export function FilesPage({
     const policy = ['skip', 'rename', 'overwrite'].includes(modal.conflictPolicy)
       ? modal.conflictPolicy
       : 'skip';
+    transferActionControllerRef.current?.abort();
+    const controller = new AbortController();
+    transferActionControllerRef.current = controller;
     setTransferConfirmModal(prev => (prev ? { ...prev, busy: true } : null));
     setTransferBusy(true);
     setTransfersError('');
@@ -1091,7 +1138,8 @@ export function FilesPage({
         conflictPolicy: policy,
         ...(policy === 'overwrite' ? { confirmOverwrite: true } : {}),
         ...(Number.isFinite(modal.totalBytes) ? { totalBytes: modal.totalBytes } : {}),
-      });
+      }, controller.signal);
+      if (controller.signal.aborted || !mountedRef.current) return;
       const finalTarget = modal.direction === 'upload'
         ? (res?.transfer?.remotePath || modal.remotePath)
         : (res?.transfer?.localPath || modal.localPath);
@@ -1100,10 +1148,12 @@ export function FilesPage({
       onShowToast('ok', `已加入${verb}队列：${modal.fileName} → ${finalTarget}`);
       researchStore.bumpRevision({ topic: 'transfers' });
     } catch (error) {
-      setTransferConfirmModal(prev => (prev ? { ...prev, busy: false } : null));
-      onShowToast('error', `发起${modal.direction === 'upload' ? '上传' : '下载'}失败：${errText(error)}`);
+      if (!controller.signal.aborted && mountedRef.current) {
+        setTransferConfirmModal(prev => (prev ? { ...prev, busy: false } : null));
+        onShowToast('error', `发起${modal.direction === 'upload' ? '上传' : '下载'}失败：${errText(error)}`);
+      }
     } finally {
-      setTransferBusy(false);
+      if (mountedRef.current && !controller.signal.aborted) setTransferBusy(false);
     }
   }
 
@@ -1140,18 +1190,21 @@ export function FilesPage({
         transferId: ownedTask.id,
       };
     }
+    transferActionControllerRef.current?.abort();
+    const controller = new AbortController();
+    transferActionControllerRef.current = controller;
     setTransferBusy(true);
     try {
-      await postJson('global/transfers', payload);
+      await postJson('global/transfers', payload, controller.signal);
+      if (controller.signal.aborted || !mountedRef.current) return;
       if (latestSshIdRef.current !== reqSshId) return;
       researchStore.bumpRevision({ topic: 'transfers' });
-      onRefresh();
     } catch (error) {
-      if (latestSshIdRef.current === reqSshId) {
+      if (!controller.signal.aborted && mountedRef.current && latestSshIdRef.current === reqSshId) {
         onShowToast('error', `传输操作失败：${errText(error)}`);
       }
     } finally {
-      setTransferBusy(false);
+      if (mountedRef.current && !controller.signal.aborted) setTransferBusy(false);
     }
   }
 
@@ -1195,6 +1248,7 @@ export function FilesPage({
   const currentListing = remoteListing?.sshSessionId === resolvedSshId ? remoteListing : null;
   const remoteEntries = sortFileEntries(Array.isArray(currentListing?.entries) ? currentListing.entries : []);
   const currentRemoteDir = currentListing?.path || remotePath || '/';
+  useEffect(() => setListLimit(LIST_PAGE_SIZE), [resolvedSshId, currentLocalDir, currentRemoteDir, filesMode, effectiveBatchId]);
   const remoteHome = currentListing?.home || selectedSession?.home || '/';
 
   const remoteOrBatchPreview = filesMode === 'batch'
@@ -1284,7 +1338,12 @@ export function FilesPage({
         type: 'button',
         className: 'bioeyes-btn-compact',
         onClick: onRefresh,
-      }, '刷新')));
+      }, '刷新'),
+      jobs.length > listLimit && h('button', {
+        type: 'button',
+        className: 'bioeyes-btn-compact',
+        onClick: () => setListLimit(value => value + LIST_PAGE_SIZE),
+      }, `显示更多作业（${jobs.length - listLimit}）`)));
 
   const renderJobsDrawer = () => {
     if (!jobsDrawerOpen) return null;
@@ -1325,7 +1384,7 @@ export function FilesPage({
         : h('div', { className: 'bioeyes-table-wrap' },
           h('table', { className: 'bioeyes-table', 'aria-label': '集群作业列表' },
             h('thead', {}, h('tr', {}, h('th', {}, '作业 ID'), h('th', {}, '名称'), h('th', {}, '状态'), h('th', {}, '队列'), h('th', {}, '操作'))),
-            h('tbody', {}, ...jobs.map((job, idx) => {
+            h('tbody', {}, ...jobs.slice(0, listLimit).map((job, idx) => {
               const failed = isFailedJobStatus(job.status);
               return h('tr', { key: job.jobId || idx },
                 h('td', { className: 'bioeyes-mono' }, rawText(job.jobId)),
@@ -1415,7 +1474,7 @@ export function FilesPage({
         h('div', { className: 'bioeyes-table-wrap' },
           h('table', { className: 'bioeyes-table', 'aria-label': '远端进程列表' },
             h('thead', {}, h('tr', {}, h('th', {}, 'PID'), h('th', {}, '状态'), h('th', {}, '时长'), h('th', {}, 'CPU/MEM'), h('th', {}, '命令'))),
-            h('tbody', {}, ...processes.map((proc, idx) => h('tr', { key: proc.pid || idx },
+            h('tbody', {}, ...processes.slice(0, listLimit).map((proc, idx) => h('tr', { key: proc.pid || idx },
               h('td', { className: 'bioeyes-mono' }, rawText(proc.pid)),
               h('td', {}, rawText(proc.stat)),
               h('td', {}, rawText(proc.etime)),
@@ -1523,7 +1582,7 @@ export function FilesPage({
             ensuringBackend ? '正在初始化本地工作区…' : '正在读取本地目录…'),
           !ensuringBackend && !localLoading && localEntries.length === 0 && h('p', { className: 'bioeyes-muted' },
             bridgeInfo.phase === 'ready' ? '当前本地目录为空。' : '点击上方「选目录」授权本地项目目录。'),
-          ...localEntries.map((entry, idx) => {
+          ...localEntries.slice(0, listLimit).map((entry, idx) => {
             const isDir = entry.kind === 'directory' || entry.type === 'directory';
             const isSelected = selectedLocalEntry?.path === entry.path;
             return h('div', {
@@ -1579,7 +1638,7 @@ export function FilesPage({
                   },
                 }),
               }, '移入回收站')));
-          })),
+          }), renderListMore(localEntries.length, listLimit, () => setListLimit(value => value + LIST_PAGE_SIZE))),
 
         h('div', { className: 'bioeyes-files-pane-footer' },
           h('span', { className: 'bioeyes-muted' }, selectedLocalEntry ? `已选：${rawText(selectedLocalEntry.name)}` : '勾选文件后可上传'),
@@ -1648,7 +1707,7 @@ export function FilesPage({
           !effectiveBatchId && h('p', { className: 'bioeyes-muted' }, '选择一个实验批次以查看其受审批输出范围的文件。'),
           filesLoading && h('p', { role: 'status', className: 'bioeyes-muted' }, '正在读取批次输出文件…'),
           effectiveBatchId && !filesLoading && batchFiles.length === 0 && h('p', { className: 'bioeyes-muted' }, '当前批次暂无可列出的输出文件。'),
-          ...batchFiles.map((file, idx) => {
+          ...batchFiles.slice(0, listLimit).map((file, idx) => {
             const p = file.path || file.name || '';
             const isSelected = batchFilePath === p && previewSource === 'remote';
             return h('div', {
@@ -1670,7 +1729,7 @@ export function FilesPage({
                 else setBatchFilePath(p);
               },
             }, '预览'));
-          })))
+          }), renderListMore(batchFiles.length, listLimit, () => setListLimit(value => value + LIST_PAGE_SIZE))))
       : !resolvedSshId
         ? h('div', { className: 'bioeyes-files-pane-list' },
           h('div', { className: 'bioeyes-card-subtle bioeyes-stack' },
@@ -1749,7 +1808,7 @@ export function FilesPage({
           h('div', { className: 'bioeyes-files-pane-list' },
             filesLoading && remoteEntries.length === 0 && h('p', { role: 'status', className: 'bioeyes-muted' }, '正在读取远端目录…'),
             !filesLoading && remoteEntries.length === 0 && h('p', { className: 'bioeyes-muted' }, '当前远端目录为空。'),
-            ...remoteEntries.map((entry, idx) => {
+            ...remoteEntries.slice(0, listLimit).map((entry, idx) => {
               const isDir = entry.kind === 'directory' || entry.type === 'directory';
               const isSelected = selectedRemoteEntry?.path === entry.path;
               return h('div', {
@@ -1812,7 +1871,7 @@ export function FilesPage({
                     },
                   }),
                 }, '删除')));
-            })),
+            }), renderListMore(remoteEntries.length, listLimit, () => setListLimit(value => value + LIST_PAGE_SIZE))),
 
           h('div', { className: 'bioeyes-files-pane-footer' },
             h('button', {
@@ -1969,7 +2028,7 @@ export function FilesPage({
         transfersError && h('p', { role: 'alert', style: { margin: 0 } }, transfersError),
         (transfersLoading && !transfersReadyForSession) && h('p', { role: 'status', className: 'bioeyes-muted', style: { margin: 0 } }, '正在同步当前集群传输队列…'),
         transfersReadyForSession && transfers.length === 0 && h('p', { className: 'bioeyes-muted', style: { margin: 0 } }, '当前没有传输记录。'),
-        ...transfers.map(task => {
+        ...transfers.slice(0, listLimit).map(task => {
           const total = Number(task.totalBytes) || 0;
           const done = Number(task.transferredBytes) || 0;
           const pct = task.state === 'completed'
@@ -2026,7 +2085,7 @@ export function FilesPage({
               h('div', { className: `bioeyes-progress-fill ${fillClass}`, style: { width: `${pct}%` } })),
             h('div', { className: 'bioeyes-muted bioeyes-mono' }, `${rawText(task.localPath)} ↔ ${rawText(task.remotePath)}`),
             task.error && h('p', { role: 'alert', style: { margin: 0 } }, rawText(task.error)));
-        })));
+        }), renderListMore(transfers.length, listLimit, () => setListLimit(value => value + LIST_PAGE_SIZE))));
   };
 
   const renderSshModal = () => {

@@ -296,8 +296,17 @@ export function BatchDagView({
   const batchSessionId = batch?.sessionId || '';
   const effectiveLogSshId = batch?.target?.sessionId || sshSessionId || '';
   const logRequestSeqRef = useRef(0);
+  const mountedRef = useRef(true);
   const latestOwnerRef = useRef({ batchId: batchKey, sessionId: batchSessionId, sshSessionId: effectiveLogSshId });
   latestOwnerRef.current = { batchId: batchKey, sessionId: batchSessionId, sshSessionId: effectiveLogSshId };
+
+  useEffect(() => {
+    mountedRef.current = true;
+    return () => {
+      mountedRef.current = false;
+      logRequestSeqRef.current += 1;
+    };
+  }, []);
 
   useEffect(() => {
     logRequestSeqRef.current += 1;
@@ -355,6 +364,7 @@ export function BatchDagView({
       const data = await onFetchJobLog({ jobId: reqJobId, mode, sshSessionId: reqSshId, batchId: reqBatchId });
       if (
         logRequestSeqRef.current !== reqSeq
+        || !mountedRef.current
         || latestOwnerRef.current.batchId !== reqBatchId
         || latestOwnerRef.current.sshSessionId !== reqSshId
       ) {
@@ -379,6 +389,7 @@ export function BatchDagView({
     } catch (error) {
       if (
         logRequestSeqRef.current !== reqSeq
+        || !mountedRef.current
         || latestOwnerRef.current.batchId !== reqBatchId
         || latestOwnerRef.current.sshSessionId !== reqSshId
       ) {

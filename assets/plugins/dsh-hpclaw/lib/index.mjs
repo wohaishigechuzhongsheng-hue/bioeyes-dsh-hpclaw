@@ -135,7 +135,14 @@ export function apply(ctx, config = {}) {
     return;
   }
   ctx.effect(() => () => bridge.close(), 'hpclaw: child service');
-  const researchRequestRejection = req => localRequest(req) ? ctx.connection.requestRejection(req) : 403;
+  // DSH 0.3 routes carry the authenticated Peer as the third handler argument.
+  // Keep the 0.2 branch for older isolated profiles, but never call a missing
+  // requestRejection method on the current runtime.
+  const researchRequestRejection = (req, peer) => {
+    if (!localRequest(req)) return 403;
+    if (typeof ctx.connection.requestRejection === 'function') return ctx.connection.requestRejection(req);
+    return peer ? undefined : 401;
+  };
   let research, guiRequests;
   if (config.researchMode !== false) {
     const protectedRoots = installation.mode === 'standalone' ? [installation.dshHome] : [];
@@ -199,6 +206,7 @@ export function apply(ctx, config = {}) {
     disposers.push(ctx.webServer.register({
       kind: 'exact',
       path: '/api/dsh-hpclaw/icon',
+      auth: 'anonymous',
       handler(req, res) {
         if (!localRequest(req)) return json(res, 403, { error: ERR_LOCAL_ONLY });
         if (req.method !== 'GET') return json(res, 405, { error: ERR_METHOD_NOT_ALLOWED });
@@ -210,6 +218,7 @@ export function apply(ctx, config = {}) {
     disposers.push(ctx.webServer.register({
       kind: 'exact',
       path: '/api/dsh-hpclaw/status',
+      auth: 'anonymous',
       async handler(req, res) {
         if (!localRequest(req)) return json(res, 403, { error: ERR_LOCAL_ONLY });
         if (req.method !== 'GET') return json(res, 405, { error: ERR_METHOD_NOT_ALLOWED });
@@ -236,8 +245,8 @@ export function apply(ctx, config = {}) {
       });
       if (disposeOnRuntimeClose) disposers.push(disposeOnRuntimeClose);
 
-      const handleLocalActionRoute = async (req, res) => {
-        const rejection = researchRequestRejection(req);
+      const handleLocalActionRoute = async (req, res, peer) => {
+        const rejection = researchRequestRejection(req, peer);
         if (rejection) return json(res, rejection, { error: ERR_AUTH_REQUIRED });
         if (req.method !== 'POST') return json(res, 405, { error: ERR_METHOD_NOT_ALLOWED });
         if (req.headers['x-bioeyes-research'] !== 'gui' || !hasJsonContentType(req)) {
@@ -261,8 +270,8 @@ export function apply(ctx, config = {}) {
       disposers.push(ctx.webServer.register({
         kind: 'exact',
         path: '/api/dsh-hpclaw/research/global/overview',
-        async handler(req, res) {
-          const rejection = researchRequestRejection(req);
+        async handler(req, res, peer) {
+          const rejection = researchRequestRejection(req, peer);
           if (rejection) return json(res, rejection, { error: ERR_AUTH_REQUIRED });
           if (req.method !== 'GET') return json(res, 405, { error: ERR_METHOD_NOT_ALLOWED });
           const query = new URL(req.url, 'http://localhost').searchParams;
@@ -284,8 +293,8 @@ export function apply(ctx, config = {}) {
       disposers.push(ctx.webServer.register({
         kind: 'exact',
         path: '/api/dsh-hpclaw/research/global/backend/start',
-        async handler(req, res) {
-          const rejection = researchRequestRejection(req);
+        async handler(req, res, peer) {
+          const rejection = researchRequestRejection(req, peer);
           if (rejection) return json(res, rejection, { error: ERR_AUTH_REQUIRED });
           if (req.method !== 'POST') return json(res, 405, { error: ERR_METHOD_NOT_ALLOWED });
           if (req.headers['x-bioeyes-research'] !== 'gui' || !hasJsonContentType(req)) {
@@ -305,8 +314,8 @@ export function apply(ctx, config = {}) {
       disposers.push(ctx.webServer.register({
         kind: 'exact',
         path: '/api/dsh-hpclaw/research/global/ssh',
-        async handler(req, res) {
-          const rejection = researchRequestRejection(req);
+        async handler(req, res, peer) {
+          const rejection = researchRequestRejection(req, peer);
           if (rejection) return json(res, rejection, { error: ERR_AUTH_REQUIRED });
           const controller = new AbortController();
           const aborted = () => controller.abort();
@@ -334,8 +343,8 @@ export function apply(ctx, config = {}) {
       disposers.push(ctx.webServer.register({
         kind: 'exact',
         path: '/api/dsh-hpclaw/research/global/ssh/job-log',
-        async handler(req, res) {
-          const rejection = researchRequestRejection(req);
+        async handler(req, res, peer) {
+          const rejection = researchRequestRejection(req, peer);
           if (rejection) return json(res, rejection, { error: ERR_AUTH_REQUIRED });
           if (req.method !== 'GET') return json(res, 405, { error: ERR_METHOD_NOT_ALLOWED });
           const query = new URL(req.url, 'http://localhost').searchParams;
@@ -355,8 +364,8 @@ export function apply(ctx, config = {}) {
       disposers.push(ctx.webServer.register({
         kind: 'exact',
         path: '/api/dsh-hpclaw/research/global/local-files',
-        async handler(req, res) {
-          const rejection = researchRequestRejection(req);
+        async handler(req, res, peer) {
+          const rejection = researchRequestRejection(req, peer);
           if (rejection) return json(res, rejection, { error: ERR_AUTH_REQUIRED });
           const controller = new AbortController();
           const aborted = () => controller.abort();
@@ -383,8 +392,8 @@ export function apply(ctx, config = {}) {
       disposers.push(ctx.webServer.register({
         kind: 'exact',
         path: '/api/dsh-hpclaw/research/global/remote-files',
-        async handler(req, res) {
-          const rejection = researchRequestRejection(req);
+        async handler(req, res, peer) {
+          const rejection = researchRequestRejection(req, peer);
           if (rejection) return json(res, rejection, { error: ERR_AUTH_REQUIRED });
           if (req.method !== 'POST') return json(res, 405, { error: ERR_METHOD_NOT_ALLOWED });
           if (req.headers['x-bioeyes-research'] !== 'gui' || !hasJsonContentType(req)) {
@@ -407,8 +416,8 @@ export function apply(ctx, config = {}) {
       disposers.push(ctx.webServer.register({
         kind: 'exact',
         path: '/api/dsh-hpclaw/research/global/transfers',
-        async handler(req, res) {
-          const rejection = researchRequestRejection(req);
+        async handler(req, res, peer) {
+          const rejection = researchRequestRejection(req, peer);
           if (rejection) return json(res, rejection, { error: ERR_AUTH_REQUIRED });
           const controller = new AbortController();
           const aborted = () => controller.abort();
@@ -436,8 +445,8 @@ export function apply(ctx, config = {}) {
       disposers.push(ctx.webServer.register({
         kind: 'exact',
         path: '/api/dsh-hpclaw/research/global/templates',
-        async handler(req, res) {
-          const rejection = researchRequestRejection(req);
+        async handler(req, res, peer) {
+          const rejection = researchRequestRejection(req, peer);
           if (rejection) return json(res, rejection, { error: ERR_AUTH_REQUIRED });
           if (req.method !== 'GET') return json(res, 405, { error: ERR_METHOD_NOT_ALLOWED });
           const query = new URL(req.url, 'http://localhost').searchParams;
@@ -458,8 +467,8 @@ export function apply(ctx, config = {}) {
         disposers.push(ctx.webServer.register({
           kind: 'exact',
           path: '/api/dsh-hpclaw/research/global/' + view,
-          async handler(req, res) {
-            const rejection = researchRequestRejection(req);
+          async handler(req, res, peer) {
+            const rejection = researchRequestRejection(req, peer);
             if (rejection) return json(res, rejection, { error: ERR_AUTH_REQUIRED });
             if (req.method !== 'GET') return json(res, 405, { error: ERR_METHOD_NOT_ALLOWED });
             const query = new URL(req.url, 'http://localhost').searchParams;
@@ -491,8 +500,8 @@ export function apply(ctx, config = {}) {
       disposers.push(ctx.webServer.register({
         kind: 'exact',
         path: '/api/dsh-hpclaw/research/events',
-        handler(req, res) {
-          const rejection = researchRequestRejection(req);
+        handler(req, res, peer) {
+          const rejection = researchRequestRejection(req, peer);
           if (rejection) return json(res, rejection, { error: ERR_AUTH_REQUIRED });
           if (req.method !== 'GET') return json(res, 405, { error: ERR_METHOD_NOT_ALLOWED });
           if (sseCleanups.size >= MAX_SSE_CLIENTS) return json(res, 503, { error: '当前活跃的实时状态连接数已达上限，请关闭多余标签页后重试。' });
@@ -559,8 +568,8 @@ export function apply(ctx, config = {}) {
       disposers.push(ctx.webServer.register({
         kind: 'exact',
         path: '/api/dsh-hpclaw/research/status',
-        handler(req, res) {
-          const rejection = researchRequestRejection(req);
+        handler(req, res, peer) {
+          const rejection = researchRequestRejection(req, peer);
           if (rejection) return json(res, rejection, { error: ERR_AUTH_REQUIRED });
           if (req.method !== 'GET') return json(res, 405, { error: ERR_METHOD_NOT_ALLOWED });
           const sessionId = new URL(req.url, 'http://localhost').searchParams.get('sessionId');
@@ -574,8 +583,8 @@ export function apply(ctx, config = {}) {
         disposers.push(ctx.webServer.register({
           kind: 'exact',
           path: '/api/dsh-hpclaw/research/' + view,
-          async handler(req, res) {
-            const rejection = researchRequestRejection(req);
+          async handler(req, res, peer) {
+            const rejection = researchRequestRejection(req, peer);
             if (rejection) return json(res, rejection, { error: ERR_AUTH_REQUIRED });
             if (req.method !== 'GET') return json(res, 405, { error: '科研会话状态写入需要通过原生审批或界面确认接口完成。' });
             const query = new URL(req.url, 'http://localhost').searchParams;
@@ -610,8 +619,8 @@ export function apply(ctx, config = {}) {
       disposers.push(ctx.webServer.register({
         kind: 'exact',
         path: '/api/dsh-hpclaw/research/context',
-        async handler(req, res) {
-          const rejection = researchRequestRejection(req);
+        async handler(req, res, peer) {
+          const rejection = researchRequestRejection(req, peer);
           if (rejection) return json(res, rejection, { error: ERR_AUTH_REQUIRED });
           if (req.method !== 'POST') return json(res, 405, { error: ERR_METHOD_NOT_ALLOWED });
           if (req.headers['x-bioeyes-research'] !== 'gui' || !hasJsonContentType(req)) {
@@ -636,9 +645,9 @@ export function apply(ctx, config = {}) {
       disposers.push(ctx.webServer.register({
         kind: 'exact',
         path: '/api/dsh-hpclaw/research/request',
-        async handler(req, res) {
+        async handler(req, res, peer) {
           // The desktop protocol forwards the signed DSH cookie and strips Origin.
-          const rejection = researchRequestRejection(req);
+          const rejection = researchRequestRejection(req, peer);
           if (rejection) return json(res, rejection, { error: ERR_AUTH_REQUIRED });
           if (!guiRequests) return json(res, 503, { error: '科研请求跟踪服务暂未就绪。' });
           if (req.method === 'GET') {

@@ -1,10 +1,11 @@
-import fs from 'node:fs';
+import fs, { createReadStream } from 'node:fs';
 import path from 'node:path';
 import crypto from 'node:crypto';
 import { spawn } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { assertNoResearchReparse, assertResearchDirectory, isWithinResearchRoot, resolveResearchFile, researchRelativeParts } from './research-paths.mjs';
 import { redactResearchText } from './research-redaction.mjs';
+import { readBoundedResponseJson } from './research-http.mjs';
 
 const DEFAULT_MAX_TEXT_FILE_BYTES = 2 * 1024 * 1024;
 const DEFAULT_MAX_PDF_FILE_BYTES = 20 * 1024 * 1024;
@@ -1061,6 +1062,29 @@ export function createResearchRetrieval({
   const insertFts = db.prepare('INSERT INTO research_fts(id,content) VALUES(?,?)');
   const insertCjkFts = db.prepare('INSERT INTO research_cjk_fts(id,content) VALUES(?,?)');
   const getFile = db.prepare('SELECT * FROM research_files WHERE source_id=? AND relative=?');
+  const vectorModelsByFile = db.prepare('SELECT model FROM research_chunks WHERE source_id=? AND file_id=? AND vector IS NOT NULL');
+  const chunkCountByFile = db.prepare('SELECT count(*) n FROM research_chunks WHERE source_id=? AND file_id=?');
+  const fileModelCompatible = (sourceId, fileId, expected) => {
+    const rows = vectorModelsByFile.all(sourceId, fileId);
+    const chunkCount = chunkCountByFile.get(sourceId, fileId).n;
+    return rows.length === chunkCount && rows.length > 0 && rows.every(row => row.model && canonical(JSON.parse(row.model)) === expected);
+  };
+  const hashFile = async (file, signal) => {
+    const digest = crypto.createHash('sha256');
+    const stream = createReadStream(file);
+    try {
+      signal?.throwIfAborted();
+      for await (const chunk of stream) {
+        signal?.throwIfAborted();
+        digest.update(chunk);
+      }
+      signal?.throwIfAborted();
+    } catch (error) {
+      stream.destroy();
+      throw error;
+    }
+    return digest.digest('hex');
+  };
   const upsertFile = db.prepare('INSERT INTO research_files(source_id,relative,file_id,content_hash,modality,updated_at,mtime_ms,mtime_ns,byte_size) VALUES(?,?,?,?,?,?,?,?,?) ON CONFLICT(source_id,relative) DO UPDATE SET file_id=excluded.file_id,content_hash=excluded.content_hash,modality=excluded.modality,updated_at=excluded.updated_at,mtime_ms=excluded.mtime_ms,mtime_ns=excluded.mtime_ns,byte_size=excluded.byte_size');
   const updateFileStat = db.prepare('UPDATE research_files SET mtime_ms=?,mtime_ns=?,byte_size=? WHERE source_id=? AND relative=?');
   const writeJob = (job, patch = {}) => {
@@ -1213,10 +1237,8 @@ export function createResearchRetrieval({
         const statMeta = { mtimeMs: Number(st.mtimeNs / 1000000n), mtimeNs: st.mtimeNs.toString(), byteSize: Number(st.size) };
         const fileId = hash(`${source.id}:${relative}`);
         const prior = getFile.get(source.id, relative);
-        const rows = db.prepare('SELECT model FROM research_chunks WHERE source_id=? AND file_id=? AND vector IS NOT NULL').all(source.id, fileId);
         const expected = canonical(modelNow());
-        const chunkCount = db.prepare('SELECT count(*) n FROM research_chunks WHERE source_id=? AND file_id=?').get(source.id, fileId).n;
-        const compatible = rows.length === chunkCount && rows.length > 0 && rows.every(row => row.model && canonical(JSON.parse(row.model)) === expected);
+        const compatible = fileModelCompatible(source.id, fileId, expected);
 
         if (isStatUnchanged(prior, st, Date.now(), statRacyWindowMs) && (!embeddingAvailable() || compatible)) {
           seen.add(relative);
@@ -1232,8 +1254,9 @@ export function createResearchRetrieval({
           continue;
         }
 
-        const bytes = fs.readFileSync(file);
-        const digest = hash(bytes);
+        const mediaAsset = ['image', 'audio', 'video'].includes(modality);
+        const bytes = mediaAsset ? null : fs.readFileSync(file);
+        const digest = mediaAsset ? await hashFile(file, controller.signal) : hash(bytes);
         if (prior?.content_hash === digest && (!embeddingAvailable() || compatible)) {
           seen.add(relative);
           updateFileStat.run(statMeta.mtimeMs, statMeta.mtimeNs, statMeta.byteSize, source.id, relative);
@@ -1489,9 +1512,11 @@ export function createResearchRetrieval({
           }
           eligible.add(relative);
           const prior = getFile.get(source.id, relative);
-          if (isStatUnchanged(prior, st, nowMs, statRacyWindowMs)) continue;
+          const compatible = !!prior && (!embeddingAvailable() || fileModelCompatible(source.id, prior.file_id, canonical(modelNow())));
+          if (isStatUnchanged(prior, st, nowMs, statRacyWindowMs)
+            && compatible) continue;
           const digest = hash(fs.readFileSync(full));
-          if (prior?.content_hash !== digest) {
+          if (prior?.content_hash !== digest || !compatible) {
             changed = true;
             break;
           }
@@ -1915,7 +1940,7 @@ export async function publicResourceSearch({ query, fetchImpl = globalThis.fetch
     try {
       const response = await fetchImpl(url, { signal: combined, headers: { accept: 'application/json' } });
       if (!response.ok) throw new Error(`HTTP ${response.status}`);
-      return { channel, ok: true, data: await response.json() };
+      return { channel, ok: true, data: await readBoundedResponseJson(response, 4 * 1024 * 1024, 'Public API response exceeds the limit') };
     } catch (error) {
       return { channel, ok: false, error: redact(error?.message || error) };
     }

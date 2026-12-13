@@ -7,6 +7,33 @@ export const RESEARCH_TAB_ID = 'bioeyes-research';
 export const API = 'api/dsh-hpclaw/research';
 const h = React.createElement;
 
+export function shallowResearchStateEqual(a, b) {
+  if (Object.is(a, b)) return true;
+  if (!a || !b || typeof a !== 'object' || typeof b !== 'object') return false;
+  const aKeys = Object.keys(a);
+  const bKeys = Object.keys(b);
+  return aKeys.length === bKeys.length && aKeys.every(key => Object.is(a[key], b[key]));
+}
+
+export function useResearchStoreSelector(selector, equal = Object.is) {
+  const selectorRef = useRef(selector);
+  const equalRef = useRef(equal);
+  const snapshotRef = useRef({ ready: false, value: null });
+  const getSnapshotRef = useRef(null);
+  selectorRef.current = selector;
+  equalRef.current = equal;
+  if (!getSnapshotRef.current) {
+    getSnapshotRef.current = () => {
+      const next = selectorRef.current(researchStore.getSnapshot());
+      if (!snapshotRef.current.ready || !equalRef.current(snapshotRef.current.value, next)) {
+        snapshotRef.current = { ready: true, value: next };
+      }
+      return snapshotRef.current.value;
+    };
+  }
+  return useSyncExternalStore(researchStore.subscribe, getSnapshotRef.current, getSnapshotRef.current);
+}
+
 export const EXECUTION_LABELS = {
   preparing: '准备中',
   completed: '已完成',
@@ -121,6 +148,7 @@ export const CHANNEL_LABELS = {
 
 const UUID = /[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}/gi;
 const SAFE_IMAGE_DATA_URL = /^data:image\/(?:png|jpeg|jpg|webp|gif|svg\+xml);base64,[A-Za-z0-9+/=\s]+$/i;
+const MAX_TABLE_COLUMNS = 50;
 const GUI_HEADERS = {
   'Content-Type': 'application/json',
   'X-BioEyes-Research': 'gui',
@@ -494,6 +522,31 @@ const STORED_APPROVAL_STATUS = new Set([...ACTIVE_APPROVAL_STATUS, 'denied', 'ex
 const APPROVAL_LABELS = { resumeTask: '恢复任务', executeBatch: '执行批次', resumeBatch: '继续批次', cancelJob: '取消作业', exec: '远端命令' };
 const STORED_APPROVAL_ACTIONS = { resumeTask: 'resumeTask', execute: 'executeBatch', resume: 'resumeBatch', cancel: 'cancelJob', exec: 'exec' };
 const MAX_RETAINED_APPROVALS = 32;
+const APPROVAL_REQUEST_TIMEOUT_MS = 10000;
+const APPROVAL_HYDRATE_RETRY_MS = Object.freeze([1000, 3000]);
+
+async function getApprovalJson(route, params, signal) {
+  const controller = new AbortController();
+  const abort = () => controller.abort();
+  if (signal?.aborted) controller.abort();
+  else signal?.addEventListener?.('abort', abort, { once: true });
+  const timer = setTimeout(() => controller.abort(), APPROVAL_REQUEST_TIMEOUT_MS);
+  try {
+    return await getJson(route, params, controller.signal);
+  } finally {
+    clearTimeout(timer);
+    signal?.removeEventListener?.('abort', abort);
+  }
+}
+
+export function useMountedRef() {
+  const mountedRef = useRef(false);
+  useEffect(() => {
+    mountedRef.current = true;
+    return () => { mountedRef.current = false; };
+  }, []);
+  return mountedRef;
+}
 
 export function researchProjectDirectoryNotice(status) {
   switch (status?.projectDirectoryState) {
@@ -511,12 +564,16 @@ export function useResearchApprovals(sessionId, batchId, section = '') {
   const entries = useRef(new Map());
   const [snapshot, setSnapshot] = useState([]);
   const [limitNotice, setLimitNotice] = useState(null);
+  const mountedRef = useMountedRef();
   const scope = JSON.stringify([section, batchId || '']);
   const active = useRef(null);
   active.current = { sessionId, scope };
   const isCurrentScope = () => active.current?.sessionId === sessionId && active.current.scope === scope;
-  const publish = () => setSnapshot([...entries.current.values()]
-    .sort((a, b) => (a.updatedAt || '').localeCompare(b.updatedAt || '')));
+  const publish = () => {
+    if (!mountedRef.current) return;
+    setSnapshot([...entries.current.values()]
+      .sort((a, b) => (a.updatedAt || '').localeCompare(b.updatedAt || '')));
+  };
   const keyOf = input => JSON.stringify([sessionId, input.action || 'exec', input.taskId || '',
     input.batchId || '', input.jobId || '', input.command || '']);
   const receiptKey = requestId => JSON.stringify([sessionId, requestId]);
@@ -564,46 +621,56 @@ export function useResearchApprovals(sessionId, batchId, section = '') {
         recoverId: interruptedSubmit ? entry.retryId : entry.requestId });
       interrupted = true;
     }
-    if (interrupted) publish();
+    if (interrupted && mountedRef.current) publish();
   }, [sessionId, scope]);
 
   useEffect(() => {
     if (!sessionId) return undefined;
     const controller = new AbortController();
     const beforeRead = new Map(entries.current);
-    void getJson('request', { sessionId }, controller.signal).then(data => {
-      if (controller.signal.aborted || !isCurrentScope() || !Array.isArray(data?.requests)) return;
-      const receipts = data.requests.slice(0, MAX_RETAINED_APPROVALS).filter(item =>
-        typeof item?.requestId === 'string' && item.requestId && STORED_APPROVAL_STATUS.has(item.status)
-        && Object.hasOwn(STORED_APPROVAL_ACTIONS, item.action) && (!item.batchId || item.batchId === batchId));
-      // Insert older receipts first so the newest settled receipt remains available in a full cache.
-      receipts.sort((a, b) => String(a.updatedAt || '').localeCompare(String(b.updatedAt || '')));
-      let changed = false;
-      for (const receipt of receipts) {
-        const { requestId, status } = receipt;
-        const matching = item => item.sessionId === sessionId && (item.requestId === requestId || item.retryId === requestId);
-        const existing = [...entries.current].find(([, item]) => matching(item));
-        const updatedAt = typeof receipt.updatedAt === 'string' ? receipt.updatedAt : '';
-        if (existing) {
-          const [key, entry] = existing;
-          // Polls and explicit actions own local progress. A previously opened pane may have since acknowledged this receipt.
-          const recoveredFailedSend = !entry.requestId && entry.status === 'error' && entry.retryId === requestId;
-          const acknowledgedElsewhere = entry.status === 'needs_reconcile' && status === 'reconciled' && updatedAt >= entry.updatedAt;
-          if (entry === beforeRead.get(key) && !entry.controller && !entry.recoverId && (recoveredFailedSend || acknowledgedElsewhere)) {
-            entries.current.set(key, { ...entry, requestId, status, updatedAt, message: '', pollError: false });
+    let retryTimer;
+    let attempt = 0;
+    async function hydrate() {
+      try {
+        const data = await getApprovalJson('request', { sessionId }, controller.signal);
+        if (controller.signal.aborted || !isCurrentScope() || !Array.isArray(data?.requests)) return;
+        const receipts = data.requests.slice(0, MAX_RETAINED_APPROVALS).filter(item =>
+          typeof item?.requestId === 'string' && item.requestId && STORED_APPROVAL_STATUS.has(item.status)
+          && Object.hasOwn(STORED_APPROVAL_ACTIONS, item.action) && (!item.batchId || item.batchId === batchId));
+        // Insert older receipts first so the newest settled receipt remains available in a full cache.
+        receipts.sort((a, b) => String(a.updatedAt || '').localeCompare(String(b.updatedAt || '')));
+        let changed = false;
+        for (const receipt of receipts) {
+          const { requestId, status } = receipt;
+          const matching = item => item.sessionId === sessionId && (item.requestId === requestId || item.retryId === requestId);
+          const existing = [...entries.current].find(([, item]) => matching(item));
+          const updatedAt = typeof receipt.updatedAt === 'string' ? receipt.updatedAt : '';
+          if (existing) {
+            const [key, entry] = existing;
+            // Polls and explicit actions own local progress. A previously opened pane may have since acknowledged this receipt.
+            const recoveredFailedSend = !entry.requestId && entry.status === 'error' && entry.retryId === requestId;
+            const acknowledgedElsewhere = entry.status === 'needs_reconcile' && status === 'reconciled' && updatedAt >= entry.updatedAt;
+            if (entry === beforeRead.get(key) && !entry.controller && !entry.recoverId && (recoveredFailedSend || acknowledgedElsewhere)) {
+              entries.current.set(key, { ...entry, requestId, status, updatedAt, message: '', pollError: false });
+              changed = true;
+            }
+          } else {
+            const key = receiptKey(requestId);
+            if ([...beforeRead.values()].some(matching) || !reserve(key)) continue;
+            entries.current.set(key, { sessionId, scope, batchId: receipt.batchId || '', action: STORED_APPROVAL_ACTIONS[receipt.action],
+              requestId, status, updatedAt, hydrated: true });
             changed = true;
           }
-        } else {
-          const key = receiptKey(requestId);
-          if ([...beforeRead.values()].some(matching) || !reserve(key)) continue;
-          entries.current.set(key, { sessionId, scope, batchId: receipt.batchId || '', action: STORED_APPROVAL_ACTIONS[receipt.action],
-            requestId, status, updatedAt, hydrated: true });
-          changed = true;
         }
+        if (changed) publish();
+      } catch {
+        if (controller.signal.aborted || attempt >= APPROVAL_HYDRATE_RETRY_MS.length) return;
+        const delay = APPROVAL_HYDRATE_RETRY_MS[attempt++];
+        retryTimer = setTimeout(() => void hydrate(), delay);
       }
-      if (changed) publish();
-    }).catch(() => {});
-    return () => controller.abort();
+    }
+    void hydrate();
+    return () => { controller.abort(); clearTimeout(retryTimer); };
   }, [sessionId, scope]);
 
   const visible = snapshot.filter(inScope);
@@ -615,7 +682,7 @@ export function useResearchApprovals(sessionId, batchId, section = '') {
     void Promise.all(ids.map(async recoverId => {
       let receipt;
       try {
-        const data = await getJson('request', { sessionId, requestId: recoverId }, controller.signal);
+        const data = await getApprovalJson('request', { sessionId, requestId: recoverId }, controller.signal);
         if (typeof data?.requestId === 'string' && data.requestId && STORED_APPROVAL_STATUS.has(data.status)) receipt = data;
       } catch { /* If the POST never reached DSH, the original ID remains available for explicit retry. */ }
       return [recoverId, receipt];
@@ -645,30 +712,30 @@ export function useResearchApprovals(sessionId, batchId, section = '') {
     const controller = new AbortController();
     let nextPoll;
     async function poll() {
-      const results = await Promise.all(ids.map(async requestId => {
+      await Promise.all(ids.map(async requestId => {
+        let update;
         try {
-          const data = await getJson('request', { sessionId, requestId }, controller.signal);
+          const data = await getApprovalJson('request', { sessionId, requestId }, controller.signal);
           if (data?.requestId !== requestId || !STORED_APPROVAL_STATUS.has(data.status)) throw new Error('Invalid approval receipt');
-          return { requestId, status: data.status, ...(data.updatedAt ? { updatedAt: data.updatedAt } : {}), pollError: false };
+          update = { requestId, status: data.status, ...(data.updatedAt ? { updatedAt: data.updatedAt } : {}), pollError: false };
         } catch {
-          return { requestId, pollError: true };
+          update = { requestId, pollError: true };
         }
+        if (controller.signal.aborted) return;
+        let changed = false;
+        for (const [key, entry] of entries.current) {
+          if (!inScope(entry) || entry.requestId !== requestId || entry.recoverId || !pending(entry)) continue;
+          const next = { ...entry, ...update };
+          if (next.status !== entry.status || next.pollError !== entry.pollError || next.updatedAt !== entry.updatedAt) {
+            entries.current.set(key, next);
+            changed = true;
+          }
+        }
+        if (changed) publish();
       }));
       if (controller.signal.aborted) return;
-      let changed = false;
-      let stillPending = false;
-      const updates = new Map(results.map(update => [update.requestId, update]));
-      for (const [key, entry] of entries.current) {
-        const update = updates.get(entry.requestId);
-        if (!inScope(entry) || !update || entry.recoverId || !pending(entry)) continue;
-        const next = { ...entry, ...update };
-        if (next.status !== entry.status || next.pollError !== entry.pollError || next.updatedAt !== entry.updatedAt) {
-          entries.current.set(key, next);
-          changed = true;
-        }
-        stillPending ||= pending(next);
-      }
-      if (changed) publish();
+      const stillPending = [...entries.current.values()].some(entry =>
+        inScope(entry) && entry.requestId && !entry.recoverId && pending(entry));
       if (stillPending) nextPoll = setTimeout(() => void poll(), 2500);
     }
     void poll();
@@ -997,6 +1064,7 @@ export function ConfirmModal({
   title,
   description,
   details,
+  error = '',
   confirmLabel = '确认执行',
   cancelLabel = '取消',
   danger = false,
@@ -1005,23 +1073,46 @@ export function ConfirmModal({
   onCancel,
 }) {
   const cancelBtnRef = useRef(null);
+  const modalRef = useRef(null);
+  const previousFocusRef = useRef(null);
+  const onCancelRef = useRef(onCancel);
+  const busyRef = useRef(busy);
+  onCancelRef.current = onCancel;
+  busyRef.current = busy;
 
   useEffect(() => {
     if (!open) return undefined;
+    previousFocusRef.current = globalThis.document?.activeElement || null;
     cancelBtnRef.current?.focus?.();
     const target = globalThis.window || globalThis.document;
     if (!target || typeof target.addEventListener !== 'function') return undefined;
     const onKeyDown = event => {
-      if (event?.key === 'Escape' && !busy) {
+      if (event?.key === 'Escape' && !busyRef.current) {
         event.preventDefault?.();
-        onCancel?.();
+        onCancelRef.current?.();
+      }
+      if (event?.key === 'Tab') {
+        const modal = modalRef.current;
+        const activeElement = globalThis.document?.activeElement;
+        const focusable = modal?.querySelectorAll?.('button:not(:disabled), [href], input:not(:disabled), select:not(:disabled), textarea:not(:disabled), [tabindex]:not([tabindex="-1"])');
+        if (!focusable?.length) return;
+        const first = focusable[0];
+        const last = focusable[focusable.length - 1];
+        if (event.shiftKey && (activeElement === first || !modal?.contains?.(activeElement))) {
+          event.preventDefault?.();
+          last.focus?.();
+        } else if (!event.shiftKey && (activeElement === last || !modal?.contains?.(activeElement))) {
+          event.preventDefault?.();
+          first.focus?.();
+        }
       }
     };
     target.addEventListener('keydown', onKeyDown);
     return () => {
       target.removeEventListener?.('keydown', onKeyDown);
+      previousFocusRef.current?.focus?.();
     };
-  }, [open, busy, onCancel]);
+  }, [open]);
 
   if (!open) return null;
   return h('div', {
@@ -1033,12 +1124,14 @@ export function ConfirmModal({
   },
   h('div', {
     className: 'bioeyes-modal',
+    ref: modalRef,
     role: 'dialog',
     'aria-modal': true,
     'aria-label': title || '确认操作',
   },
   h('h3', {}, title || '确认操作'),
   description && h('p', {}, description),
+  error && h('p', { role: 'alert', style: { margin: 0 } }, error),
   details && h('div', { className: 'bioeyes-card-subtle bioeyes-mono bioeyes-modal-details' }, details),
   h('div', { className: 'bioeyes-row', style: { justifyContent: 'flex-end', marginTop: '4px' } },
     h('button', { ref: cancelBtnRef, type: 'button', onClick: onCancel, disabled: busy }, cancelLabel),
@@ -1242,6 +1335,7 @@ export function RichFilePreview({
             : 'text');
 
   let body;
+  let columnsTruncated = false;
   if (inferredKind === 'image') {
     const safeUrl = typeof preview.dataUrl === 'string' && SAFE_IMAGE_DATA_URL.test(preview.dataUrl.trim())
       ? preview.dataUrl.trim()
@@ -1253,17 +1347,19 @@ export function RichFilePreview({
     const delimiter = preview.delimiter || (pathLower.endsWith('.tsv') ? '\t' : ',');
     const rows = parseDelimitedRows(String(rawContent), delimiter);
     const header = rows[0] || [];
+    const shownHeader = header.slice(0, MAX_TABLE_COLUMNS);
+    columnsTruncated = header.length > shownHeader.length;
     const dataRows = rows.slice(1, 101);
     body = rows.length > 0
       ? h('div', { className: 'bioeyes-stack' },
         h('div', { className: 'bioeyes-row-between' },
           h('span', { className: 'bioeyes-muted' }, `表格预览（${Math.max(0, rows.length - 1)} 行${rows.length > 101 ? '，仅展示前 100 行' : ''}）`),
           h('button', { type: 'button', className: 'bioeyes-btn-compact', onClick: () => setShowRawView(true) }, '查看原文')),
-        h('div', { className: 'bioeyes-table-wrap' },
+          h('div', { className: 'bioeyes-table-wrap' },
           h('table', { className: 'bioeyes-table' },
-            h('thead', {}, h('tr', {}, ...header.map((col, i) => h('th', { key: i }, col)))),
+            h('thead', {}, h('tr', {}, ...shownHeader.map((col, i) => h('th', { key: i }, col)))),
             h('tbody', {}, ...dataRows.map((cols, rIdx) => h('tr', { key: rIdx },
-              ...header.map((_, cIdx) => h('td', { key: cIdx }, cols[cIdx] ?? ''))))))))
+              ...shownHeader.map((_, cIdx) => h('td', { key: cIdx }, cols[cIdx] ?? ''))))))))
       : h('pre', { className: 'bioeyes-pre' }, rawText(rawContent, ''));
   } else if (inferredKind === 'markdown' && !showRawView) {
     body = h('div', { className: 'bioeyes-stack' },
@@ -1291,7 +1387,7 @@ export function RichFilePreview({
       h('div', { className: 'bioeyes-row' },
         preview.mime && h(Badge, { tone: 'neutral' }, preview.mime),
         Number.isFinite(preview.totalSize) && h('span', { className: 'bioeyes-muted' }, formatBytes(preview.totalSize)),
-        preview.truncated && h(Badge, { tone: 'warn' }, '已截断预览'),
+        (preview.truncated || (inferredKind === 'table' && columnsTruncated)) && h(Badge, { tone: 'warn' }, '已截断预览'),
         onOpenInWorkbench && h('button', {
           type: 'button',
           className: 'bioeyes-link-btn',
@@ -1639,7 +1735,13 @@ function pickCockpitWorkflow(workflows) {
 
 export function ResearchSidebar({ sessionId, onOpenWorkbench }) {
   useResearchStyle();
-  const shared = useSyncExternalStore(researchStore.subscribe, researchStore.getSnapshot);
+  const mountedRef = useMountedRef();
+  const shared = useResearchStoreSelector(state => ({
+    selectedBatchId: state.selectedBatchId,
+    selectedSshSessionId: state.selectedSshSessionId,
+    overviewRev: selectTopicRevision(state, ['bridge', 'ssh', 'batches', 'workflows', 'review', 'task', 'session']),
+    filesRev: selectTopicRevision(state, ['batches', 'files']),
+  }), shallowResearchStateEqual);
   const [overview, setOverview] = useState(null);
   const [overviewError, setOverviewError] = useState('');
   const [manualRefresh, setManualRefresh] = useState(0);
@@ -1658,7 +1760,10 @@ export function ResearchSidebar({ sessionId, onOpenWorkbench }) {
   const [confirmState, setConfirmState] = useState(null);
   const [toast, setToast] = useState(null);
   const [actionBusy, setActionBusy] = useState(false);
+  const [actionError, setActionError] = useState('');
   const requestController = useRef(null);
+  const actionControllerRef = useRef(null);
+  const liveSessionRef = useRef({ sessionId: '', projectId: '' });
 
   const overviewData = overview?.sessionId === sessionId ? overview.data : null;
   const status = overviewData?.status || {};
@@ -1675,12 +1780,13 @@ export function ResearchSidebar({ sessionId, onOpenWorkbench }) {
   const approvals = useResearchApprovals(sessionId, selectedBatchId);
 
   // Topic-scoped revisions so unrelated SSE events don't trigger redundant refetches.
-  const overviewRev = selectTopicRevision(shared, ['bridge', 'ssh', 'batches', 'workflows', 'review', 'task', 'session']);
-  const filesRev = selectTopicRevision(shared, ['batches', 'files']);
+  const { overviewRev, filesRev } = shared;
 
   useEffect(() => researchStore.retainLiveSync(), []);
 
   useEffect(() => {
+    actionControllerRef.current?.abort();
+    actionControllerRef.current = null;
     setCmdOpen(false);
     setTerminalCommand('');
     setPreviewPath('');
@@ -1688,6 +1794,9 @@ export function ResearchSidebar({ sessionId, onOpenWorkbench }) {
     setFilesListState({ batchId: '', sessionId: '', files: [], loading: false, error: '' });
     setRequestState(null);
     setToast(null);
+    setConfirmState(null);
+    setActionError('');
+    setActionBusy(false);
   }, [sessionId]);
 
   useEffect(() => {
@@ -1699,8 +1808,13 @@ export function ResearchSidebar({ sessionId, onOpenWorkbench }) {
   useEffect(() => () => {
     requestController.current?.abort();
     requestController.current = null;
-    setRequestState(prev => (prev?.status === 'sending' ? null : prev));
+    if (mountedRef.current) setRequestState(prev => (prev?.status === 'sending' ? null : prev));
   }, [sessionId, selectedBatchId]);
+
+  useEffect(() => () => {
+    actionControllerRef.current?.abort();
+    actionControllerRef.current = null;
+  }, []);
 
   // Session overview fetch
   useEffect(() => {
@@ -1796,6 +1910,7 @@ export function ResearchSidebar({ sessionId, onOpenWorkbench }) {
   const submitAgentRequest = async input => {
     setToast(null);
     if (await approvals.submit(input) && input.action === 'exec') {
+      if (!mountedRef.current) return;
       setTerminalCommand(previous => previous.trim() === input.command ? '' : previous);
     }
   };
@@ -1809,12 +1924,12 @@ export function ResearchSidebar({ sessionId, onOpenWorkbench }) {
     setToast(null);
     try {
       await postResearchContext(sessionId, payload, controller.signal);
-      if (!controller.signal.aborted && requestController.current === controller) {
+      if (mountedRef.current && !controller.signal.aborted && requestController.current === controller) {
         setRequestState(null);
         setToast({ tone: 'ok', message: `已将「${payload.title || '选中上下文'}」发送到当前会话，主 Agent 将在下一轮处理。` });
       }
     } catch (error) {
-      if (!controller.signal.aborted && requestController.current === controller) {
+      if (mountedRef.current && !controller.signal.aborted && requestController.current === controller) {
         setRequestState(null);
         setToast({ tone: 'error', message: `发送到当前会话失败：${errText(error)}` });
       }
@@ -1823,18 +1938,35 @@ export function ResearchSidebar({ sessionId, onOpenWorkbench }) {
 
   const runConfirmedLocalAction = async () => {
     if (!confirmState?.payload) return;
+    const live = liveSessionRef.current;
+    if (
+      (confirmState.boundSessionId && confirmState.boundSessionId !== live.sessionId)
+      || (confirmState.boundProjectId && (
+        !live.sessionId
+        || live.projectId !== confirmState.boundProjectId
+      ))
+    ) {
+      setConfirmState(null);
+      setToast({ tone: 'error', message: '当前会话或项目已切换，已取消旧目标的待确认操作，请在当前会话重新确认。' });
+      return;
+    }
+    actionControllerRef.current?.abort();
+    const controller = new AbortController();
+    actionControllerRef.current = controller;
     setActionBusy(true);
+    setActionError('');
     setToast(null);
     try {
-      await postLocalAction({ ...confirmState.payload, confirm: true });
+      await postLocalAction({ ...confirmState.payload, confirm: true }, controller.signal);
+      if (controller.signal.aborted || !mountedRef.current) return;
       setToast({ tone: 'ok', message: confirmState.successMessage || '操作已完成。' });
       setConfirmState(null);
-      setManualRefresh(n => n + 1);
     } catch (error) {
+      if (controller.signal.aborted || !mountedRef.current) return;
       setToast({ tone: 'error', message: `操作失败：${errText(error)}` });
-      setConfirmState(null);
+      setActionError(errText(error));
     } finally {
-      setActionBusy(false);
+      if (mountedRef.current && !controller.signal.aborted) setActionBusy(false);
     }
   };
 
@@ -1853,6 +1985,11 @@ export function ResearchSidebar({ sessionId, onOpenWorkbench }) {
   const bridgeInfo = backendStatusInfo(overviewData?.bridge);
   const effectiveTaskId = selectedBatch?.taskId || status.task?.taskId || '';
   const effectiveProjectId = selectedBatch?.projectId || status.task?.projectId || '';
+  liveSessionRef.current = { sessionId, projectId: effectiveProjectId };
+  useEffect(() => {
+    setConfirmState(null);
+    setActionError('');
+  }, [sessionId, selectedBatchId, effectiveProjectId]);
   const rawComparisons = Array.isArray(overviewData?.comparisons) ? overviewData.comparisons : [];
   const comparisons = effectiveTaskId
     ? rawComparisons.filter(cmp => (
@@ -2009,6 +2146,8 @@ export function ResearchSidebar({ sessionId, onOpenWorkbench }) {
         disabled: actionBusy,
         onClick: () => setConfirmState({
           title: '确认同步作业状态',
+          boundSessionId: sessionId,
+          boundProjectId: effectiveProjectId,
           description: '立即查询远程调度器并同步当前实验各步骤的最新作业状态（本地查询，不消耗模型轮次）。',
           details: `目标集群：${selectedBatch.target?.host || '当前集群'} · 计划哈希 ${shortHash(selectedBatch.planHash)}`,
           confirmLabel: '确认同步',
@@ -2127,6 +2266,8 @@ export function ResearchSidebar({ sessionId, onOpenWorkbench }) {
           if (!effectiveProjectId || featuredWorkflow.projectId !== effectiveProjectId) return;
           setConfirmState({
             title: '确认撤回已采用工作流',
+            boundSessionId: sessionId,
+            boundProjectId: effectiveProjectId,
             description: '撤回后该版本将不再作为项目活跃工作流，历史实验运行快照保持完整只读。',
             details: [
               `项目标识：${rawText(featuredWorkflow.projectId)}`,
@@ -2154,6 +2295,8 @@ export function ResearchSidebar({ sessionId, onOpenWorkbench }) {
           if (!effectiveProjectId || featuredWorkflow.projectId !== effectiveProjectId) return;
           setConfirmState({
             title: '确认采用此工作流方案',
+            boundSessionId: sessionId,
+            boundProjectId: effectiveProjectId,
             description: '将该候选工作流设为当前项目活跃版本（已有实验运行记录保留不动）。',
             details: [
               `项目标识：${rawText(featuredWorkflow.projectId)}`,
@@ -2261,11 +2404,12 @@ export function ResearchSidebar({ sessionId, onOpenWorkbench }) {
       title: confirmState?.title,
       description: confirmState?.description,
       details: confirmState?.details,
+      error: actionError,
       confirmLabel: confirmState?.confirmLabel,
       danger: confirmState?.danger,
       busy: actionBusy,
       onConfirm: runConfirmedLocalAction,
-      onCancel: () => setConfirmState(null),
+      onCancel: () => { setConfirmState(null); setActionError(''); },
     }));
 }
 
