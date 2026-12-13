@@ -10,6 +10,25 @@ const input = { flex: 1, minWidth: 220, padding: '6px 8px', borderRadius: 6, bor
 const mono = { width: '100%', minHeight: 40, padding: 6, borderRadius: 6, border: '1px solid rgba(127,127,127,.4)', background: 'transparent', color: 'inherit', fontFamily: 'monospace' };
 const pre = { whiteSpace: 'pre-wrap', maxHeight: 220, overflow: 'auto', fontSize: 12, background: 'rgba(127,127,127,.08)', padding: 6, borderRadius: 6, marginTop: 4 };
 
+// BioHub 服务下拉候选：优先 services[]，兼容 categories 分组返回
+function serviceOptions(services) {
+  const direct = Array.isArray(services?.services) ? services.services : [];
+  if (direct.length > 0) {
+    return direct.map(item => ({ id: String(item?.id || ''), name: String(item?.name || '') })).filter(item => item.id);
+  }
+  const groups = services && typeof services.categories === 'object' && services.categories
+    ? Object.values(services.categories)
+    : [];
+  const out = [];
+  for (const group of groups) {
+    const entries = Array.isArray(group?.services) ? group.services : Array.isArray(group?.items) ? group.items : [];
+    for (const item of entries) {
+      if (item?.id) out.push({ id: String(item.id), name: String(item.name || '') });
+    }
+  }
+  return out;
+}
+
 export function ApiPage({ onShowToast }) {
   const mounted = useMountedRef();
   const [servers, setServers] = useState([]);
@@ -21,6 +40,10 @@ export function ApiPage({ onShowToast }) {
   const [busy, setBusy] = useState('');
   const [query, setQuery] = useState('');
   const [results, setResults] = useState(null);
+  const [invokeService, setInvokeService] = useState('');
+  const [invokeEndpoint, setInvokeEndpoint] = useState('');
+  const [invokeParams, setInvokeParams] = useState('');
+  const [invokeResult, setInvokeResult] = useState(null);
 
   useEffect(() => {
     let cancelled = false;
@@ -47,7 +70,7 @@ export function ApiPage({ onShowToast }) {
     await postJson('global/mcp', { action: 'connect', serverId: id });
     const t = await getJson('global/mcp', { id, tools: 1 });
     if (mounted.current) setTools(prev => ({ ...prev, [id]: Array.isArray(t?.tools) ? t.tools : [] }));
-    if (onShowToast) onShowToast('已连接 MCP：' + id);
+    if (onShowToast) onShowToast('ok', '已连接 MCP：' + id);
   });
 
   const callTool = (id, name) => run('call:' + id + ':' + name, async () => {
@@ -65,6 +88,20 @@ export function ApiPage({ onShowToast }) {
     return run('federated', async () => {
       const r = await postJson('global/webapis', { action: 'federated', query: q, tool: 'all' });
       if (mounted.current) setResults(r);
+    });
+  };
+
+  const invoke = () => {
+    const service = invokeService.trim();
+    const endpoint = invokeEndpoint.trim();
+    if (!service) { setError('请选择或填写 BioHub 服务 ID'); return; }
+    if (!endpoint) { setError('请填写接口端点，例如 esearch'); return; }
+    const raw = invokeParams.trim();
+    let params = {};
+    if (raw) { try { params = JSON.parse(raw); } catch { setError('参数不是合法 JSON'); return; } }
+    return run('invoke', async () => {
+      const r = await postJson('global/webapis', { action: 'invoke', service, endpoint, params });
+      if (mounted.current) setInvokeResult(r);
     });
   };
 
@@ -118,5 +155,36 @@ export function ApiPage({ onShowToast }) {
         h('p', { className: 'bioeyes-muted' }, '命中 ' + (results.totalHits ?? 0) + ' 条，用时 ' + (results.durationMs ?? 0) + ' ms'),
         Array.isArray(results.sources) ? h('ul', { style: { margin: '6px 0 0', paddingLeft: 18 } }, results.sources.map(s => h('li', { key: s.sourceId },
           h('strong', {}, text(s.sourceName || s.sourceId)),
-          h('span', { className: 'bioeyes-muted' }, ' — ' + (s.ok ? (s.hitCount ?? 0) + ' 条' : '失败'))))) : null) : null));
+          h('span', { className: 'bioeyes-muted' }, ' — ' + (s.ok ? (s.hitCount ?? 0) + ' 条' : '失败'))))) : null) : null),
+
+    h('section', { style: box },
+      h('h3', { style: { margin: '0 0 8px' } }, 'BioHub 单接口调用'),
+      h('p', { className: 'bioeyes-muted', style: { margin: '0 0 8px' } },
+        '选择公共接口服务与端点，按 JSON 传入参数直接调用（例如 ncbi-eutils / esearch）。'),
+      h('div', { style: row },
+        h('input', {
+          style: input,
+          list: 'bioeyes-webapis-services',
+          placeholder: '服务 ID，例如 ncbi-eutils',
+          value: invokeService,
+          onChange: e => setInvokeService(e.target.value),
+        }),
+        h('datalist', { id: 'bioeyes-webapis-services' },
+          serviceOptions(services).map(item => h('option', { key: item.id, value: item.id }, item.name || item.id))),
+        h('input', {
+          style: input,
+          placeholder: '端点，例如 esearch',
+          value: invokeEndpoint,
+          onChange: e => setInvokeEndpoint(e.target.value),
+        })),
+      h('textarea', {
+        style: { ...mono, marginTop: 8, minHeight: 64 },
+        placeholder: '参数 JSON，例如 {"db":"gene","term":"BRCA1","retmode":"json"}',
+        value: invokeParams,
+        onChange: e => setInvokeParams(e.target.value),
+      }),
+      h('div', { style: { ...row, marginTop: 8 } },
+        h('button', { type: 'button', style: btn, disabled: Boolean(busy), onClick: invoke },
+          busy === 'invoke' ? '调用中…' : '调用接口')),
+      invokeResult ? h('pre', { style: pre }, JSON.stringify(invokeResult, null, 2).slice(0, 4000)) : null));
 }

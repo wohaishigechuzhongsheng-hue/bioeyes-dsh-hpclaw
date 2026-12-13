@@ -36,7 +36,7 @@ __export(client_exports, {
   name: () => name
 });
 module.exports = __toCommonJS(client_exports);
-var import_react8 = __toESM(require("react"), 1);
+var import_react9 = __toESM(require("react"), 1);
 
 // assets/plugins/dsh-hpclaw/lib/research-client.mjs
 var import_react = __toESM(require("react"), 1);
@@ -1696,7 +1696,9 @@ var WORKBENCH_TAB_ALIASES = Object.freeze({
   resources: "library",
   api: "api",
   mcp: "api",
-  webapis: "api"
+  webapis: "api",
+  viz: "viz",
+  visualization: "viz"
 });
 function normalizeWorkbenchTab(tab) {
   if (typeof tab !== "string") return "experiments";
@@ -2578,15 +2580,15 @@ async function postJson(route, body = {}, signal) {
   if (!ok) throw new Error(data?.error || "\u64CD\u4F5C\u6682\u65F6\u65E0\u6CD5\u5B8C\u6210");
   return data;
 }
-async function postLocalAction(input2, signal) {
-  if (input2?.confirm !== true) throw new Error("\u6B64\u672C\u5730\u7BA1\u7406\u64CD\u4F5C\u9700\u8981\u660E\u786E\u786E\u8BA4");
-  const data = await postJson("action", input2, signal);
-  researchStore.bumpRevision({ topic: "action", action: input2.action, sessionId: input2.sessionId || null });
+async function postLocalAction(input3, signal) {
+  if (input3?.confirm !== true) throw new Error("\u6B64\u672C\u5730\u7BA1\u7406\u64CD\u4F5C\u9700\u8981\u660E\u786E\u786E\u8BA4");
+  const data = await postJson("action", input3, signal);
+  researchStore.bumpRevision({ topic: "action", action: input3.action, sessionId: input3.sessionId || null });
   return data;
 }
-async function postAgentRequest(sessionId, input2, signal) {
+async function postAgentRequest(sessionId, input3, signal) {
   if (!sessionId) throw new Error("\u8BF7\u5148\u6253\u5F00\u8981\u64CD\u4F5C\u7684\u5B98\u65B9\u4F1A\u8BDD");
-  const data = await postJson("request", { sessionId, ...input2 }, signal);
+  const data = await postJson("request", { sessionId, ...input3 }, signal);
   if (data?.queued !== true) throw new Error("\u8BF7\u6C42\u672A\u8FDB\u5165\u4E3B Agent \u961F\u5217");
   return data;
 }
@@ -2666,20 +2668,20 @@ function useResearchApprovals(sessionId, batchId, section = "") {
     if (!mountedRef.current) return;
     setSnapshot([...entries.current.values()].sort((a, b) => (a.updatedAt || "").localeCompare(b.updatedAt || "")));
   };
-  const keyOf = (input2) => JSON.stringify([
+  const keyOf = (input3) => JSON.stringify([
     sessionId,
-    input2.action || "exec",
-    input2.taskId || "",
-    input2.batchId || "",
-    input2.jobId || "",
-    input2.command || ""
+    input3.action || "exec",
+    input3.taskId || "",
+    input3.batchId || "",
+    input3.jobId || "",
+    input3.command || ""
   ]);
   const receiptKey = (requestId) => JSON.stringify([sessionId, requestId]);
   const inScope = (entry) => entry.sessionId === sessionId && (!entry.batchId || entry.batchId === batchId);
   const pending = (entry) => entry?.status === "sending" || Boolean(entry?.requestId && ACTIVE_APPROVAL_STATUS.has(entry.status));
   const blocksSubmission = (entry) => pending(entry) || entry?.status === "needs_reconcile";
   const canForget = (entry) => !blocksSubmission(entry) && !(entry.status === "error" && entry.retryId);
-  const isPending = (input2) => blocksSubmission(entries.current.get(keyOf(input2))) || [...entries.current.values()].some((entry) => entry.hydrated && entry.sessionId === sessionId && entry.action === input2.action && blocksSubmission(entry) && (entry.action === "resumeTask" || (entry.action === "executeBatch" || entry.action === "resumeBatch") && entry.batchId && entry.batchId === input2.batchId));
+  const isPending = (input3) => blocksSubmission(entries.current.get(keyOf(input3))) || [...entries.current.values()].some((entry) => entry.hydrated && entry.sessionId === sessionId && entry.action === input3.action && blocksSubmission(entry) && (entry.action === "resumeTask" || (entry.action === "executeBatch" || entry.action === "resumeBatch") && entry.batchId && entry.batchId === input3.batchId));
   const reserve = (key) => {
     if (entries.current.has(key) || entries.current.size < MAX_RETAINED_APPROVALS) return true;
     const eviction = [...entries.current].find(([, entry]) => canForget(entry)) ?? [...entries.current].find(([, entry]) => entry.hydrated && !inScope(entry) && !entry.controller);
@@ -2844,19 +2846,19 @@ function useResearchApprovals(sessionId, batchId, section = "") {
       clearTimeout(nextPoll);
     };
   }, [sessionId, scope, pollingIds]);
-  async function submit(input2) {
+  async function submit(input3) {
     if (!isCurrentScope()) return false;
-    const key = keyOf(input2);
+    const key = keyOf(input3);
     const prior = entries.current.get(key);
-    if (isPending(input2)) return false;
+    if (isPending(input3)) return false;
     const retryId = prior?.status === "error" ? prior.retryId : void 0;
     const id = retryId || globalThis.crypto?.randomUUID?.();
     const controller = new AbortController();
     const sent = {
       sessionId,
       scope,
-      batchId: input2.batchId || "",
-      action: input2.action || "exec",
+      batchId: input3.batchId || "",
+      action: input3.action || "exec",
       status: "sending",
       retryId: id,
       controller,
@@ -2873,7 +2875,7 @@ function useResearchApprovals(sessionId, batchId, section = "") {
     entries.current.set(key, sent);
     publish();
     try {
-      const data = await postAgentRequest(sessionId, { ...input2, ...id ? { requestId: id } : {} }, controller.signal);
+      const data = await postAgentRequest(sessionId, { ...input3, ...id ? { requestId: id } : {} }, controller.signal);
       if (controller.signal.aborted) return false;
       const requestId = typeof data.requestId === "string" && data.requestId ? data.requestId : void 0;
       const status = requestId && STORED_APPROVAL_STATUS.has(data.status) ? data.status : "queued";
@@ -3413,7 +3415,7 @@ function ComparisonTable({ comparisons = [], compact = false }) {
 }
 function parseDelimitedRows(raw, delimiter = ",") {
   const rows = [];
-  let row2 = [];
+  let row3 = [];
   let cell = "";
   let inQuotes = false;
   for (let i = 0; i < raw.length; i++) {
@@ -3428,21 +3430,21 @@ function parseDelimitedRows(raw, delimiter = ",") {
     } else if (ch === '"') {
       inQuotes = true;
     } else if (ch === delimiter) {
-      row2.push(cell);
+      row3.push(cell);
       cell = "";
     } else if (ch === "\r" || ch === "\n") {
       if (ch === "\r" && raw[i + 1] === "\n") i++;
-      row2.push(cell);
-      if (row2.some((item) => item !== "")) rows.push(row2);
-      row2 = [];
+      row3.push(cell);
+      if (row3.some((item) => item !== "")) rows.push(row3);
+      row3 = [];
       cell = "";
     } else {
       cell += ch;
     }
   }
-  if (cell !== "" || row2.length > 0) {
-    row2.push(cell);
-    if (row2.some((item) => item !== "")) rows.push(row2);
+  if (cell !== "" || row3.length > 0) {
+    row3.push(cell);
+    if (row3.some((item) => item !== "")) rows.push(row3);
   }
   return rows;
 }
@@ -3847,11 +3849,11 @@ function ResearchSidebar({ sessionId, onOpenWorkbench }) {
     researchStore.openWorkbenchTab(targetTab, options ?? (targetTab === "experiments" ? { batchId: "", sessionId: "" } : null));
     onOpenWorkbench?.(targetTab);
   };
-  const submitAgentRequest = async (input2) => {
+  const submitAgentRequest = async (input3) => {
     setToast(null);
-    if (await approvals.submit(input2) && input2.action === "exec") {
+    if (await approvals.submit(input3) && input3.action === "exec") {
       if (!mountedRef.current) return;
-      setTerminalCommand((previous) => previous.trim() === input2.command ? "" : previous);
+      setTerminalCommand((previous) => previous.trim() === input3.command ? "" : previous);
     }
   };
   const handleSendToChat = async (payload) => {
@@ -10428,6 +10430,21 @@ var btn = { padding: "4px 10px", borderRadius: 6, border: "1px solid rgba(127,12
 var input = { flex: 1, minWidth: 220, padding: "6px 8px", borderRadius: 6, border: "1px solid rgba(127,127,127,.4)", background: "transparent", color: "inherit" };
 var mono = { width: "100%", minHeight: 40, padding: 6, borderRadius: 6, border: "1px solid rgba(127,127,127,.4)", background: "transparent", color: "inherit", fontFamily: "monospace" };
 var pre = { whiteSpace: "pre-wrap", maxHeight: 220, overflow: "auto", fontSize: 12, background: "rgba(127,127,127,.08)", padding: 6, borderRadius: 6, marginTop: 4 };
+function serviceOptions(services) {
+  const direct = Array.isArray(services?.services) ? services.services : [];
+  if (direct.length > 0) {
+    return direct.map((item) => ({ id: String(item?.id || ""), name: String(item?.name || "") })).filter((item) => item.id);
+  }
+  const groups = services && typeof services.categories === "object" && services.categories ? Object.values(services.categories) : [];
+  const out = [];
+  for (const group of groups) {
+    const entries = Array.isArray(group?.services) ? group.services : Array.isArray(group?.items) ? group.items : [];
+    for (const item of entries) {
+      if (item?.id) out.push({ id: String(item.id), name: String(item.name || "") });
+    }
+  }
+  return out;
+}
 function ApiPage({ onShowToast }) {
   const mounted = useMountedRef();
   const [servers, setServers] = (0, import_react7.useState)([]);
@@ -10439,6 +10456,10 @@ function ApiPage({ onShowToast }) {
   const [busy, setBusy] = (0, import_react7.useState)("");
   const [query, setQuery] = (0, import_react7.useState)("");
   const [results, setResults] = (0, import_react7.useState)(null);
+  const [invokeService, setInvokeService] = (0, import_react7.useState)("");
+  const [invokeEndpoint, setInvokeEndpoint] = (0, import_react7.useState)("");
+  const [invokeParams, setInvokeParams] = (0, import_react7.useState)("");
+  const [invokeResult, setInvokeResult] = (0, import_react7.useState)(null);
   (0, import_react7.useEffect)(() => {
     let cancelled = false;
     (async () => {
@@ -10470,7 +10491,7 @@ function ApiPage({ onShowToast }) {
     await postJson("global/mcp", { action: "connect", serverId: id });
     const t = await getJson("global/mcp", { id, tools: 1 });
     if (mounted.current) setTools((prev) => ({ ...prev, [id]: Array.isArray(t?.tools) ? t.tools : [] }));
-    if (onShowToast) onShowToast("\u5DF2\u8FDE\u63A5 MCP\uFF1A" + id);
+    if (onShowToast) onShowToast("ok", "\u5DF2\u8FDE\u63A5 MCP\uFF1A" + id);
   });
   const callTool = (id, name2) => run("call:" + id + ":" + name2, async () => {
     const key = id + "|" + name2;
@@ -10495,6 +10516,32 @@ function ApiPage({ onShowToast }) {
     return run("federated", async () => {
       const r = await postJson("global/webapis", { action: "federated", query: q, tool: "all" });
       if (mounted.current) setResults(r);
+    });
+  };
+  const invoke = () => {
+    const service = invokeService.trim();
+    const endpoint = invokeEndpoint.trim();
+    if (!service) {
+      setError("\u8BF7\u9009\u62E9\u6216\u586B\u5199 BioHub \u670D\u52A1 ID");
+      return;
+    }
+    if (!endpoint) {
+      setError("\u8BF7\u586B\u5199\u63A5\u53E3\u7AEF\u70B9\uFF0C\u4F8B\u5982 esearch");
+      return;
+    }
+    const raw = invokeParams.trim();
+    let params = {};
+    if (raw) {
+      try {
+        params = JSON.parse(raw);
+      } catch {
+        setError("\u53C2\u6570\u4E0D\u662F\u5408\u6CD5 JSON");
+        return;
+      }
+    }
+    return run("invoke", async () => {
+      const r = await postJson("global/webapis", { action: "invoke", service, endpoint, params });
+      if (mounted.current) setInvokeResult(r);
     });
   };
   const renderToolItem = (id, t) => {
@@ -10579,6 +10626,204 @@ function ApiPage({ onShowToast }) {
           h7("span", { className: "bioeyes-muted" }, " \u2014 " + (s.ok ? (s.hitCount ?? 0) + " \u6761" : "\u5931\u8D25"))
         ))) : null
       ) : null
+    ),
+    h7(
+      "section",
+      { style: box },
+      h7("h3", { style: { margin: "0 0 8px" } }, "BioHub \u5355\u63A5\u53E3\u8C03\u7528"),
+      h7(
+        "p",
+        { className: "bioeyes-muted", style: { margin: "0 0 8px" } },
+        "\u9009\u62E9\u516C\u5171\u63A5\u53E3\u670D\u52A1\u4E0E\u7AEF\u70B9\uFF0C\u6309 JSON \u4F20\u5165\u53C2\u6570\u76F4\u63A5\u8C03\u7528\uFF08\u4F8B\u5982 ncbi-eutils / esearch\uFF09\u3002"
+      ),
+      h7(
+        "div",
+        { style: row },
+        h7("input", {
+          style: input,
+          list: "bioeyes-webapis-services",
+          placeholder: "\u670D\u52A1 ID\uFF0C\u4F8B\u5982 ncbi-eutils",
+          value: invokeService,
+          onChange: (e) => setInvokeService(e.target.value)
+        }),
+        h7(
+          "datalist",
+          { id: "bioeyes-webapis-services" },
+          serviceOptions(services).map((item) => h7("option", { key: item.id, value: item.id }, item.name || item.id))
+        ),
+        h7("input", {
+          style: input,
+          placeholder: "\u7AEF\u70B9\uFF0C\u4F8B\u5982 esearch",
+          value: invokeEndpoint,
+          onChange: (e) => setInvokeEndpoint(e.target.value)
+        })
+      ),
+      h7("textarea", {
+        style: { ...mono, marginTop: 8, minHeight: 64 },
+        placeholder: '\u53C2\u6570 JSON\uFF0C\u4F8B\u5982 {"db":"gene","term":"BRCA1","retmode":"json"}',
+        value: invokeParams,
+        onChange: (e) => setInvokeParams(e.target.value)
+      }),
+      h7(
+        "div",
+        { style: { ...row, marginTop: 8 } },
+        h7(
+          "button",
+          { type: "button", style: btn, disabled: Boolean(busy), onClick: invoke },
+          busy === "invoke" ? "\u8C03\u7528\u4E2D\u2026" : "\u8C03\u7528\u63A5\u53E3"
+        )
+      ),
+      invokeResult ? h7("pre", { style: pre }, JSON.stringify(invokeResult, null, 2).slice(0, 4e3)) : null
+    )
+  );
+}
+
+// assets/plugins/dsh-hpclaw/lib/research-page-viz.mjs
+var import_react8 = __toESM(require("react"), 1);
+var h8 = import_react8.default.createElement;
+var box2 = { border: "1px solid rgba(127,127,127,.25)", borderRadius: 8, padding: 12, marginBottom: 12 };
+var row2 = { display: "flex", gap: 8, flexWrap: "wrap", alignItems: "center" };
+var btn2 = { padding: "4px 10px", borderRadius: 6, border: "1px solid rgba(127,127,127,.4)", background: "transparent", color: "inherit", cursor: "pointer" };
+var input2 = { flex: 1, minWidth: 220, padding: "6px 8px", borderRadius: 6, border: "1px solid rgba(127,127,127,.4)", background: "transparent", color: "inherit" };
+var barRow = { display: "flex", gap: 8, alignItems: "center", marginTop: 6 };
+var barName = { width: 160, fontSize: 12, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" };
+var barTrack = { flex: 1, minWidth: 120, height: 10, borderRadius: 5, background: "rgba(127,127,127,.18)", overflow: "hidden" };
+var barFill = { height: "100%", borderRadius: 5, background: "rgba(80,140,255,.75)" };
+var barCount = { width: 72, textAlign: "right", fontSize: 12, fontFamily: "monospace" };
+function sourceRows(result) {
+  const list = Array.isArray(result?.sources) ? result.sources : [];
+  return list.map((item, index) => ({
+    key: String(item?.sourceId || item?.sourceName || index),
+    name: text(item?.sourceName || item?.sourceId || "\u6765\u6E90 " + (index + 1)),
+    ok: item?.ok !== false,
+    hits: Number.isFinite(Number(item?.hitCount)) ? Number(item.hitCount) : 0
+  }));
+}
+function mediaItems(result) {
+  const out = [];
+  const push = (list) => {
+    if (!Array.isArray(list)) return;
+    for (const item of list) {
+      if (!item || typeof item !== "object") continue;
+      if (item.url || item.image || item.imageUrl) out.push(item);
+    }
+  };
+  push(result?.items);
+  for (const source of Array.isArray(result?.sources) ? result.sources : []) {
+    if (!source || typeof source !== "object") continue;
+    push(source.items);
+    push(source.results);
+    push(source.hits);
+    if (source.url || source.image || source.imageUrl) out.push(source);
+  }
+  return out.slice(0, 12);
+}
+function VizPage({ onShowToast }) {
+  const mounted = useMountedRef();
+  const [query, setQuery] = (0, import_react8.useState)("");
+  const [result, setResult] = (0, import_react8.useState)(null);
+  const [error, setError] = (0, import_react8.useState)("");
+  const [busy, setBusy] = (0, import_react8.useState)(false);
+  const search = async () => {
+    const q = query.trim();
+    if (!q) {
+      setError("\u8BF7\u8F93\u5165\u68C0\u7D22\u5173\u952E\u8BCD");
+      return;
+    }
+    setBusy(true);
+    setError("");
+    try {
+      const r = await postJson("global/webapis", { action: "federated", query: q, tool: "all" });
+      if (!mounted.current) return;
+      setResult(r);
+      if (onShowToast) onShowToast("ok", "\u5DF2\u83B7\u53D6\u5404\u6765\u6E90\u547D\u4E2D\u6570\u3002");
+    } catch (e) {
+      if (mounted.current) setError(errText(e));
+    } finally {
+      if (mounted.current) setBusy(false);
+    }
+  };
+  const rows = sourceRows(result);
+  const maxHits = rows.reduce((max, item) => Math.max(max, item.hits), 0);
+  const media = mediaItems(result);
+  return h8(
+    "section",
+    {
+      className: "bioeyes-workbench-page",
+      "aria-label": "\u751F\u4FE1\u53EF\u89C6\u5316",
+      "data-workbench-page": "viz"
+    },
+    h8(
+      "div",
+      { style: { padding: "4px 2px", overflow: "auto" } },
+      h8("h2", { style: { margin: "0 0 8px", fontSize: 15 } }, "\u2464 \u751F\u4FE1\u53EF\u89C6\u5316"),
+      error ? h8("p", { role: "alert", className: "bioeyes-notice" }, error) : null,
+      h8(
+        "section",
+        { style: box2 },
+        h8("h3", { style: { margin: "0 0 8px" } }, "\u6765\u6E90\u547D\u4E2D\u6570"),
+        h8(
+          "p",
+          { className: "bioeyes-muted", style: { margin: "0 0 8px" } },
+          "\u8F93\u5165\u57FA\u56E0\u3001\u86CB\u767D\u6216\u5173\u952E\u8BCD\uFF0C\u6309 BioHub \u805A\u5408\u68C0\u7D22\u7ED3\u679C\u7ED8\u5236\u5404\u6765\u6E90\u547D\u4E2D\u6570\u6A2A\u5411\u6761\u5F62\u3002"
+        ),
+        h8(
+          "div",
+          { style: row2 },
+          h8("input", {
+            style: input2,
+            placeholder: "\u4F8B\u5982 BRCA1 / TP53 / \u57FA\u56E0ID",
+            value: query,
+            onChange: (e) => setQuery(e.target.value),
+            onKeyDown: (e) => {
+              if (e.key === "Enter") search();
+            }
+          }),
+          h8("button", { type: "button", style: btn2, disabled: busy, onClick: search }, busy ? "\u68C0\u7D22\u4E2D\u2026" : "\u805A\u5408\u68C0\u7D22")
+        ),
+        result ? h8(
+          "div",
+          { style: { marginTop: 8 } },
+          h8(
+            "p",
+            { className: "bioeyes-muted", style: { margin: "0 0 4px" } },
+            "\u547D\u4E2D " + (result.totalHits ?? 0) + " \u6761\uFF0C\u7528\u65F6 " + (result.durationMs ?? 0) + " ms"
+          ),
+          rows.length === 0 ? h8("p", { className: "bioeyes-muted" }, "\u6682\u65E0\u547D\u4E2D") : rows.map((item) => h8(
+            "div",
+            { key: item.key, style: barRow },
+            h8("span", { style: barName, title: item.name }, item.name),
+            h8(
+              "div",
+              { style: barTrack },
+              h8("div", {
+                style: {
+                  ...barFill,
+                  width: (maxHits > 0 ? Math.max(2, Math.round(item.hits / maxHits * 100)) : 0) + "%",
+                  background: item.ok ? barFill.background : "rgba(200,90,90,.75)"
+                }
+              })
+            ),
+            h8("span", { style: barCount }, item.ok ? String(item.hits) : "\u5931\u8D25")
+          ))
+        ) : null
+      ),
+      h8(
+        "section",
+        { style: box2 },
+        h8("h3", { style: { margin: "0 0 8px" } }, "\u7ED3\u679C\u6761\u76EE"),
+        media.length === 0 ? h8("p", { className: "bioeyes-muted" }, result ? "\u672C\u6B21\u7ED3\u679C\u6CA1\u6709\u53EF\u76F4\u63A5\u5C55\u793A\u7684\u94FE\u63A5\u6216\u56FE\u7247\u3002" : "\u68C0\u7D22\u540E\u5728\u6B64\u663E\u793A\u5E26\u94FE\u63A5\u6216\u56FE\u7247\u7684\u7ED3\u679C\u6761\u76EE\u3002") : h8("ul", { style: { margin: 0, paddingLeft: 18 } }, media.map((item, index) => h8(
+          "li",
+          { key: index, style: { marginBottom: 8 } },
+          item.url ? h8("a", { href: item.url, target: "_blank", rel: "noreferrer noopener" }, text(item.title || item.name || item.url)) : h8("strong", {}, text(item.title || item.name || "\u7ED3\u679C\u6761\u76EE")),
+          item.description ? h8("span", { className: "bioeyes-muted" }, " \u2014 " + text(item.description).slice(0, 120)) : null,
+          item.image || item.imageUrl ? h8("img", {
+            src: item.image || item.imageUrl,
+            alt: text(item.title || item.name || "\u7ED3\u679C\u56FE\u7247"),
+            style: { display: "block", maxWidth: "100%", maxHeight: 160, borderRadius: 6, marginTop: 4 }
+          }) : null
+        )))
+      )
     )
   );
 }
@@ -10586,15 +10831,16 @@ function ApiPage({ onShowToast }) {
 // assets/plugins/dsh-hpclaw/lib/client.mjs
 var name = "hpclaw";
 var inject = ["slots", "sidebarRightTabs", "layout", "uiSession"];
-var h8 = import_react8.default.createElement;
+var h9 = import_react9.default.createElement;
 var WORKBENCH_PAGES = [
   ["experiments", "\u2460 \u5B9E\u9A8C\u53F0", "experiments"],
   ["files", "\u2461 \u96C6\u7FA4\u4E0E\u6587\u4EF6", "files"],
   ["library", "\u2462 \u79D1\u7814\u8D44\u6599\u5E93", "library"],
-  ["api", "\u2463 \u79D1\u7814 API", "library"]
+  ["api", "\u2463 \u79D1\u7814 API", "library"],
+  ["viz", "\u2464 \u751F\u4FE1\u53EF\u89C6\u5316", "library"]
 ];
 function Icon({ size = 18 } = {}) {
-  return h8(ResearchIcon, {
+  return h9(ResearchIcon, {
     kind: "workbench",
     size,
     className: "bioeyes-research-icon",
@@ -10604,10 +10850,10 @@ function Icon({ size = 18 } = {}) {
 function Workbench({ current, returnToConversation }) {
   useResearchStyle();
   const mountedRef = useMountedRef();
-  const currentRef = (0, import_react8.useRef)(current);
+  const currentRef = (0, import_react9.useRef)(current);
   currentRef.current = current;
-  const subscribeCurrentRef = (0, import_react8.useRef)(null);
-  const getCurrentKeyRef = (0, import_react8.useRef)(null);
+  const subscribeCurrentRef = (0, import_react9.useRef)(null);
+  const getCurrentKeyRef = (0, import_react9.useRef)(null);
   if (!subscribeCurrentRef.current) {
     subscribeCurrentRef.current = (listener) => {
       const source = currentRef.current;
@@ -10616,7 +10862,7 @@ function Workbench({ current, returnToConversation }) {
     };
     getCurrentKeyRef.current = () => currentRef.current?.getSnapshot?.()?.key || "";
   }
-  const sessionId = (0, import_react8.useSyncExternalStore)(
+  const sessionId = (0, import_react9.useSyncExternalStore)(
     subscribeCurrentRef.current,
     getCurrentKeyRef.current
   );
@@ -10638,22 +10884,22 @@ function Workbench({ current, returnToConversation }) {
     transfersRev: activeTab === "files" ? selectTopicRevision(state, ["transfers"]) : 0,
     resourcesRev: activeTab === "library" ? selectTopicRevision(state, ["resources"]) : 0
   }), shallowResearchStateEqual);
-  const [manualRefresh, setManualRefresh] = (0, import_react8.useState)(0);
-  const [overview, setOverview] = (0, import_react8.useState)(null);
-  const [overviewError, setOverviewError] = (0, import_react8.useState)("");
-  const [retryingBackend, setRetryingBackend] = (0, import_react8.useState)(false);
-  const [checklistOpen, setChecklistOpen] = (0, import_react8.useState)(false);
-  const [confirmState, setConfirmState] = (0, import_react8.useState)(null);
-  const [actionBusy, setActionBusy] = (0, import_react8.useState)(false);
-  const [actionError, setActionError] = (0, import_react8.useState)("");
-  const [toast, setToast] = (0, import_react8.useState)(null);
-  const [agentRequestState, setAgentRequestState] = (0, import_react8.useState)(null);
-  const agentRequestController = (0, import_react8.useRef)(null);
-  const actionControllerRef = (0, import_react8.useRef)(null);
+  const [manualRefresh, setManualRefresh] = (0, import_react9.useState)(0);
+  const [overview, setOverview] = (0, import_react9.useState)(null);
+  const [overviewError, setOverviewError] = (0, import_react9.useState)("");
+  const [retryingBackend, setRetryingBackend] = (0, import_react9.useState)(false);
+  const [checklistOpen, setChecklistOpen] = (0, import_react9.useState)(false);
+  const [confirmState, setConfirmState] = (0, import_react9.useState)(null);
+  const [actionBusy, setActionBusy] = (0, import_react9.useState)(false);
+  const [actionError, setActionError] = (0, import_react9.useState)("");
+  const [toast, setToast] = (0, import_react9.useState)(null);
+  const [agentRequestState, setAgentRequestState] = (0, import_react9.useState)(null);
+  const agentRequestController = (0, import_react9.useRef)(null);
+  const actionControllerRef = (0, import_react9.useRef)(null);
   const refresh = () => setManualRefresh((n) => n + 1);
   const { overviewRev, clusterRev, batchesRev, filesRev, transfersRev, resourcesRev } = shared;
-  (0, import_react8.useEffect)(() => researchStore.retainLiveSync(), []);
-  (0, import_react8.useEffect)(() => () => {
+  (0, import_react9.useEffect)(() => researchStore.retainLiveSync(), []);
+  (0, import_react9.useEffect)(() => () => {
     agentRequestController.current?.abort();
     agentRequestController.current = null;
     actionControllerRef.current?.abort();
@@ -10663,7 +10909,7 @@ function Workbench({ current, returnToConversation }) {
       setActionBusy(false);
     }
   }, [sessionId, activeTab]);
-  (0, import_react8.useEffect)(() => {
+  (0, import_react9.useEffect)(() => {
     if (!shared.statusDrawerOpen || confirmState) return void 0;
     const target = globalThis.window || globalThis.document;
     if (!target || typeof target.addEventListener !== "function") return void 0;
@@ -10678,7 +10924,7 @@ function Workbench({ current, returnToConversation }) {
       target.removeEventListener?.("keydown", onKeyDown);
     };
   }, [shared.statusDrawerOpen, confirmState]);
-  (0, import_react8.useEffect)(() => {
+  (0, import_react9.useEffect)(() => {
     let active = true;
     const controller = new AbortController();
     getJson("global/overview", sessionId ? { sessionId } : {}, controller.signal).then((data) => {
@@ -10697,13 +10943,13 @@ function Workbench({ current, returnToConversation }) {
   const activeResearchEnabled = activeSessionStatus?.enabled === true;
   const activeProjectId = activeSessionStatus?.task?.projectId || "";
   const activeSessionCwd = activeSessionStatus?.task?.cwd || activeSessionStatus?.sessionCwd || "";
-  const liveSessionRef = (0, import_react8.useRef)({ sessionId: "", activeProjectId: "", overviewSessionId: "" });
+  const liveSessionRef = (0, import_react9.useRef)({ sessionId: "", activeProjectId: "", overviewSessionId: "" });
   liveSessionRef.current = {
     sessionId: sessionId || "",
     activeProjectId: activeProjectId || "",
     overviewSessionId: overview?.activeSession?.sessionId || ""
   };
-  (0, import_react8.useEffect)(() => {
+  (0, import_react9.useEffect)(() => {
     setConfirmState((prev) => {
       if (!prev) return prev;
       if (prev.boundSessionId && prev.boundSessionId !== sessionId) return null;
@@ -10861,39 +11107,39 @@ function Workbench({ current, returnToConversation }) {
     const projectNotice = researchProjectDirectoryNotice(activeSessionStatus);
     const localReady = Boolean(boundTask?.taskId && activeSessionCwd && !needsResume && !projectNotice);
     const localStatus = localReady ? "\u672C\u5730\u4EFB\u52A1\u5DF2\u5C31\u7EEA" : projectNotice ? "\u8BF7\u68C0\u67E5\u9879\u76EE\u76EE\u5F55" : needsResume ? "\u4EFB\u52A1\u5F85\u6062\u590D" : activeResearchEnabled ? "\u7B49\u5F85\u7ED1\u5B9A\u4EFB\u52A1" : sessionId ? "\u79D1\u7814\u5DE5\u5177\u672A\u5C31\u7EEA" : "\u8BF7\u6253\u5F00\u5B98\u65B9\u4F1A\u8BDD";
-    return h8(
-      import_react8.default.Fragment,
+    return h9(
+      import_react9.default.Fragment,
       {},
-      h8("div", {
+      h9("div", {
         className: "bioeyes-status-drawer-backdrop",
         role: "presentation",
         onClick: () => researchStore.setStatusDrawerOpen(false)
       }),
-      h8(
+      h9(
         "aside",
         {
           className: "bioeyes-status-drawer",
           role: "dialog",
           "aria-label": "\u73AF\u5883\u4E0E\u540E\u53F0\u72B6\u6001"
         },
-        h8(
+        h9(
           "div",
           { className: "bioeyes-status-drawer-header" },
-          h8(
+          h9(
             "div",
             { className: "bioeyes-row" },
-            h8("span", {}, "\u73AF\u5883\u4E0E\u540E\u53F0\u72B6\u6001"),
-            h8(
+            h9("span", {}, "\u73AF\u5883\u4E0E\u540E\u53F0\u72B6\u6001"),
+            h9(
               Badge,
               { tone: shared.sseStatus === "connected" ? "ok" : "neutral" },
               shared.sseStatus === "connected" ? "\u5B9E\u65F6\u540C\u6B65" : "\u5B9A\u65F6\u540C\u6B65"
             )
           ),
-          h8(
+          h9(
             "div",
             { className: "bioeyes-row", style: { gap: "4px" } },
-            h8("button", { type: "button", className: "bioeyes-btn-compact", onClick: refresh }, "\u5237\u65B0"),
-            h8("button", {
+            h9("button", { type: "button", className: "bioeyes-btn-compact", onClick: refresh }, "\u5237\u65B0"),
+            h9("button", {
               type: "button",
               className: "bioeyes-btn-compact",
               "aria-label": "\u5173\u95ED\u72B6\u6001\u62BD\u5C49",
@@ -10902,42 +11148,42 @@ function Workbench({ current, returnToConversation }) {
           )
         ),
         // (a) Cluster Connection Service Status
-        h8(
+        h9(
           "div",
           { className: "bioeyes-stack", style: { gap: "6px" } },
-          h8(
+          h9(
             "div",
             { className: "bioeyes-status-row" },
-            h8("span", {}, "\u96C6\u7FA4\u8FDE\u63A5\u670D\u52A1"),
-            h8(
+            h9("span", {}, "\u96C6\u7FA4\u8FDE\u63A5\u670D\u52A1"),
+            h9(
               Badge,
               { tone: bridgeInfo.tone },
               bridgeInfo.phase === "ready" ? `\u5DF2\u5C31\u7EEA (v${text(bridge?.upstreamVersion || "1.9.7")})` : bridgeInfo.phase === "stopped" ? "\u6309\u9700\u81EA\u52A8\u542F\u52A8" : bridgeInfo.label
             )
           ),
-          h8(
+          h9(
             "div",
             { className: "bioeyes-status-row" },
-            h8("span", {}, "\u5DF2\u8FDE\u63A5\u96C6\u7FA4"),
-            h8(
+            h9("span", {}, "\u5DF2\u8FDE\u63A5\u96C6\u7FA4"),
+            h9(
               "div",
               { className: "bioeyes-row", style: { gap: "6px" } },
-              h8("span", { className: "bioeyes-muted" }, `${sshConnectedCount} \u5DF2\u8FDE\u63A5 \xB7 ${sshProfileCount} \u5DF2\u4FDD\u5B58`),
-              h8("button", {
+              h9("span", { className: "bioeyes-muted" }, `${sshConnectedCount} \u5DF2\u8FDE\u63A5 \xB7 ${sshProfileCount} \u5DF2\u4FDD\u5B58`),
+              h9("button", {
                 type: "button",
                 className: "bioeyes-link-btn",
                 onClick: () => researchStore.openWorkbenchTab("files", { statusDrawerOpen: false, sshModalOpen: true })
               }, "\u7BA1\u7406\u96C6\u7FA4")
             )
           ),
-          (bridgeInfo.phase === "failed" || bridge?.error) && h8(
+          (bridgeInfo.phase === "failed" || bridge?.error) && h9(
             "div",
             { className: "bioeyes-card-subtle bioeyes-stack" },
-            h8("p", { role: "alert", style: { margin: 0 } }, text(bridge?.error || "\u96C6\u7FA4\u8FDE\u63A5\u670D\u52A1\u542F\u52A8\u5F02\u5E38")),
-            h8(
+            h9("p", { role: "alert", style: { margin: 0 } }, text(bridge?.error || "\u96C6\u7FA4\u8FDE\u63A5\u670D\u52A1\u542F\u52A8\u5F02\u5E38")),
+            h9(
               "div",
               { className: "bioeyes-row" },
-              h8("button", {
+              h9("button", {
                 type: "button",
                 className: "bioeyes-research-primary bioeyes-btn-compact",
                 disabled: retryingBackend,
@@ -10947,44 +11193,44 @@ function Workbench({ current, returnToConversation }) {
           )
         ),
         // (b) Local Retrieval, PDF Parsing & Indexing Queue
-        h8(
+        h9(
           "div",
           { className: "bioeyes-status-section" },
-          h8(
+          h9(
             "div",
             { className: "bioeyes-status-row" },
-            h8("span", {}, "\u672C\u5730\u68C0\u7D22\u4E0E PDF \u89E3\u6790"),
-            h8(
+            h9("span", {}, "\u672C\u5730\u68C0\u7D22\u4E0E PDF \u89E3\u6790"),
+            h9(
               Badge,
               { tone: retrievalStatus?.pdfExtractorAvailable ? "ok" : "neutral" },
               retrievalStatus?.pdfExtractorAvailable ? "PyMuPDF \u5C31\u7EEA" : "\u4EC5\u6587\u672C/\u4EE3\u7801"
             )
           ),
-          !retrievalStatus?.pdfExtractorAvailable && retrievalStatus?.pdfCapability?.message && h8("p", { className: "bioeyes-muted", style: { margin: 0 } }, text(retrievalStatus.pdfCapability.message)),
-          h8(
+          !retrievalStatus?.pdfExtractorAvailable && retrievalStatus?.pdfCapability?.message && h9("p", { className: "bioeyes-muted", style: { margin: 0 } }, text(retrievalStatus.pdfCapability.message)),
+          h9(
             "div",
             { className: "bioeyes-status-row" },
-            h8("span", {}, "\u5411\u91CF\u8BED\u4E49\u901A\u9053"),
-            h8(
+            h9("span", {}, "\u5411\u91CF\u8BED\u4E49\u901A\u9053"),
+            h9(
               "span",
               { className: "bioeyes-muted" },
               embeddingStatus?.available ? `\u5DF2\u5C31\u7EEA (${rawText(modelName(embeddingStatus.model))})` : text(embeddingStatus?.setupMessage, "\u672A\u542F\u7528\uFF08\u8BCD\u6CD5\u68C0\u7D22\u53EF\u7528\uFF09")
             )
           ),
-          h8(
+          h9(
             "div",
             { className: "bioeyes-status-row" },
-            h8("span", {}, "\u7D22\u5F15\u4EFB\u52A1\u961F\u5217"),
-            h8(
+            h9("span", {}, "\u7D22\u5F15\u4EFB\u52A1\u961F\u5217"),
+            h9(
               "span",
               { className: "bioeyes-muted" },
               retrievalStatus ? `${retrievalStatus.paused ? "\u5DF2\u6682\u505C" : "\u7A7A\u95F2/\u8FD0\u884C"} \xB7 \u6D3B\u8DC3 ${retrievalStatus.active ?? 0} \xB7 \u6392\u961F ${retrievalStatus.queued ?? 0}` : "\u672A\u52A0\u8F7D"
             )
           ),
-          retrievalStatus && h8(
+          retrievalStatus && h9(
             "div",
             { className: "bioeyes-row" },
-            !retrievalStatus.paused ? h8("button", {
+            !retrievalStatus.paused ? h9("button", {
               type: "button",
               className: "bioeyes-btn-compact",
               disabled: actionBusy,
@@ -10996,7 +11242,7 @@ function Workbench({ current, returnToConversation }) {
                 payload: { action: "pauseRetrieval", ...activeResearchEnabled ? { sessionId } : {} },
                 successMessage: "\u7D22\u5F15\u961F\u5217\u5DF2\u6682\u505C\u3002"
               })
-            }, "\u6682\u505C\u7D22\u5F15") : h8("button", {
+            }, "\u6682\u505C\u7D22\u5F15") : h9("button", {
               type: "button",
               className: "bioeyes-research-primary bioeyes-btn-compact",
               disabled: actionBusy,
@@ -11009,7 +11255,7 @@ function Workbench({ current, returnToConversation }) {
                 successMessage: "\u7D22\u5F15\u961F\u5217\u5DF2\u6062\u590D\u3002"
               })
             }, "\u6062\u590D\u7D22\u5F15"),
-            h8("button", {
+            h9("button", {
               type: "button",
               className: "bioeyes-btn-danger bioeyes-btn-compact",
               disabled: actionBusy,
@@ -11024,55 +11270,55 @@ function Workbench({ current, returnToConversation }) {
               })
             }, "\u53D6\u6D88\u961F\u5217")
           ),
-          jobs.length > 0 && h8(
+          jobs.length > 0 && h9(
             "div",
             { className: "bioeyes-stack", style: { gap: "4px" } },
-            h8("span", { className: "bioeyes-muted" }, `\u8FD1\u671F\u7D22\u5F15\u4EFB\u52A1\uFF08${jobs.length}\uFF09`),
+            h9("span", { className: "bioeyes-muted" }, `\u8FD1\u671F\u7D22\u5F15\u4EFB\u52A1\uFF08${jobs.length}\uFF09`),
             ...jobs.slice(0, 4).map((job, idx) => {
               const skippedItems = Array.isArray(job.skipped) ? job.skipped : [];
               const skippedCount = Array.isArray(job.skipped) ? skippedItems.length : Number.isFinite(job.skipped) ? job.skipped : 0;
               const skipReasons = [...new Set(
                 skippedItems.map((item) => typeof item === "string" ? item : item?.reason || item?.code || "").filter(Boolean).map((r) => humanizeReason(r))
               )].slice(0, 2);
-              return h8(
+              return h9(
                 "div",
                 { key: job.id || idx, className: "bioeyes-file-row" },
-                h8(
+                h9(
                   "div",
                   { className: "bioeyes-stack", style: { gap: "2px" } },
-                  h8("span", {}, `${job.nextIndex ?? 0}/${job.total ?? 0} \u6587\u4EF6${skippedCount > 0 ? ` \xB7 \u8DF3\u8FC7 ${skippedCount}` : ""}`),
-                  skipReasons.length > 0 && h8("span", { className: "bioeyes-muted" }, skipReasons.join("\uFF1B"))
+                  h9("span", {}, `${job.nextIndex ?? 0}/${job.total ?? 0} \u6587\u4EF6${skippedCount > 0 ? ` \xB7 \u8DF3\u8FC7 ${skippedCount}` : ""}`),
+                  skipReasons.length > 0 && h9("span", { className: "bioeyes-muted" }, skipReasons.join("\uFF1B"))
                 ),
-                h8(Badge, { tone: statusTone(job.status) }, normalizedStatus(job.status))
+                h9(Badge, { tone: statusTone(job.status) }, normalizedStatus(job.status))
               );
             })
           )
         ),
         // (c) The local task is ready independently of optional capabilities.
-        h8(
+        h9(
           "div",
           { className: "bioeyes-status-section", "aria-label": "\u9996\u65E5\u5C31\u7EEA\u6E05\u5355" },
-          h8(
+          h9(
             "div",
             { className: "bioeyes-status-row" },
-            h8("strong", {}, "\u9996\u65E5\u5C31\u7EEA\u6E05\u5355"),
-            h8(Badge, { tone: localReady ? "ok" : needsResume ? "warn" : "neutral" }, localStatus),
-            h8("button", {
+            h9("strong", {}, "\u9996\u65E5\u5C31\u7EEA\u6E05\u5355"),
+            h9(Badge, { tone: localReady ? "ok" : needsResume ? "warn" : "neutral" }, localStatus),
+            h9("button", {
               type: "button",
               className: "bioeyes-btn-compact",
               "aria-expanded": checklistOpen,
               onClick: () => setChecklistOpen((open) => !open)
             }, checklistOpen ? "\u6536\u8D77" : "\u5C55\u5F00")
           ),
-          checklistOpen && h8(
+          checklistOpen && h9(
             "div",
             { className: "bioeyes-checklist" },
-            projectNotice && h8("p", { role: "status", className: "bioeyes-notice" }, projectNotice),
-            h8(
+            projectNotice && h9("p", { role: "status", className: "bioeyes-notice" }, projectNotice),
+            h9(
               "div",
               { className: `bioeyes-check-item ${localReady ? "bioeyes-check-item-done" : ""}` },
-              h8("span", {}, "\u5728\u9879\u76EE\u76EE\u5F55\u542F\u52A8\u79D1\u7814\u4EFB\u52A1"),
-              h8("button", {
+              h9("span", {}, "\u5728\u9879\u76EE\u76EE\u5F55\u542F\u52A8\u79D1\u7814\u4EFB\u52A1"),
+              h9("button", {
                 type: "button",
                 className: "bioeyes-link-btn",
                 onClick: () => {
@@ -11080,63 +11326,63 @@ function Workbench({ current, returnToConversation }) {
                 }
               }, needsResume ? "\u67E5\u770B\u5F85\u6062\u590D\u4EFB\u52A1" : "\u67E5\u770B\u5F53\u524D\u4EFB\u52A1")
             ),
-            h8("strong", {}, "\u6309\u9700\u914D\u7F6E"),
-            h8(
+            h9("strong", {}, "\u6309\u9700\u914D\u7F6E"),
+            h9(
               "div",
               { className: "bioeyes-check-item" },
-              h8("span", {}, sshConnectedCount > 0 ? `HPC \u96C6\u7FA4\uFF08\u5DF2\u8FDE\u63A5 ${sshConnectedCount} \u4E2A\uFF09` : "HPC \u96C6\u7FA4"),
-              h8("button", {
+              h9("span", {}, sshConnectedCount > 0 ? `HPC \u96C6\u7FA4\uFF08\u5DF2\u8FDE\u63A5 ${sshConnectedCount} \u4E2A\uFF09` : "HPC \u96C6\u7FA4"),
+              h9("button", {
                 type: "button",
                 className: "bioeyes-link-btn",
                 onClick: () => researchStore.openWorkbenchTab("files", { statusDrawerOpen: false, sshModalOpen: true })
               }, sshConnectedCount > 0 ? "\u67E5\u770B\u96C6\u7FA4" : "\u914D\u7F6E\u96C6\u7FA4")
             ),
-            h8(
+            h9(
               "div",
               { className: "bioeyes-check-item" },
-              h8("span", {}, `\u672C\u5730\u6587\u732E\u4E0E\u4EE3\u7801\u5E93\uFF08${sources.length}\uFF09`),
-              h8("button", {
+              h9("span", {}, `\u672C\u5730\u6587\u732E\u4E0E\u4EE3\u7801\u5E93\uFF08${sources.length}\uFF09`),
+              h9("button", {
                 type: "button",
                 className: "bioeyes-link-btn",
                 onClick: () => researchStore.openWorkbenchTab("library", { statusDrawerOpen: false, libraryCategory: "corpus" })
               }, "\u6DFB\u52A0\u76EE\u5F55")
             ),
-            h8(
+            h9(
               "div",
               { className: "bioeyes-check-item" },
-              h8("span", {}, `\u79D1\u7814\u6280\u80FD\uFF08\u5DF2\u91C7\u7528 ${resSummary.activeSkillCount ?? 0} \u9879\uFF09`),
-              h8("button", {
+              h9("span", {}, `\u79D1\u7814\u6280\u80FD\uFF08\u5DF2\u91C7\u7528 ${resSummary.activeSkillCount ?? 0} \u9879\uFF09`),
+              h9("button", {
                 type: "button",
                 className: "bioeyes-link-btn",
                 onClick: () => researchStore.openWorkbenchTab("library", { statusDrawerOpen: false, libraryCategory: "starter" })
               }, "\u8D77\u6B65\u63A8\u8350")
             ),
-            h8(
+            h9(
               "div",
               { className: "bioeyes-check-item" },
-              h8("span", {}, "\u672C\u5730\u5411\u91CF\u68C0\u7D22"),
-              h8("span", { className: "bioeyes-muted" }, embeddingStatus?.available ? "\u5DF2\u5C31\u7EEA" : "\u672A\u542F\u7528")
+              h9("span", {}, "\u672C\u5730\u5411\u91CF\u68C0\u7D22"),
+              h9("span", { className: "bioeyes-muted" }, embeddingStatus?.available ? "\u5DF2\u5C31\u7EEA" : "\u672A\u542F\u7528")
             )
           )
         )
       )
     );
   }
-  return h8(
+  return h9(
     "div",
     { className: "bioeyes-research bioeyes-workbench", "data-dsh-hpclaw-view": "" },
-    h8(
+    h9(
       "header",
       { className: "bioeyes-workbench-header" },
-      h8(
+      h9(
         "div",
         { className: "bioeyes-workbench-title" },
-        h8(Icon),
-        h8("h1", {}, "\u79D1\u7814\u5DE5\u4F5C\u53F0"),
-        h8(
+        h9(Icon),
+        h9("h1", {}, "\u79D1\u7814\u5DE5\u4F5C\u53F0"),
+        h9(
           "nav",
           { className: "bioeyes-seg-nav", "aria-label": "\u79D1\u7814\u5DE5\u4F5C\u53F0\u4E13\u9875" },
-          ...WORKBENCH_PAGES.map(([id, label, kind]) => h8("button", {
+          ...WORKBENCH_PAGES.map(([id, label, kind]) => h9("button", {
             key: id,
             type: "button",
             "aria-current": activeTab === id ? "page" : void 0,
@@ -11147,13 +11393,13 @@ function Workbench({ current, returnToConversation }) {
                 researchStore.setActiveWorkbenchTab(id);
               }
             }
-          }, h8(ResearchIcon, { kind, size: 14 }), h8("span", {}, label)))
+          }, h9(ResearchIcon, { kind, size: 14 }), h9("span", {}, label)))
         )
       ),
-      h8(
+      h9(
         "div",
         { className: "bioeyes-workbench-actions" },
-        h8(
+        h9(
           "button",
           {
             type: "button",
@@ -11163,10 +11409,10 @@ function Workbench({ current, returnToConversation }) {
             "aria-label": `\u73AF\u5883\u4E0E\u540E\u53F0\u72B6\u6001\uFF1A${capsuleLabel}`,
             onClick: () => researchStore.toggleStatusDrawer()
           },
-          h8("span", { className: dotClass, "aria-hidden": true }),
-          h8("span", {}, capsuleLabel)
+          h9("span", { className: dotClass, "aria-hidden": true }),
+          h9("span", {}, capsuleLabel)
         ),
-        h8("button", {
+        h9("button", {
           type: "button",
           className: "bioeyes-btn-compact",
           onClick: returnToConversation
@@ -11174,27 +11420,27 @@ function Workbench({ current, returnToConversation }) {
       )
     ),
     // Shared Toast & Agent Request Feedback Bar
-    (toast || agentRequestState || overviewError || approvals.visible.length > 0) && h8(
+    (toast || agentRequestState || overviewError || approvals.visible.length > 0) && h9(
       "div",
       { className: "bioeyes-workbench-toast-wrap bioeyes-stack" },
-      overviewError && h8("p", { role: "alert", style: { margin: 0 } }, overviewError),
-      toast && h8(ToastBanner, {
+      overviewError && h9("p", { role: "alert", style: { margin: 0 } }, overviewError),
+      toast && h9(ToastBanner, {
         toast,
         onDismiss: () => setToast(null),
         actionLabel: toast.showReturn ? "\u8FD4\u56DE\u4F1A\u8BDD\u67E5\u770B" : void 0,
         onAction: toast.showReturn ? returnToConversation : void 0
       }),
-      agentRequestState?.status === "sending" && h8(
+      agentRequestState?.status === "sending" && h9(
         "p",
         { role: "status", className: "bioeyes-notice", style: { margin: 0 } },
         "\u6B63\u5728\u5C06\u53C2\u8003\u8D44\u6599\u53D1\u9001\u5230\u5F53\u524D\u4F1A\u8BDD\u2026"
       ),
-      h8(ResearchApprovalFeedback, { approvals: approvals.visible, onOpenConversation: returnToConversation, onAcknowledge: approvals.acknowledge })
+      h9(ResearchApprovalFeedback, { approvals: approvals.visible, onOpenConversation: returnToConversation, onAcknowledge: approvals.acknowledge })
     ),
-    h8(
+    h9(
       "main",
       { className: "bioeyes-workbench-body" },
-      activeTab === "experiments" ? h8(ExperimentsPage, {
+      activeTab === "experiments" ? h9(ExperimentsPage, {
         sessionId,
         overview,
         overviewPending: !overview && !overviewError,
@@ -11215,7 +11461,7 @@ function Workbench({ current, returnToConversation }) {
         onFetchJobLog: fetchJobLog,
         onOpenBatchOutputFile: handleOpenBatchOutputFile,
         onReturnToConversation: returnToConversation
-      }) : activeTab === "files" ? h8(FilesPage, {
+      }) : activeTab === "files" ? h9(FilesPage, {
         sessionId,
         overview,
         bridge,
@@ -11235,7 +11481,7 @@ function Workbench({ current, returnToConversation }) {
         onSubmitAgentRequest: approvals.submit,
         onSendToChat: handleSendToChat,
         onFetchJobLog: fetchJobLog
-      }) : activeTab === "api" ? h8(ApiPage, { onShowToast: showToast }) : h8(LibraryPage, {
+      }) : activeTab === "api" ? h9(ApiPage, { onShowToast: showToast }) : activeTab === "viz" ? h9(VizPage, { onShowToast: showToast }) : h9(LibraryPage, {
         sessionId,
         overview,
         bridge,
@@ -11255,7 +11501,7 @@ function Workbench({ current, returnToConversation }) {
       })
     ),
     renderStatusDrawer(),
-    h8(ConfirmModal, {
+    h9(ConfirmModal, {
       open: Boolean(confirmState),
       title: confirmState?.title,
       description: confirmState?.description,

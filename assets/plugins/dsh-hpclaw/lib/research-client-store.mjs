@@ -20,6 +20,8 @@ export const WORKBENCH_TAB_ALIASES = Object.freeze({
   api: 'api',
   mcp: 'api',
   webapis: 'api',
+  viz: 'viz',
+  visualization: 'viz',
 });
 
 export function normalizeWorkbenchTab(tab) {

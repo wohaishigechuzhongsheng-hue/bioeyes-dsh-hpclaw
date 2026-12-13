@@ -34,6 +34,7 @@ import { ExperimentsPage } from './research-page-experiments.mjs';
 import { FilesPage } from './research-page-files.mjs';
 import { LibraryPage } from './research-page-library.mjs';
 import { ApiPage } from './research-page-api.mjs';
+import { VizPage } from './research-page-viz.mjs';
 import { ResearchIcon } from './research-icons.mjs';
 
 export const name = 'hpclaw';
@@ -45,6 +46,7 @@ const WORKBENCH_PAGES = [
   ['files', '② 集群与文件', 'files'],
   ['library', '③ 科研资料库', 'library'],
   ['api', '④ 科研 API', 'library'],
+  ['viz', '⑤ 生信可视化', 'library'],
 ];
 
 function Icon({ size = 18 } = {}) {
@@ -664,6 +666,8 @@ export function Workbench({ current, returnToConversation }) {
           })
           : activeTab === 'api'
             ? h(ApiPage, { onShowToast: showToast })
+            : activeTab === 'viz'
+              ? h(VizPage, { onShowToast: showToast })
             : h(LibraryPage, {
             sessionId,
             overview,
