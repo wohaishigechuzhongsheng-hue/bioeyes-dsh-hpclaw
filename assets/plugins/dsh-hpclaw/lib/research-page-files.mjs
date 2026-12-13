@@ -1149,6 +1149,70 @@ export function FilesPage({
     });
   }
 
+  async function listLocalDirEntries(dirPath) {
+    const data = await getJson('global/local-files', { mode: 'list', dir: dirPath });
+    return Array.isArray(data?.entries) ? data.entries : [];
+  }
+
+  async function handleEnqueueUploadFolder() {
+    const reqSshId = resolvedSshId;
+    const startDir = localData?.dir || localDir;
+    if (!reqSshId || !startDir) { onShowToast('error', '请先在左侧选择要上传的本地文件夹。'); return; }
+    const targetDir = remoteListing?.path || filesData?.path || remotePath || selectedSession?.home || '/';
+    const baseName = String(startDir).split(/[\\/]/).filter(Boolean).at(-1) || 'folder';
+    const remoteBase = joinRemotePath(targetDir, baseName);
+    const MAX_FILES = 500;
+    const MAX_DEPTH = 8;
+    let enqueued = 0;
+    let failed = 0;
+    let seen = 0;
+    setTransferBusy(true);
+    setTransfersError('');
+    const walk = async (dirPath, rel, depth) => {
+      if (depth > MAX_DEPTH) return;
+      const entries = await listLocalDirEntries(dirPath);
+      for (const entry of entries) {
+        if (seen >= MAX_FILES) return;
+        const isDir = entry?.kind === 'directory' || entry?.type === 'directory';
+        const name = entry?.name || String(entry?.path || '').split(/[\\/]/).at(-1);
+        if (!name) continue;
+        const childRel = rel ? rel + '/' + name : name;
+        if (isDir) {
+          await walk(entry.path, childRel, depth + 1);
+        } else {
+          seen += 1;
+          try {
+            await postJson('global/transfers', {
+              action: 'upload',
+              sshSessionId: reqSshId,
+              ...(selectedSession?.profileId ? { profileId: selectedSession.profileId } : {}),
+              localPath: entry.path,
+              remotePath: joinRemotePath(remoteBase, childRel),
+              conflictPolicy: 'skip',
+              ...(Number.isFinite(entry.size) ? { totalBytes: entry.size } : {}),
+            });
+            enqueued += 1;
+          } catch {
+            failed += 1;
+          }
+          if (mountedRef.current && seen % 10 === 0) onShowToast('ok', `文件夹上传：已入队 ${enqueued}/${seen}`);
+        }
+      }
+    };
+    try {
+      await walk(startDir, '', 0);
+    } catch (error) {
+      if (mountedRef.current) setTransfersError(errText(error));
+    } finally {
+      if (mountedRef.current) {
+        setTransferBusy(false);
+        researchStore.bumpRevision({ topic: 'transfers' });
+        if (failed > 0) onShowToast('error', `文件夹上传：入队 ${enqueued} 个，失败 ${failed} 个（上限 ${MAX_FILES}）`);
+        else onShowToast('ok', `文件夹上传：已入队 ${enqueued} 个文件 → ${remoteBase}`);
+      }
+    }
+  }
+
   async function handleEnqueueDownload() {
     if (!resolvedSshId || !selectedRemoteEntry?.path) return;
     const targetLocalDir = localData?.dir || localDir || localData?.defaultRoot || '';
@@ -1916,7 +1980,13 @@ export function FilesPage({
             className: 'bioeyes-research-primary bioeyes-btn-compact',
             disabled: transferBusy || !selectedLocalEntry || !resolvedSshId,
             onClick: () => handleEnqueueUpload(),
-          }, '上传选中文件 → 集群'))));
+          }, '上传选中文件 → 集群'),
+          h('button', {
+            type: 'button',
+            className: 'bioeyes-btn-compact',
+            disabled: transferBusy || !resolvedSshId || !(localData?.dir || localDir),
+            onClick: () => { void handleEnqueueUploadFolder(); },
+          }, '上传当前文件夹（递归）'))));
 
   const renderRemotePane = () => h('section', { className: 'bioeyes-files-pane', 'aria-label': '远端集群文件' },
     h('div', { className: 'bioeyes-row-between' },

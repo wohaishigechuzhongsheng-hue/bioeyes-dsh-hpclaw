@@ -6895,6 +6895,71 @@ function FilesPage({
       totalBytes: Number.isFinite(selectedLocalEntry.size) ? selectedLocalEntry.size : void 0
     });
   }
+  async function listLocalDirEntries(dirPath) {
+    const data = await getJson("global/local-files", { mode: "list", dir: dirPath });
+    return Array.isArray(data?.entries) ? data.entries : [];
+  }
+  async function handleEnqueueUploadFolder() {
+    const reqSshId = resolvedSshId;
+    const startDir = localData?.dir || localDir;
+    if (!reqSshId || !startDir) {
+      onShowToast("error", "\u8BF7\u5148\u5728\u5DE6\u4FA7\u9009\u62E9\u8981\u4E0A\u4F20\u7684\u672C\u5730\u6587\u4EF6\u5939\u3002");
+      return;
+    }
+    const targetDir = remoteListing?.path || filesData?.path || remotePath || selectedSession?.home || "/";
+    const baseName = String(startDir).split(/[\\/]/).filter(Boolean).at(-1) || "folder";
+    const remoteBase = joinRemotePath(targetDir, baseName);
+    const MAX_FILES = 500;
+    const MAX_DEPTH = 8;
+    let enqueued = 0;
+    let failed = 0;
+    let seen = 0;
+    setTransferBusy(true);
+    setTransfersError("");
+    const walk = async (dirPath, rel, depth) => {
+      if (depth > MAX_DEPTH) return;
+      const entries = await listLocalDirEntries(dirPath);
+      for (const entry of entries) {
+        if (seen >= MAX_FILES) return;
+        const isDir = entry?.kind === "directory" || entry?.type === "directory";
+        const name2 = entry?.name || String(entry?.path || "").split(/[\\/]/).at(-1);
+        if (!name2) continue;
+        const childRel = rel ? rel + "/" + name2 : name2;
+        if (isDir) {
+          await walk(entry.path, childRel, depth + 1);
+        } else {
+          seen += 1;
+          try {
+            await postJson("global/transfers", {
+              action: "upload",
+              sshSessionId: reqSshId,
+              ...selectedSession?.profileId ? { profileId: selectedSession.profileId } : {},
+              localPath: entry.path,
+              remotePath: joinRemotePath(remoteBase, childRel),
+              conflictPolicy: "skip",
+              ...Number.isFinite(entry.size) ? { totalBytes: entry.size } : {}
+            });
+            enqueued += 1;
+          } catch {
+            failed += 1;
+          }
+          if (mountedRef.current && seen % 10 === 0) onShowToast("ok", `\u6587\u4EF6\u5939\u4E0A\u4F20\uFF1A\u5DF2\u5165\u961F ${enqueued}/${seen}`);
+        }
+      }
+    };
+    try {
+      await walk(startDir, "", 0);
+    } catch (error) {
+      if (mountedRef.current) setTransfersError(errText(error));
+    } finally {
+      if (mountedRef.current) {
+        setTransferBusy(false);
+        researchStore.bumpRevision({ topic: "transfers" });
+        if (failed > 0) onShowToast("error", `\u6587\u4EF6\u5939\u4E0A\u4F20\uFF1A\u5165\u961F ${enqueued} \u4E2A\uFF0C\u5931\u8D25 ${failed} \u4E2A\uFF08\u4E0A\u9650 ${MAX_FILES}\uFF09`);
+        else onShowToast("ok", `\u6587\u4EF6\u5939\u4E0A\u4F20\uFF1A\u5DF2\u5165\u961F ${enqueued} \u4E2A\u6587\u4EF6 \u2192 ${remoteBase}`);
+      }
+    }
+  }
   async function handleEnqueueDownload() {
     if (!resolvedSshId || !selectedRemoteEntry?.path) return;
     const targetLocalDir = localData?.dir || localDir || localData?.defaultRoot || "";
@@ -7686,7 +7751,15 @@ ${jobLogText}` : ""
           className: "bioeyes-research-primary bioeyes-btn-compact",
           disabled: transferBusy || !selectedLocalEntry || !resolvedSshId,
           onClick: () => handleEnqueueUpload()
-        }, "\u4E0A\u4F20\u9009\u4E2D\u6587\u4EF6 \u2192 \u96C6\u7FA4")
+        }, "\u4E0A\u4F20\u9009\u4E2D\u6587\u4EF6 \u2192 \u96C6\u7FA4"),
+        h4("button", {
+          type: "button",
+          className: "bioeyes-btn-compact",
+          disabled: transferBusy || !resolvedSshId || !(localData?.dir || localDir),
+          onClick: () => {
+            void handleEnqueueUploadFolder();
+          }
+        }, "\u4E0A\u4F20\u5F53\u524D\u6587\u4EF6\u5939\uFF08\u9012\u5F52\uFF09")
       )
     )
   );
