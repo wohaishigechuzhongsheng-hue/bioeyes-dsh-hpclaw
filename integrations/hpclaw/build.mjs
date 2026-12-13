@@ -146,7 +146,7 @@ const backendPlugin = {
       return { contents:text,loader:'ts',resolveDir:path.dirname(args.path) };
     });
     build.onLoad({ filter: /workflowRunService\.ts$/ }, args => ({
-      // 0.4.51 now preserves explicit waiting_jobs/waiting_user states itself.
+      // Upstream now preserves explicit waiting_jobs/waiting_user states itself.
       // Assert that upstream handoff behavior remains present; do not rewrite it.
       contents: once(read(args.path), "if (run.status !== 'blocked_env' && (!patch.status || patch.status === 'running')) run.status = 'running';",
         "if (run.status !== 'blocked_env' && (!patch.status || patch.status === 'running')) run.status = 'running';"),
@@ -187,7 +187,7 @@ for (const folder of ['skills', 'lsf_skills', 'donau_skills', 'pipelines', 'demo
 write(path.join(staging, 'team-file-picker.ps1'), '\uFEFF' + fs.readFileSync(path.join(here, 'team-file-picker.ps1'), 'utf8').replace(/^\uFEFF/, ''));
 write(path.join(staging, 'licenses', 'HPClaw', 'LICENSE'), fs.readFileSync(path.join(source, 'LICENSE')));
 write(path.join(staging, 'licenses', 'BioSkills', 'LICENSE'), fs.readFileSync(path.join(root, 'resources', 'skills', 'bioSkills', 'LICENSE')));
-write(path.join(staging, 'package.json'), JSON.stringify({ name: 'hpclaw-team-runtime', version: upstream.version, private: true, license: 'MIT' }, null, 2) + '\n');
+write(path.join(staging, 'package.json'), JSON.stringify({ name: 'dsh-hpclaw-runtime', version: upstream.version, private: true, license: 'MIT' }, null, 2) + '\n');
 write(path.join(staging, 'NOTICE.txt'), 'TRACE (peacezha) and BioSkills (GPTomics) are MIT licensed. The resource copies have public configuration examples and updated synthetic demos. See manifest.json and licenses/ for the runtime inventory and original license texts.\n');
 function inventory(directory, prefix = '') {
   return fs.readdirSync(directory, { withFileTypes: true }).flatMap(row => {
@@ -198,7 +198,7 @@ function inventory(directory, prefix = '') {
   });
 }
 const files = inventory(staging).sort((a,b) => a.path.localeCompare(b.path));
-const manifest = { schemaVersion: 1, product: 'dsh-hpclaw-runtime', upstream, teamPolicy,
+const manifest = { schemaVersion: 1, product: 'dsh-hpclaw-runtime', upstream,
   builtAt: new Date().toISOString(), licenses: [...licenses.values()].sort((a,b) => a.name.localeCompare(b.name)), files, payloadBytes: files.reduce((n,f)=>n+f.size,0), runtimeExternals: [...copied], nativeSidecar: false };
 write(path.join(staging, 'manifest.json'), JSON.stringify(manifest, null, 2) + '\n');
 // Preserve the previous verified payload until the full new build and license gate pass.

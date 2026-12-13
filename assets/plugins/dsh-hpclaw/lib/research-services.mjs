@@ -38,6 +38,9 @@ const TRASH_ID_PATTERN = /^[0-9a-f-]{36}$/i;
 const VALID_CONFLICT_POLICIES = new Set(['ask', 'overwrite', 'resume', 'skip', 'rename']);
 const VALID_VERIFICATION_MODES = new Set(['size', 'sha256']);
 const RECOMMENDED_STARTER_HINTS = [
+  'hpc/job-review',
+  'hpc/file-integrity',
+  'research/reproducibility',
   'cluster-bio-router',
   'cluster-lsf',
   'provision-bioinformatics-software',
