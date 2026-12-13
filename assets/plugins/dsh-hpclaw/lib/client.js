@@ -10426,11 +10426,15 @@ var box = { border: "1px solid rgba(127,127,127,.25)", borderRadius: 8, padding:
 var row = { display: "flex", gap: 8, flexWrap: "wrap", alignItems: "center" };
 var btn = { padding: "4px 10px", borderRadius: 6, border: "1px solid rgba(127,127,127,.4)", background: "transparent", color: "inherit", cursor: "pointer" };
 var input = { flex: 1, minWidth: 220, padding: "6px 8px", borderRadius: 6, border: "1px solid rgba(127,127,127,.4)", background: "transparent", color: "inherit" };
+var mono = { width: "100%", minHeight: 40, padding: 6, borderRadius: 6, border: "1px solid rgba(127,127,127,.4)", background: "transparent", color: "inherit", fontFamily: "monospace" };
+var pre = { whiteSpace: "pre-wrap", maxHeight: 220, overflow: "auto", fontSize: 12, background: "rgba(127,127,127,.08)", padding: 6, borderRadius: 6, marginTop: 4 };
 function ApiPage({ onShowToast }) {
   const mounted = useMountedRef();
   const [servers, setServers] = (0, import_react7.useState)([]);
   const [services, setServices] = (0, import_react7.useState)(null);
   const [tools, setTools] = (0, import_react7.useState)({});
+  const [toolArgs, setToolArgs] = (0, import_react7.useState)({});
+  const [toolResults, setToolResults] = (0, import_react7.useState)({});
   const [error, setError] = (0, import_react7.useState)("");
   const [busy, setBusy] = (0, import_react7.useState)("");
   const [query, setQuery] = (0, import_react7.useState)("");
@@ -10468,6 +10472,20 @@ function ApiPage({ onShowToast }) {
     if (mounted.current) setTools((prev) => ({ ...prev, [id]: Array.isArray(t?.tools) ? t.tools : [] }));
     if (onShowToast) onShowToast("\u5DF2\u8FDE\u63A5 MCP\uFF1A" + id);
   });
+  const callTool = (id, name2) => run("call:" + id + ":" + name2, async () => {
+    const key = id + "|" + name2;
+    const raw = (toolArgs[key] || "").trim();
+    let args = {};
+    if (raw) {
+      try {
+        args = JSON.parse(raw);
+      } catch {
+        throw new Error("\u53C2\u6570\u4E0D\u662F\u5408\u6CD5 JSON");
+      }
+    }
+    const r = await postJson("global/mcp", { action: "call", serverId: id, tool: name2, arguments: args });
+    if (mounted.current) setToolResults((prev) => ({ ...prev, [key]: r }));
+  });
   const federated = () => {
     const q = query.trim();
     if (!q) {
@@ -10479,34 +10497,59 @@ function ApiPage({ onShowToast }) {
       if (mounted.current) setResults(r);
     });
   };
+  const renderToolItem = (id, t) => {
+    const key = id + "|" + t.name;
+    return h7(
+      "li",
+      { key: t.name, style: { marginBottom: 8 } },
+      h7("strong", {}, text(t.name)),
+      t.description ? h7("span", { className: "bioeyes-muted" }, " \u2014 " + text(t.description).slice(0, 120)) : null,
+      h7(
+        "div",
+        { style: { marginTop: 4 } },
+        h7("textarea", {
+          style: mono,
+          placeholder: '\u53C2\u6570 JSON\uFF0C\u4F8B\u5982 {"query":"BRCA1"}',
+          value: toolArgs[key] || "",
+          onChange: (e) => setToolArgs((prev) => ({ ...prev, [key]: e.target.value }))
+        }),
+        h7(
+          "button",
+          { type: "button", style: btn, disabled: Boolean(busy), onClick: () => callTool(id, t.name) },
+          busy === "call:" + id + ":" + t.name ? "\u8C03\u7528\u4E2D\u2026" : "\u8C03\u7528\u5DE5\u5177"
+        ),
+        toolResults[key] ? h7("pre", { style: pre }, JSON.stringify(toolResults[key], null, 2).slice(0, 4e3)) : null
+      )
+    );
+  };
+  const renderServer = (s) => h7(
+    "div",
+    { key: s.id, style: { ...box, marginBottom: 6 } },
+    h7(
+      "div",
+      { style: row },
+      h7("strong", {}, text(s.name || s.id)),
+      h7("span", { className: "bioeyes-muted" }, " " + s.id),
+      h7("span", { style: { flex: 1 } }),
+      h7(
+        "button",
+        { type: "button", style: btn, disabled: Boolean(busy), onClick: () => connect(s.id) },
+        busy === "connect:" + s.id ? "\u8FDE\u63A5\u4E2D\u2026" : "\u8FDE\u63A5\u5E76\u5217\u51FA\u5DE5\u5177"
+      )
+    ),
+    s.description ? h7("p", { className: "bioeyes-muted", style: { margin: "6px 0 0" } }, text(s.description)) : null,
+    Array.isArray(tools[s.id]) ? h7("ul", { style: { margin: "8px 0 0", paddingLeft: 18 } }, tools[s.id].slice(0, 50).map((t) => renderToolItem(s.id, t))) : null
+  );
   return h7(
     "div",
     { className: "bioeyes-workbench-page api", style: { padding: "4px 2px", overflow: "auto" } },
-    error && h7("p", { role: "alert", className: "bioeyes-notice" }, error),
+    error ? h7("p", { role: "alert", className: "bioeyes-notice" }, error) : null,
     h7(
       "section",
       { style: box },
       h7("h3", { style: { margin: "0 0 8px" } }, "MCP \u670D\u52A1\u5668"),
-      h7("p", { className: "bioeyes-muted", style: { margin: "0 0 8px" } }, "\u8FDE\u63A5 MCP \u670D\u52A1\u5668\u5E76\u6D4F\u89C8\u53EF\u7528\u5DE5\u5177\uFF08askWheat \u4E3A\u5185\u7F6E\u793A\u4F8B\uFF09\u3002"),
-      servers.length === 0 ? h7("p", { className: "bioeyes-muted" }, "\u52A0\u8F7D\u4E2D\u2026") : h7("div", { className: "bioeyes-stack", style: { gap: 8 } }, servers.map((s) => h7(
-        "div",
-        { key: s.id, style: { ...box, marginBottom: 6 } },
-        h7(
-          "div",
-          { style: row },
-          h7("strong", {}, text(s.name || s.id)),
-          h7("span", { className: "bioeyes-muted" }, " " + s.id),
-          h7("span", { style: { flex: 1 } }),
-          h7("button", { type: "button", style: btn, disabled: Boolean(busy), onClick: () => connect(s.id) }, busy === "connect:" + s.id ? "\u8FDE\u63A5\u4E2D\u2026" : "\u8FDE\u63A5\u5E76\u5217\u51FA\u5DE5\u5177")
-        ),
-        s.description && h7("p", { className: "bioeyes-muted", style: { margin: "6px 0 0" } }, text(s.description)),
-        Array.isArray(tools[s.id]) && h7("ul", { style: { margin: "8px 0 0", paddingLeft: 18 } }, tools[s.id].slice(0, 50).map((t) => h7(
-          "li",
-          { key: t.name },
-          h7("strong", {}, text(t.name)),
-          t.description ? h7("span", { className: "bioeyes-muted" }, " \u2014 " + text(t.description).slice(0, 120)) : null
-        )))
-      )))
+      h7("p", { className: "bioeyes-muted", style: { margin: "0 0 8px" } }, "\u8FDE\u63A5 MCP \u670D\u52A1\u5668\u5E76\u6D4F\u89C8\u3001\u8C03\u7528\u5DE5\u5177\uFF08askWheat \u4E3A\u5185\u7F6E\u793A\u4F8B\uFF09\u3002"),
+      servers.length === 0 ? h7("p", { className: "bioeyes-muted" }, "\u52A0\u8F7D\u4E2D\u2026") : h7("div", { className: "bioeyes-stack", style: { gap: 8 } }, servers.map(renderServer))
     ),
     h7(
       "section",
@@ -10525,17 +10568,17 @@ function ApiPage({ onShowToast }) {
         } }),
         h7("button", { type: "button", style: btn, disabled: Boolean(busy), onClick: federated }, busy === "federated" ? "\u68C0\u7D22\u4E2D\u2026" : "\u805A\u5408\u68C0\u7D22")
       ),
-      results && h7(
+      results ? h7(
         "div",
         { style: { marginTop: 8 } },
         h7("p", { className: "bioeyes-muted" }, "\u547D\u4E2D " + (results.totalHits ?? 0) + " \u6761\uFF0C\u7528\u65F6 " + (results.durationMs ?? 0) + " ms"),
-        Array.isArray(results.sources) && h7("ul", { style: { margin: "6px 0 0", paddingLeft: 18 } }, results.sources.map((s) => h7(
+        Array.isArray(results.sources) ? h7("ul", { style: { margin: "6px 0 0", paddingLeft: 18 } }, results.sources.map((s) => h7(
           "li",
           { key: s.sourceId },
           h7("strong", {}, text(s.sourceName || s.sourceId)),
           h7("span", { className: "bioeyes-muted" }, " \u2014 " + (s.ok ? (s.hitCount ?? 0) + " \u6761" : "\u5931\u8D25"))
-        )))
-      )
+        ))) : null
+      ) : null
     )
   );
 }
