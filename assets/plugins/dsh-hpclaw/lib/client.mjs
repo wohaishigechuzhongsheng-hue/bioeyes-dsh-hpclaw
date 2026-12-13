@@ -408,7 +408,7 @@ export function Workbench({ current, returnToConversation }) {
           h('span', {}, '集群连接服务'),
           h(Badge, { tone: bridgeInfo.tone },
             bridgeInfo.phase === 'ready'
-              ? `已就绪 (v${text(bridge?.upstreamVersion || '0.5.18')})`
+              ? `已就绪 (v${text(bridge?.upstreamVersion || '1.9.7')})`
               : bridgeInfo.phase === 'stopped'
                 ? '按需自动启动'
                 : bridgeInfo.label)),

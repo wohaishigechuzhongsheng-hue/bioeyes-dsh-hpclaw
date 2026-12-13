@@ -1,13 +1,15 @@
 {
   "repository": "https://github.com/peacezha/TRACE",
-  "commit": "00a5e9ee09fbdc6d685e2ccd9a32cfcbb4687ac5",
-  "version": "0.5.18",
+  "commit": "b7c537e356dcceb3c0d2c3a1bff97fe701bbd848",
+  "version": "1.9.7",
   "license": "MIT",
-  "packageLockSha256": "c5f21ffe80dacd24baaf93430f776930040e178d64f9cff28222a1e0a53182ea",
+  "packageLockSha256": "b5c269556888e4f6f8ac474e0a8797297e34f29719d36e445ebe5ab1330249a5",
   "mode": "standalone-dsh-plugin",
   "excluded": [
     "Official DSH, Node and Electron",
     "Upstream standalone web UI",
     "Site-specific account details and private configuration"
-  ]
+  ],
+  "upstreamLine": "feat/trace-lab-sync",
+  "portBranch": "feat/trace-1.9.7-port"
 }

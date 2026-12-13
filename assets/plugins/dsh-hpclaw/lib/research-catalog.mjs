@@ -5,7 +5,7 @@ import { assertNoResearchReparse, isWithinResearchRoot } from './research-paths.
 import { verifyLicenseRecords } from './research-license.mjs';
 import { buildSkillDisplayZh, categoryLabelZh, subcategoryLabelZh } from './research-catalog-l10n.mjs';
 
-const PINNED = { repository: 'https://github.com/peacezha/TRACE', version: '0.5.18', commit: '00a5e9ee09fbdc6d685e2ccd9a32cfcbb4687ac5' };
+const PINNED = { repository: 'https://github.com/peacezha/TRACE', version: '1.9.7', commit: 'b7c537e356dcceb3c0d2c3a1bff97fe701bbd848' };
 const DETAIL_MAX_BYTES = 32 * 1024;
 const FRONTMATTER_READ_BYTES = 8 * 1024;
 const DESCRIPTION_MAX_CHARS = 500;

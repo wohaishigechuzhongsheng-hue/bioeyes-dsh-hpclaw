@@ -411,7 +411,7 @@ export function createTeamLocalFiles({ workspaceRoot, protectedPaths = [], picke
 }
 
 export function createWindowsDirectoryPicker({ selfTest = false, scriptPath } = {}) {
-  if (process.platform !== 'win32') throw new Error('Windows directory picker is available only on Windows');
+  if (process.platform !== 'win32') return async () => { throw new Error('directory picker is unavailable on this platform'); };
   return async (mode = 'directory', { defaultPath } = {}) => {
     const psScript = resolvePickerScript(scriptPath);
     const args = ['-NoProfile', '-STA', '-ExecutionPolicy', 'Bypass', '-File', psScript];
@@ -428,6 +428,25 @@ export function createWindowsDirectoryPicker({ selfTest = false, scriptPath } = 
 }
 
 export function registerTeamLocalFiles(app, { dataRoot, protectedPaths = [], picker, opener, scriptPath, routePrefix = '/api/team/local-files' } = {}) {
+  // Non-Windows test shim: the full workstation file service is Windows-only (DPAPI + PowerShell picker).
+  // On Linux/macOS provide a minimal POSIX root-confined service so the backend can boot for cluster/API tests.
+  if (process.platform !== 'win32') {
+    const root = path.resolve(dataRoot || process.cwd(), 'workspace');
+    fsSync.mkdirSync(root, { recursive: true });
+    const inRoot = value => { const t = path.resolve(String(value)); return t === root || t.startsWith(root + path.sep); };
+    const service = {
+      defaultRoot: root, workspaceRoot: root,
+      assertPathSync: value => { const t = path.resolve(String(value)); if (!inRoot(t)) throw new Error('resolved path is outside the approved team root'); return t; },
+      assertPath: async value => service.assertPathSync(value),
+      legacyLocalFilesMiddleware: () => (_req, _res, next) => next(),
+      listDrives: () => [], list: async () => [], stat: async () => ({}), mkdir: async () => ({}),
+      createFile: async () => ({}), writeFile: async () => ({}), walk: async () => [], rename: async () => ({}),
+      copy: async () => [], trash: async () => ({}), listTrash: () => [], restoreTrash: async () => ({}),
+      open: async () => ({}), preview: async () => ({ kind: 'unsupported' }), search: async () => [], cancelSearch: () => {},
+      pickDirectory: async () => null, pickFiles: async () => [],
+    };
+    return service;
+  }
   const safeDataRoot = canonical(dataRoot);
   if (DRIVE_ROOT.test(safeDataRoot)) throw new Error('data root cannot be a drive root');
   inspectPathChainSync(safeDataRoot, { allowMissing: true, checkPath: target => {

@@ -1,6 +1,6 @@
 # TRACE 科研工作台
 
-面向 DeepSeek Harness（DSH）的科研插件。此版为 `0.1.11`，内置 TRACE `0.5.18`，以 Windows 和官方 DSH `0.3.0-rc.1` 为验证基线。上游 TRACE 由 [@peacezha](https://github.com/peacezha) 开发，DSH 集成由 BioEyes 维护。[TRACE 上游](https://github.com/peacezha/TRACE) · [DSH 插件下载](https://github.com/wohaishigechuzhongsheng-hue/bioeyes-dsh-hpclaw/releases)
+面向 DeepSeek Harness（DSH）的科研插件。此版为 `0.1.12`（候选），内置 TRACE `1.9.7`，以 Windows 和官方 DSH `0.3.0-rc.1` 为验证基线。上游 TRACE 由 [@peacezha](https://github.com/peacezha) 开发，DSH 集成由 BioEyes 维护。[TRACE 上游](https://github.com/peacezha/TRACE) · [DSH 插件下载](https://github.com/wohaishigechuzhongsheng-hue/bioeyes-dsh-hpclaw/releases)
 
 ## 安装与使用
 

@@ -102,21 +102,37 @@ registerNotificationRoutes(app, (sessionId) => {`);
       await remoteMoveNoClobber({sftp,from,to,execRemote,sessionId});
     },`);
         text = once(text, "const conflictPolicy = (body?.conflictPolicy as string) || 'ask';", "const conflictPolicy = (body?.conflictPolicy as string) || 'skip';");
-        text = once(text, '    const task = await engine.enqueueWithSourceFingerprint(input, sessionId);', `    await teamGuards.assertTransferEnqueueScope(input);
-    const task = await engine.enqueueWithSourceFingerprint({ ...input, teamRemoteIdentity: teamGuards.sessionIdentity(resolveSession(sessionId)) }, sessionId);`);
-        text = once(text, '      const tasks: TransferTask[] = [];\n      for (const input of inputs) {', '      await teamGuards.assertBulkTransferEnqueueScope(inputs);\n      const tasks: TransferTask[] = [];\n      for (const input of inputs) {');
+        text = once(text, `    const task = await engine.enqueueWithSourceFingerprint({
+      ...input, destinationIdentity: destinationIdentity(sessionId),
+    }, sessionId);`, `    await teamGuards.assertTransferEnqueueScope(input);
+    const task = await engine.enqueueWithSourceFingerprint({
+      ...input, destinationIdentity: destinationIdentity(sessionId), teamRemoteIdentity: teamGuards.sessionIdentity(resolveSession(sessionId)),
+    }, sessionId);`);
+        text = once(text, '      const tasks: TransferTask[] = [];', '      await teamGuards.assertBulkTransferEnqueueScope(inputs);\n      const tasks: TransferTask[] = [];');
         for (const rule of ['is required|must be', 'is required|must be|must contain|non-empty']) {
           text = once(text, `      if (/${rule}/.test(message)) {`, `      if ((error as any)?.code === 'TEAM_LOCAL_PATH_DENIED') {
         sendError(res,403,'TEAM_LOCAL_PATH_DENIED','Local file access denied');
       } else if (/${rule}/.test(message)) {`);
         }
-        text = replaceBetween(text, '    const canRebind = allowExplicitRebind && !task?.sessionId;', '    return task;', `    try { if (task && task.sessionId !== sessionId) teamGuards.recoverOwnedTask(task,sessionId,{metadataOnly:req.method==='DELETE'}); }
-    catch { sendError(res,403,'TEAM_LOCAL_PATH_DENIED','Local file access denied; reselect the original directory before resuming'); return undefined; }
-    if (!task || task.sessionId !== sessionId) {
-      sendError(res,404,'TRANSFER_NOT_FOUND','Transfer task not found for this SSH session'); return undefined;
+        text = replaceBetween(text, '    const canRebindLegacy = allowExplicitRebind && !task?.sessionId && !task?.destinationIdentity;', '    return task;', `    let teamRecover = false;
+    if (task && task.sessionId !== sessionId) {
+      try { teamRecover = teamGuards.recoverOwnedTask(task, sessionId, { metadataOnly: req.method === 'DELETE' }); }
+      catch { sendError(res, 403, 'TEAM_LOCAL_PATH_DENIED', 'Local file access denied; reselect the original directory before resuming'); return undefined; }
     }
+    const canRebindLegacy = allowExplicitRebind && !task?.sessionId && !task?.destinationIdentity;
+    const canRebind = canRecover || canRebindLegacy || teamRecover;
+    if (!task || (task.sessionId !== sessionId && !canRebind)) {
+      sendError(res, 404, 'TRANSFER_NOT_FOUND', 'Transfer task not found for this SSH session');
+      return undefined;
+    }
+    // 调用方可额外提交 profileId 做严格身份核对；旧客户端的显式 resume 本身即重绑意图。
+    if (canRebind && req.body?.profileId !== undefined && req.body.profileId !== task.profileId) {
+      sendError(res, 403, 'TRANSFER_PROFILE_MISMATCH', 'Transfer task belongs to a different host profile');
+      return undefined;
+    }
+    if (canRecover) task.sessionId = sessionId;
 `);
-        text = once(text, 'engine.list().filter(task => task.sessionId === sessionId)', 'engine.list().filter(task => task.sessionId === sessionId || teamGuards.canRecoverTask(task,sessionId))');
+        text = once(text, '      if (identity && task.destinationIdentity === identity && task.direction !== \'remote-copy\'\n        && (!task.sessionId || !resolveSession(task.sessionId))\n        && (task.state === \'paused\' || task.state === \'failed\')) {\n        return [{ ...task, sessionId }];\n      }\n      return [];\n    });', '      if (identity && task.destinationIdentity === identity && task.direction !== \'remote-copy\'\n        && (!task.sessionId || !resolveSession(task.sessionId))\n        && (task.state === \'paused\' || task.state === \'failed\')) {\n        return [{ ...task, sessionId }];\n      }\n      if (teamGuards.canRecoverTask(task, sessionId)) return [{ ...task, sessionId }];\n      return [];\n    });');
         text = once(text, '    const removed = engine.clearCompleted(task => task.sessionId === sessionId);', `    const requestedIds = Array.isArray(req.body?.transferIds) ? new Set(req.body.transferIds) : null;
     const removed = engine.clearCompleted(task => task.sessionId === sessionId && (!requestedIds || requestedIds.has(task.id)));`);
         return text;
@@ -151,12 +167,14 @@ registerNotificationRoutes(app, (sessionId) => {`);
         await this.validateSourceFingerprint(task);
         if ((task as any).teamSourceFingerprint) await validateTransferSource(task,this.adapter,()=>saveTasks([...this.tasks.values()]),signal);
         await finalizeTransferDestination({ task, adapter: this.adapter, signal, persist: () => saveTasks([...this.tasks.values()]) });`);
-        return once(text, '      await this.adapter.remoteRename(task.temporaryPath, task.localPath, dst);', '      await finalizeTransferDestination({ task, adapter: this.adapter, signal, persist: () => saveTasks([...this.tasks.values()]) });');
+        // 1.9.7 moves the final rename into commitDestination(task); the non-direct path
+        // already reuses finalizeTransferDestination above, so no extra inline rename remains.
+        return text;
       }));
       build.onLoad(...routeFile('dshSidecar', () => 'export const SDK_CHANNEL_SENTINEL="sdk+stdio://disabled";export const getSidecarStatus=()=>({status:"stopped",reason:"Official DSH runtime is shared",restarts:0});export const getSidecarClient=()=>undefined;export const ensureSidecar=async()=>({ok:false,reason:"Sidecar disabled"});export function stopSidecar() {}'));
       build.onLoad(...routeFile('contextBuilder', text => {
         text = once(text, "const label = (source?: string) => source === 'system' || source === 'lsf' || source === 'donau'\n    ? '[TRUSTED POLICY]'\n    : '[REFERENCE ONLY]';", "const label = (_source?: string) => '[REFERENCE ONLY]';");
-        return once(text, "budget.request('skills', 28000)", "budget.request('skills', 6000)");
+        return once(text, "budget.request('skills', isCompactWindow ? 6000 : 18000)", "budget.request('skills', 6000)");
       }));
     },
   };

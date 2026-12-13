@@ -35,9 +35,14 @@ function copyTree(from, to, excludedEntries = []) {
     else if (row.isFile() && !row.name.endsWith('.pyc') && !payloadMetadataExclusions.has(row.name)) write(dst, fs.readFileSync(src));
   }
 }
-if (execFileSync('git', ['rev-parse', 'HEAD'], { cwd: source, encoding: 'utf8' }).trim() !== upstream.commit) throw new Error('Unexpected HPClaw commit');
-const trackedChanges = execFileSync('git', ['diff', '--name-only', '-z', 'HEAD', '--', 'server.ts', 'server', 'src', 'shared', 'LICENSE', 'package-lock.json', 'electron/remote-edit-sessions.cjs'], { cwd: source, encoding: 'utf8' }).split('\0');
-if (trackedChanges.some(file => file && !file.endsWith('.pyc'))) throw new Error('Upstream source has tracked changes');
+// Dev-only: allow building from an extracted source tree without a matching git checkout.
+// Production/pinned builds keep the strict commit and clean-tree checks.
+const devSkipGit = process.env.TRACE_DEV_SKIP_GIT === '1';
+if (!devSkipGit) {
+  if (execFileSync('git', ['rev-parse', 'HEAD'], { cwd: source, encoding: 'utf8' }).trim() !== upstream.commit) throw new Error('Unexpected HPClaw commit');
+  const trackedChanges = execFileSync('git', ['diff', '--name-only', '-z', 'HEAD', '--', 'server.ts', 'server', 'src', 'shared', 'LICENSE', 'package-lock.json', 'electron/remote-edit-sessions.cjs'], { cwd: source, encoding: 'utf8' }).split('\0');
+  if (trackedChanges.some(file => file && !file.endsWith('.pyc'))) throw new Error('Upstream source has tracked changes');
+}
 if (sha(fs.readFileSync(path.join(source, 'package-lock.json'))) !== upstream.packageLockSha256) throw new Error('HPClaw lock hash changed');
 fs.mkdirSync(path.join(staging, 'tmp'), { recursive: true });
 process.env.TEMP = path.join(staging, 'tmp');
@@ -131,6 +136,9 @@ const backendPlugin = {
     });
     build.onLoad({ filter: /serverAiProfile\.ts$/ }, args => ({ contents: 'export { saveServerAiProfile, loadServerAiProfile } from ' + JSON.stringify(path.join(here, 'server-profile.mjs')) + ';', loader: 'ts', resolveDir: path.dirname(args.path) }));
     build.onLoad({ filter: /dshAgentRunner\.ts$/ }, () => ({ contents: 'export async function runDshAgent() { return "fallback"; }', loader: 'ts' }));
+    // LangGraph multi-engine is intentionally not ported into the DSH plugin; stub it so the
+    // bundle never pulls @langchain/* and its transitive tiktoken/json-schema dependencies.
+    build.onLoad({ filter: /langgraphRunner\.ts$/ }, () => ({ contents: 'export async function runLangGraphAgent(): Promise<never> { throw new Error("LangGraph engine is disabled in the DSH build"); }', loader: 'ts' }));
     build.onLoad({ filter: /skillInstaller\.ts$/ }, args => ({ contents: once(read(args.path), "import * as tar from 'tar';", 'import * as tar from ' + tarReader + ';'), loader: 'ts', resolveDir: path.dirname(args.path) }));
     build.onLoad({ filter: /localWorkspace\.ts$/ }, args => {
       let text=read(args.path);
@@ -141,7 +149,9 @@ const backendPlugin = {
       if(text.split(readTarget).length-1!==2)throw new Error('Local workspace read/list anchors changed');
       text=text.replaceAll(readTarget,readTarget+'\n  assertTeamWorkspacePath(target);');
       text=once(text,'  const dirents = fs.readdirSync(target, { withFileTypes: true });','  const dirents = filterTeamWorkspaceEntries(target,fs.readdirSync(target, { withFileTypes: true }));');
-      text=once(text,'  const target = resolveWorkspaceEntry(root, relPath);','  const target = resolveWorkspaceEntry(root, relPath);\n  assertTeamWorkspacePath(target,{write:true,allowMissing:true});');
+      const plainTarget='  const target = resolveWorkspaceEntry(root, relPath);';
+      if(text.split(plainTarget).length-1!==2)throw new Error('Local workspace write/edit anchors changed');
+      text=text.replaceAll(plainTarget,plainTarget+'\n  assertTeamWorkspacePath(target,{write:true,allowMissing:true});');
       text=once(text,'  fs.mkdirSync(path.dirname(target), { recursive: true });','  assertTeamWorkspacePath(path.dirname(target),{write:true,allowMissing:true});\n  fs.mkdirSync(path.dirname(target), { recursive: true });');
       return { contents:text,loader:'ts',resolveDir:path.dirname(args.path) };
     });

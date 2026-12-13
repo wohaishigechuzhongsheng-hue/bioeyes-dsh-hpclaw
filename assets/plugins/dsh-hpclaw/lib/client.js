@@ -10744,7 +10744,7 @@ function Workbench({ current, returnToConversation }) {
             h7(
               Badge,
               { tone: bridgeInfo.tone },
-              bridgeInfo.phase === "ready" ? `\u5DF2\u5C31\u7EEA (v${text(bridge?.upstreamVersion || "0.5.18")})` : bridgeInfo.phase === "stopped" ? "\u6309\u9700\u81EA\u52A8\u542F\u52A8" : bridgeInfo.label
+              bridgeInfo.phase === "ready" ? `\u5DF2\u5C31\u7EEA (v${text(bridge?.upstreamVersion || "1.9.7")})` : bridgeInfo.phase === "stopped" ? "\u6309\u9700\u81EA\u52A8\u542F\u52A8" : bridgeInfo.label
             )
           ),
           h7(
