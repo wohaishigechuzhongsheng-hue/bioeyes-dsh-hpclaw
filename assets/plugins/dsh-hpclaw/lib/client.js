@@ -5940,6 +5940,34 @@ function sortFileEntries(entries) {
     return String(a?.name || "").localeCompare(String(b?.name || ""), "zh-CN", { numeric: true, sensitivity: "base" });
   });
 }
+var TRANSFER_CONFLICT_STATES = ["conflict", "conflicted", "pending-conflict", "pending_conflict", "awaiting-conflict"];
+var TRANSFER_CONFLICT_ERROR_PATTERN = /TRANSFER_TARGET_EXISTS|EEXIST|already exists|目标文件已存在|同名文件|文件已存在|冲突/i;
+function transferConflictInfo(task) {
+  if (!task || typeof task !== "object") return null;
+  const state = typeof task.state === "string" ? task.state : "";
+  const stateHit = TRANSFER_CONFLICT_STATES.includes(state);
+  const rawFlag = task.conflict ?? task.pendingConflict ?? task.hasConflict ?? task.pending_conflict;
+  const flagHit = rawFlag === true || rawFlag && typeof rawFlag === "object" || typeof rawFlag === "string" && rawFlag.trim() !== "" && !["none", "false", "0", "resolved"].includes(rawFlag.trim().toLowerCase());
+  const outcome = typeof task.conflictOutcome === "string" ? task.conflictOutcome : "";
+  const outcomeHit = outcome === "skipped" || task.preservedExisting === true;
+  const message = String(
+    task.error || task.message || (rawFlag && typeof rawFlag === "object" ? rawFlag.message : "") || ""
+  );
+  const messageHit = TRANSFER_CONFLICT_ERROR_PATTERN.test(message);
+  if (!stateHit && !flagHit && !outcomeHit && !messageHit) return null;
+  const detail = typeof rawFlag === "string" ? rawFlag : rawFlag?.message || rawFlag?.detail || rawFlag?.reason || task.conflictReason || task.conflictMessage || "";
+  return {
+    state: stateHit ? state : "",
+    outcome,
+    preserved: task.preservedExisting === true,
+    summary: String(detail || message || "\u76EE\u6807\u4F4D\u7F6E\u5DF2\u5B58\u5728\u540C\u540D\u6587\u4EF6\uFF0C\u672C\u6B21\u4F20\u8F93\u672A\u8986\u76D6\u539F\u6587\u4EF6\u3002")
+  };
+}
+function canOverwriteTransferConflict(task) {
+  if (!task || typeof task !== "object") return false;
+  const direction = task.direction === "upload" || task.direction === "download" ? task.direction : "";
+  return Boolean(direction && task.localPath && task.remotePath);
+}
 function isFailedJobStatus(status) {
   return ["EXIT", "F", "TO", "CA", "failed", "error", "cancelled"].includes(String(status || ""));
 }
@@ -6042,6 +6070,8 @@ function FilesPage({
   const [transfersError, setTransfersError] = (0, import_react4.useState)("");
   const [transferBusy, setTransferBusy] = (0, import_react4.useState)(false);
   const [transferConfirmModal, setTransferConfirmModal] = (0, import_react4.useState)(null);
+  const [transferBatchLabel, setTransferBatchLabel] = (0, import_react4.useState)("");
+  const [batchCancelConfirm, setBatchCancelConfirm] = (0, import_react4.useState)(false);
   const [listLimit, setListLimit] = (0, import_react4.useState)(LIST_PAGE_SIZE);
   const lastConsumedPreviewSeq = (0, import_react4.useRef)(0);
   const lastConsumedModeSeq = (0, import_react4.useRef)(0);
@@ -6171,6 +6201,8 @@ function FilesPage({
       setTransfersState({ sshSessionId: resolvedSshId, items: [], loaded: false, error: "" });
       setTransfersError("");
       setTransferConfirmModal(null);
+      setTransferBatchLabel("");
+      setBatchCancelConfirm(false);
     }
     if (prev && prev !== resolvedSshId) {
       const nextHome = selectedSession?.home || "";
@@ -6962,6 +6994,134 @@ function FilesPage({
       if (mountedRef.current && !controller.signal.aborted) setTransferBusy(false);
     }
   }
+  async function handleTransferBatch(batchAction) {
+    const reqSshId = resolvedSshId;
+    if (!reqSshId || !transfersReadyForSession || transferBusy || transferBatchLabel || transfersState.sshSessionId !== reqSshId || latestSshIdRef.current !== reqSshId) {
+      return;
+    }
+    if (batchAction === "clearCompleted") {
+      await handleTransferControl("clearCompleted");
+      return;
+    }
+    const action = batchAction === "retryAll" ? "retry" : "cancel";
+    const targets = transfers.filter((task) => task && task.id && (!task.sessionId || task.sessionId === reqSshId) && (action === "retry" ? ["failed", "cancelled"].includes(task.state) : ["queued", "running", "paused", "retrying"].includes(task.state)));
+    if (targets.length === 0) return;
+    const label = action === "retry" ? "\u5168\u90E8\u91CD\u8BD5" : "\u5168\u90E8\u53D6\u6D88";
+    transferActionControllerRef.current?.abort();
+    const controller = new AbortController();
+    transferActionControllerRef.current = controller;
+    setTransferBusy(true);
+    setTransferBatchLabel(`${label} 0/${targets.length}`);
+    setTransfersError("");
+    let done = 0;
+    let failed = 0;
+    let firstError = "";
+    try {
+      for (let index = 0; index < targets.length; index += 1) {
+        if (controller.signal.aborted || !mountedRef.current) break;
+        if (latestSshIdRef.current !== reqSshId) break;
+        try {
+          await postJson("global/transfers", {
+            action,
+            sshSessionId: reqSshId,
+            transferId: targets[index].id
+          }, controller.signal);
+          done += 1;
+        } catch (error) {
+          failed += 1;
+          if (!firstError) firstError = errText(error);
+        }
+        if (mountedRef.current && !controller.signal.aborted) {
+          setTransferBatchLabel(`${label} ${index + 1}/${targets.length}`);
+        }
+      }
+    } finally {
+      if (mountedRef.current) {
+        setTransferBusy(false);
+        setTransferBatchLabel("");
+      }
+    }
+    if (!mountedRef.current || controller.signal.aborted) return;
+    if (done > 0) researchStore.bumpRevision({ topic: "transfers" });
+    if (failed > 0) {
+      onShowToast("error", `${label}\uFF1A\u6210\u529F ${done} \u9879\uFF0C\u5931\u8D25 ${failed} \u9879${firstError ? `\uFF08${firstError}\uFF09` : ""}`);
+    } else {
+      onShowToast("ok", `${label}\uFF1A\u5DF2\u5904\u7406 ${done} \u9879\u4F20\u8F93\u4EFB\u52A1\u3002`);
+    }
+  }
+  async function handleTransferConflictResolve(task, resolution) {
+    const reqSshId = resolvedSshId;
+    if (!task || !task.id || !reqSshId || !transfersReadyForSession || transferBusy) return;
+    if (transfersState.sshSessionId !== reqSshId || latestSshIdRef.current !== reqSshId) return;
+    if (task.sessionId && task.sessionId !== reqSshId) return;
+    const active = ["queued", "running", "paused", "retrying"].includes(task.state);
+    transferActionControllerRef.current?.abort();
+    const controller = new AbortController();
+    transferActionControllerRef.current = controller;
+    setTransferBusy(true);
+    setTransfersError("");
+    try {
+      if (resolution === "skip") {
+        if (active) {
+          await postJson("global/transfers", {
+            action: "cancel",
+            sshSessionId: reqSshId,
+            transferId: task.id
+          }, controller.signal);
+          if (controller.signal.aborted || !mountedRef.current) return;
+          researchStore.bumpRevision({ topic: "transfers" });
+          onShowToast("ok", "\u5DF2\u8DF3\u8FC7\u8BE5\u4F20\u8F93\uFF1A\u76EE\u6807\u4F4D\u7F6E\u7684\u539F\u6587\u4EF6\u4FDD\u6301\u4E0D\u53D8\u3002");
+        } else if (["failed", "cancelled"].includes(task.state)) {
+          await postJson("global/transfers", {
+            action: "remove",
+            sshSessionId: reqSshId,
+            transferId: task.id
+          }, controller.signal);
+          if (controller.signal.aborted || !mountedRef.current) return;
+          researchStore.bumpRevision({ topic: "transfers" });
+          onShowToast("ok", "\u5DF2\u4FDD\u7559\u76EE\u6807\u4F4D\u7F6E\u7684\u539F\u6587\u4EF6\uFF0C\u5E76\u6E05\u7406\u8FD9\u6761\u51B2\u7A81\u4EFB\u52A1\u8BB0\u5F55\u3002");
+        } else {
+          onShowToast("ok", "\u5DF2\u4FDD\u7559\u76EE\u6807\u4F4D\u7F6E\u7684\u539F\u6587\u4EF6\uFF0C\u672A\u8986\u76D6\u4EFB\u4F55\u5185\u5BB9\u3002");
+        }
+        return;
+      }
+      const direction = task.direction === "upload" ? "upload" : task.direction === "download" ? "download" : "";
+      if (!direction || !task.localPath || !task.remotePath) {
+        onShowToast("error", "\u8BE5\u4EFB\u52A1\u7F3A\u5C11\u53EF\u91CD\u65B0\u53D1\u8D77\u7684\u8DEF\u5F84\u4FE1\u606F\uFF0C\u65E0\u6CD5\u6267\u884C\u8986\u76D6\uFF1B\u8BF7\u5148\u79FB\u9664\u8BB0\u5F55\u540E\u91CD\u65B0\u53D1\u8D77\u4F20\u8F93\u3002");
+        return;
+      }
+      if (active) {
+        try {
+          await postJson("global/transfers", {
+            action: "cancel",
+            sshSessionId: reqSshId,
+            transferId: task.id
+          }, controller.signal);
+        } catch {
+        }
+      }
+      const totalBytes = Number(task.totalBytes);
+      await postJson("global/transfers", {
+        action: direction,
+        sshSessionId: reqSshId,
+        localPath: task.localPath,
+        remotePath: task.remotePath,
+        conflictPolicy: "overwrite",
+        confirmOverwrite: true,
+        ...Number.isFinite(totalBytes) && totalBytes > 0 ? { totalBytes } : {}
+      }, controller.signal);
+      if (controller.signal.aborted || !mountedRef.current) return;
+      researchStore.bumpRevision({ topic: "transfers" });
+      const nameHint = String(direction === "upload" ? task.localPath : task.remotePath || "").split(/[\\/]/).at(-1) || task.id;
+      onShowToast("ok", `\u5DF2\u6309\u300C\u8986\u76D6\u300D\u7B56\u7565\u91CD\u65B0\u53D1\u8D77${direction === "upload" ? "\u4E0A\u4F20" : "\u4E0B\u8F7D"}\uFF1A${nameHint}`);
+    } catch (error) {
+      if (!controller.signal.aborted && mountedRef.current && latestSshIdRef.current === reqSshId) {
+        onShowToast("error", `\u51B2\u7A81\u5904\u7406\u5931\u8D25\uFF1A${errText(error)}`);
+      }
+    } finally {
+      if (mountedRef.current && !controller.signal.aborted) setTransferBusy(false);
+    }
+  }
   const jobsReadyForSession = Boolean(
     resolvedSshId && !sshLoading && clusterJobsState.loaded && clusterJobsState.sshSessionId === resolvedSshId
   );
@@ -7003,8 +7163,12 @@ function FilesPage({
   const transfers = transfersReadyForSession ? transfersState.items.filter((t) => t && (!t.sessionId || t.sessionId === resolvedSshId)) : [];
   const activeTransfers = transfers.filter((t) => ["queued", "running", "retrying"].includes(t.state));
   const pausedTransfers = transfers.filter((t) => t.state === "paused");
+  const retryableTransfers = transfers.filter((t) => ["failed", "cancelled"].includes(t.state));
+  const cancellableTransfers = transfers.filter((t) => ["queued", "running", "paused", "retrying"].includes(t.state));
+  const completedTransfers = transfers.filter((t) => ["completed", "cancelled"].includes(t.state));
   const leadTransfer = activeTransfers[0] || pausedTransfers[0] || transfers[0] || null;
   const hasCompletedTransfers = transfersReadyForSession && transfers.some((t) => ["completed", "cancelled"].includes(t.state));
+  const transferBatchBusy = transferBusy || Boolean(transferBatchLabel);
   const renderClusterStrip = () => h4(
     "div",
     { className: "bioeyes-cluster-strip", "aria-label": "\u96C6\u7FA4\u5FEB\u6377\u680F" },
@@ -7932,6 +8096,45 @@ ${jobLogText}` : ""
       )
     )
   );
+  const renderTransferBatchBar = () => {
+    if (!transfersReadyForSession) return null;
+    const disabled = transferBatchBusy;
+    return h4(
+      "div",
+      {
+        className: "bioeyes-row",
+        style: { gap: "6px", flexWrap: "wrap" },
+        role: "toolbar",
+        "aria-label": "\u4F20\u8F93\u961F\u5217\u6279\u91CF\u64CD\u4F5C"
+      },
+      h4("button", {
+        type: "button",
+        className: "bioeyes-btn-compact",
+        disabled: disabled || retryableTransfers.length === 0,
+        title: retryableTransfers.length === 0 ? "\u5F53\u524D\u6CA1\u6709\u5931\u8D25\u6216\u5DF2\u53D6\u6D88\u7684\u4F20\u8F93\u4EFB\u52A1" : `\u4F9D\u6B21\u91CD\u8BD5 ${retryableTransfers.length} \u9879\u5931\u8D25/\u5DF2\u53D6\u6D88\u4EFB\u52A1`,
+        onClick: () => {
+          void handleTransferBatch("retryAll");
+        }
+      }, `\u5168\u90E8\u91CD\u8BD5${retryableTransfers.length > 0 ? ` (${retryableTransfers.length})` : ""}`),
+      h4("button", {
+        type: "button",
+        className: "bioeyes-btn-danger bioeyes-btn-compact",
+        disabled: disabled || cancellableTransfers.length === 0,
+        title: cancellableTransfers.length === 0 ? "\u5F53\u524D\u6CA1\u6709\u6392\u961F\u3001\u4F20\u8F93\u4E2D\u3001\u91CD\u8BD5\u4E2D\u6216\u5DF2\u6682\u505C\u7684\u4EFB\u52A1" : `\u4F9D\u6B21\u53D6\u6D88 ${cancellableTransfers.length} \u9879\u8FDB\u884C\u4E2D\u7684\u4EFB\u52A1`,
+        onClick: () => setBatchCancelConfirm(true)
+      }, `\u5168\u90E8\u53D6\u6D88${cancellableTransfers.length > 0 ? ` (${cancellableTransfers.length})` : ""}`),
+      h4("button", {
+        type: "button",
+        className: "bioeyes-btn-compact",
+        disabled: disabled || completedTransfers.length === 0,
+        title: completedTransfers.length === 0 ? "\u5F53\u524D\u6CA1\u6709\u5DF2\u5B8C\u6210\u6216\u5DF2\u53D6\u6D88\u7684\u8BB0\u5F55" : `\u4ECE\u961F\u5217\u4E2D\u79FB\u9664 ${completedTransfers.length} \u9879\u5DF2\u5B8C\u6210/\u5DF2\u53D6\u6D88\u8BB0\u5F55`,
+        onClick: () => {
+          void handleTransferBatch("clearCompleted");
+        }
+      }, `\u6E05\u7A7A\u5DF2\u5B8C\u6210${completedTransfers.length > 0 ? ` (${completedTransfers.length})` : ""}`),
+      transferBatchLabel && h4("span", { className: "bioeyes-muted", role: "status" }, `${transferBatchLabel}\u2026`)
+    );
+  };
   const renderTransferStrip = () => {
     const leadTotal = Number(leadTransfer?.totalBytes) || 0;
     const leadDone = Number(leadTransfer?.transferredBytes) || 0;
@@ -8010,6 +8213,7 @@ ${jobLogText}` : ""
         transfersError && h4("p", { role: "alert", style: { margin: 0 } }, transfersError),
         transfersLoading && !transfersReadyForSession && h4("p", { role: "status", className: "bioeyes-muted", style: { margin: 0 } }, "\u6B63\u5728\u540C\u6B65\u5F53\u524D\u96C6\u7FA4\u4F20\u8F93\u961F\u5217\u2026"),
         transfersReadyForSession && transfers.length === 0 && h4("p", { className: "bioeyes-muted", style: { margin: 0 } }, "\u5F53\u524D\u6CA1\u6709\u4F20\u8F93\u8BB0\u5F55\u3002"),
+        renderTransferBatchBar(),
         ...transfers.slice(0, listLimit).map((task) => {
           const total = Number(task.totalBytes) || 0;
           const done = Number(task.transferredBytes) || 0;
@@ -8017,6 +8221,7 @@ ${jobLogText}` : ""
           const fillClass = task.state === "completed" ? "bioeyes-progress-fill-ok" : task.state === "failed" ? "bioeyes-progress-fill-error" : task.state === "paused" ? "bioeyes-progress-fill-warn" : "";
           const speedStr = formatSpeed(task.bytesPerSecond);
           const dirLabel = task.direction === "download" ? "\u4E0B\u8F7D" : task.direction === "remote-copy" ? "\u8FDC\u7AEF\u590D\u5236" : "\u4E0A\u4F20";
+          const conflict = transferConflictInfo(task);
           return h4(
             "div",
             { key: task.id, className: "bioeyes-card-subtle bioeyes-stack" },
@@ -8028,6 +8233,7 @@ ${jobLogText}` : ""
                 { className: "bioeyes-row" },
                 h4(Badge, { tone: "info" }, dirLabel),
                 h4(Badge, { tone: statusTone(task.state) }, humanizeTransferState(task.state)),
+                conflict && h4(Badge, { tone: "warn" }, "\u51B2\u7A81"),
                 h4("span", { className: "bioeyes-mono" }, rawText(task.direction === "download" ? task.remotePath : task.localPath))
               ),
               h4(
@@ -8072,6 +8278,34 @@ ${jobLogText}` : ""
               h4("div", { className: `bioeyes-progress-fill ${fillClass}`, style: { width: `${pct}%` } })
             ),
             h4("div", { className: "bioeyes-muted bioeyes-mono" }, `${rawText(task.localPath)} \u2194 ${rawText(task.remotePath)}`),
+            conflict && h4(
+              "div",
+              { className: "bioeyes-notice bioeyes-stack", style: { gap: "4px" } },
+              h4("strong", {}, "\u540C\u540D\u6587\u4EF6\u51B2\u7A81\uFF1A\u76EE\u6807\u4F4D\u7F6E\u5DF2\u5B58\u5728\u6587\u4EF6"),
+              h4("p", { className: "bioeyes-muted", style: { margin: 0 } }, rawText(conflict.summary)),
+              h4(
+                "div",
+                { className: "bioeyes-row", style: { gap: "6px" } },
+                h4("button", {
+                  type: "button",
+                  className: "bioeyes-btn-compact",
+                  disabled: transferBatchBusy,
+                  title: "\u4FDD\u7559\u76EE\u6807\u4F4D\u7F6E\u7684\u539F\u6587\u4EF6\uFF0C\u653E\u5F03\u8FD9\u6761\u4F20\u8F93",
+                  onClick: () => {
+                    void handleTransferConflictResolve(task, "skip");
+                  }
+                }, "\u8DF3\u8FC7"),
+                h4("button", {
+                  type: "button",
+                  className: "bioeyes-btn-danger bioeyes-btn-compact",
+                  disabled: transferBatchBusy || !canOverwriteTransferConflict(task),
+                  title: canOverwriteTransferConflict(task) ? "\u7528\u672C\u6B21\u4F20\u8F93\u8986\u76D6\u76EE\u6807\u4F4D\u7F6E\u7684\u540C\u540D\u6587\u4EF6\uFF08\u4E0D\u53EF\u64A4\u9500\uFF09" : "\u4EC5\u4E0A\u4F20/\u4E0B\u8F7D\u4EFB\u52A1\u53EF\u91CD\u65B0\u53D1\u8D77\u8986\u76D6\uFF1B\u8BF7\u79FB\u9664\u8BB0\u5F55\u540E\u91CD\u65B0\u53D1\u8D77",
+                  onClick: () => {
+                    void handleTransferConflictResolve(task, "overwrite");
+                  }
+                }, "\u8986\u76D6")
+              )
+            ),
             task.error && h4("p", { role: "alert", style: { margin: 0 } }, rawText(task.error))
           );
         }),
@@ -8629,6 +8863,22 @@ ${jobLogText}` : ""
     renderSshModal(),
     renderTransferConfirmModal(),
     h4(ConfirmModal, {
+      open: batchCancelConfirm,
+      title: "\u786E\u8BA4\u53D6\u6D88\u5168\u90E8\u8FDB\u884C\u4E2D\u7684\u4F20\u8F93\uFF1F",
+      description: "\u5C06\u9010\u6761\u53D6\u6D88\u5F53\u524D\u96C6\u7FA4\u961F\u5217\u4E2D\u6392\u961F\u3001\u4F20\u8F93\u4E2D\u3001\u91CD\u8BD5\u4E2D\u4E0E\u5DF2\u6682\u505C\u7684\u4EFB\u52A1\uFF1B\u5DF2\u4F20\u8F93\u7684\u5B57\u8282\u4F1A\u4FDD\u7559\u5728\u4E34\u65F6\u6587\u4EF6\u91CC\uFF0C\u4F46\u4E0D\u4F1A\u7EE7\u7EED\u4F20\u8F93\u3002",
+      details: `${cancellableTransfers.length} \u9879\u4EFB\u52A1\u5F85\u53D6\u6D88`,
+      confirmLabel: "\u5168\u90E8\u53D6\u6D88",
+      danger: true,
+      busy: transferBatchBusy,
+      onConfirm: () => {
+        setBatchCancelConfirm(false);
+        void handleTransferBatch("cancelAll");
+      },
+      onCancel: () => {
+        if (!transferBatchBusy) setBatchCancelConfirm(false);
+      }
+    }),
+    h4(ConfirmModal, {
       open: Boolean(hostKeyPrompt),
       title: hostKeyPrompt?.mismatch ? "\u8B66\u544A\uFF1ASSH \u4E3B\u673A\u6307\u7EB9\u53D1\u751F\u53D8\u5316" : "\u9996\u6B21\u8FDE\u63A5\uFF1A\u8BF7\u6838\u5BF9 SSH \u4E3B\u673A\u6307\u7EB9",
       description: hostKeyPrompt?.error || "\u8BF7\u4E0E\u96C6\u7FA4\u7BA1\u7406\u5458\u6838\u5BF9\u4EE5\u4E0B SHA-256 \u4E3B\u673A\u6307\u7EB9\u540E\u518D\u786E\u8BA4\u4FE1\u4EFB\u3002",
@@ -8788,6 +9038,9 @@ function LibraryPage({
   const [selectedTemplateId, setSelectedTemplateId] = (0, import_react6.useState)("");
   const [templateViewMode, setTemplateViewMode] = (0, import_react6.useState)("zh");
   const templatesBackendReady = bridgeInfo.phase === "ready";
+  const [wfRunParams, setWfRunParams] = (0, import_react6.useState)({});
+  const [wfRunJson, setWfRunJson] = (0, import_react6.useState)({});
+  const [wfRunOp, setWfRunOp] = (0, import_react6.useState)({ templateId: "", busy: "", error: "", preflightText: "", run: null, status: null, statusError: "", log: null });
   const [retrievalSearch, setRetrievalSearch] = (0, import_react6.useState)({ query: "", official: false, scope: "", api: false });
   const [retrievalRefresh, setRetrievalRefresh] = (0, import_react6.useState)(0);
   const [retrievalState, setRetrievalState] = (0, import_react6.useState)(null);
@@ -9844,6 +10097,195 @@ ${skillContent}`
               const tplStages = Array.isArray(selectedTemplate.stages) ? selectedTemplate.stages : [];
               const tplPrompts = Array.isArray(selectedTemplate.samplePrompts) ? selectedTemplate.samplePrompts : [];
               const stepsArr = Array.isArray(selectedTemplate.steps) ? selectedTemplate.steps : [];
+              const runTemplateId = String(selectedTemplate.id || "");
+              const rawParamSchema = (() => {
+                const p1 = selectedTemplate.parameters;
+                if (p1 && (Array.isArray(p1) || typeof p1 === "object")) return p1;
+                const p2 = selectedTemplate.params;
+                if (p2 && (Array.isArray(p2) || typeof p2 === "object")) return p2;
+                return null;
+              })();
+              const hasParamSchema = Boolean(rawParamSchema && (Array.isArray(rawParamSchema) ? rawParamSchema.length > 0 : Object.keys(rawParamSchema).length > 0));
+              const runParamDefs = !hasParamSchema ? [] : Array.isArray(rawParamSchema) ? rawParamSchema.map((p, idx) => {
+                if (typeof p === "string") return { name: p, label: p, description: "", required: true, type: "text", defaultValue: "" };
+                const spec = p && typeof p === "object" ? p : {};
+                return {
+                  name: String(spec.name || spec.id || spec.key || `param${idx + 1}`),
+                  label: String(spec.label || spec.name || `\u53C2\u6570 ${idx + 1}`),
+                  description: String(spec.description || spec.help || spec.placeholder || ""),
+                  required: spec.required !== false,
+                  type: spec.type ? String(spec.type) : "text",
+                  defaultValue: spec.defaultValue !== void 0 && spec.defaultValue !== null ? String(spec.defaultValue) : ""
+                };
+              }).filter((p) => p.name) : Object.entries(rawParamSchema).map(([name2, spec]) => {
+                if (spec && typeof spec === "object" && !Array.isArray(spec)) {
+                  return {
+                    name: name2,
+                    label: String(spec.label || name2),
+                    description: String(spec.description || spec.help || spec.placeholder || ""),
+                    required: spec.required !== false,
+                    type: spec.type ? String(spec.type) : "text",
+                    defaultValue: spec.defaultValue !== void 0 && spec.defaultValue !== null ? String(spec.defaultValue) : spec.default !== void 0 && spec.default !== null ? String(spec.default) : ""
+                  };
+                }
+                return { name: name2, label: name2, description: "", required: true, type: "text", defaultValue: spec !== void 0 && spec !== null ? String(spec) : "" };
+              }).filter((p) => p.name);
+              const runStoredParams = wfRunParams && wfRunParams[runTemplateId] || {};
+              const runParamValue = (def) => Object.prototype.hasOwnProperty.call(runStoredParams, def.name) ? runStoredParams[def.name] : def.defaultValue || "";
+              const setRunParamValue = (name2, value) => setWfRunParams((prev) => ({ ...prev, [runTemplateId]: { ...prev && prev[runTemplateId] || {}, [name2]: value } }));
+              const runJsonDraft = wfRunJson && wfRunJson[runTemplateId] || "";
+              const setRunJsonDraft = (value) => setWfRunJson((prev) => ({ ...prev, [runTemplateId]: value }));
+              const runOpSameTpl = wfRunOp && wfRunOp.templateId === runTemplateId;
+              const runOpBusy = runOpSameTpl ? wfRunOp.busy : "";
+              const runOpError = runOpSameTpl ? wfRunOp.error : "";
+              const runOpPreflight = runOpSameTpl ? wfRunOp.preflightText : "";
+              const runOpRun = runOpSameTpl ? wfRunOp.run : null;
+              const runOpStatus = runOpSameTpl ? wfRunOp.status : null;
+              const runOpStatusError = runOpSameTpl ? wfRunOp.statusError : "";
+              const runOpLog = runOpSameTpl ? wfRunOp.log : null;
+              const patchRunOp = (patch) => setWfRunOp((prev) => ({
+                templateId: runTemplateId,
+                busy: "",
+                error: "",
+                preflightText: "",
+                run: null,
+                status: null,
+                statusError: "",
+                log: null,
+                ...prev && prev.templateId === runTemplateId ? prev : {},
+                ...patch
+              }));
+              const resolveRunSshId = () => {
+                const sessions = Array.isArray(overview?.ssh?.sessions) ? overview.ssh.sessions : [];
+                const connected = sessions.filter((s) => s && (!s.state || s.state === "connected"));
+                const preferred = shared?.selectedSshSessionId;
+                if (preferred && connected.some((s) => s.sessionId === preferred)) return preferred;
+                return connected[0]?.sessionId || "";
+              };
+              const collectRunParams = () => {
+                if (hasParamSchema) {
+                  const out2 = {};
+                  runParamDefs.forEach((def) => {
+                    const value = runParamValue(def);
+                    if (value !== void 0 && value !== null && String(value).trim() !== "") out2[def.name] = String(value);
+                  });
+                  return out2;
+                }
+                const draft = runJsonDraft.trim();
+                if (!draft) return {};
+                let parsed;
+                try {
+                  parsed = JSON.parse(draft);
+                } catch (error) {
+                  throw new Error(`\u53C2\u6570 JSON \u89E3\u6790\u5931\u8D25\uFF1A${error && error.message ? error.message : "\u683C\u5F0F\u4E0D\u6B63\u786E"}`);
+                }
+                if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) throw new Error('\u53C2\u6570 JSON \u5FC5\u987B\u662F\u4E00\u4E2A\u5BF9\u8C61\uFF0C\u4F8B\u5982 {"\u53C2\u6570\u540D": "\u503C"}');
+                const out = {};
+                Object.entries(parsed).forEach(([key, value]) => {
+                  if (value !== void 0 && value !== null) out[String(key)] = typeof value === "string" ? value : JSON.stringify(value);
+                });
+                return out;
+              };
+              const submitRunPreflight = async () => {
+                const sshId = resolveRunSshId();
+                if (!sshId) {
+                  patchRunOp({ error: "\u8BF7\u5148\u8FDE\u63A5\u5E76\u9009\u62E9\u4E00\u4E2A SSH \u4F1A\u8BDD\uFF0C\u518D\u8FDB\u884C\u9884\u68C0\u3002" });
+                  return;
+                }
+                let params;
+                try {
+                  params = collectRunParams();
+                } catch (error) {
+                  patchRunOp({ error: errText(error) });
+                  return;
+                }
+                patchRunOp({ busy: "preflight", error: "", preflightText: "" });
+                try {
+                  const data = await postJson("global/backend", {
+                    path: `/api/workflows/${encodeURIComponent(runTemplateId)}/preflight-run`,
+                    method: "POST",
+                    sessionId: sshId,
+                    body: { params, reportLanguage: "zh" }
+                  });
+                  if (!mountedRef.current) return;
+                  const report = data && data.report !== void 0 ? data.report : data;
+                  patchRunOp({ busy: "", error: "", preflightText: JSON.stringify(report, null, 2) });
+                } catch (error) {
+                  if (!mountedRef.current) return;
+                  patchRunOp({ busy: "", error: `\u9884\u68C0\u5931\u8D25\uFF1A${errText(error)}` });
+                }
+              };
+              const submitRunStart = async () => {
+                const sshId = resolveRunSshId();
+                if (!sshId) {
+                  patchRunOp({ error: "\u8BF7\u5148\u8FDE\u63A5\u5E76\u9009\u62E9\u4E00\u4E2A SSH \u4F1A\u8BDD\uFF0C\u518D\u8FD0\u884C\u5DE5\u4F5C\u6D41\u3002" });
+                  return;
+                }
+                let params;
+                try {
+                  params = collectRunParams();
+                } catch (error) {
+                  patchRunOp({ error: errText(error) });
+                  return;
+                }
+                patchRunOp({ busy: "run", error: "" });
+                try {
+                  const data = await postJson("global/backend", {
+                    path: `/api/workflows/${encodeURIComponent(runTemplateId)}/runs`,
+                    method: "POST",
+                    sessionId: sshId,
+                    body: { params, reportLanguage: "zh" }
+                  });
+                  if (!mountedRef.current) return;
+                  const created = data && data.run !== void 0 ? data.run : data;
+                  patchRunOp({ busy: "", error: "", run: created || null, status: null, statusError: "", log: null });
+                  if (created && created.runId) onShowToast?.("ok", `\u5DF2\u521B\u5EFA\u6D41\u7A0B\u8FD0\u884C\uFF1A${rawText(created.runId)}`);
+                } catch (error) {
+                  if (!mountedRef.current) return;
+                  patchRunOp({ busy: "", error: `\u8FD0\u884C\u5931\u8D25\uFF1A${errText(error)}` });
+                }
+              };
+              const refreshRunStatus = async () => {
+                const runDir = runOpRun && runOpRun.runDir ? String(runOpRun.runDir) : "";
+                if (!runDir) {
+                  patchRunOp({ statusError: "\u8BF7\u5148\u8FD0\u884C\u5DE5\u4F5C\u6D41\uFF0C\u62FF\u5230\u8FD0\u884C\u76EE\u5F55\u540E\u518D\u5237\u65B0\u72B6\u6001\u3002" });
+                  return;
+                }
+                const sshId = resolveRunSshId();
+                if (!sshId) {
+                  patchRunOp({ statusError: "\u8BF7\u5148\u8FDE\u63A5\u5E76\u9009\u62E9\u4E00\u4E2A SSH \u4F1A\u8BDD\uFF0C\u518D\u5237\u65B0\u72B6\u6001\u3002" });
+                  return;
+                }
+                patchRunOp({ busy: "status", statusError: "", log: null });
+                try {
+                  const data = await postJson("global/backend", {
+                    path: `/api/workflow-runs/item?dir=${encodeURIComponent(runDir)}`,
+                    method: "GET",
+                    sessionId: sshId
+                  });
+                  if (!mountedRef.current) return;
+                  const fresh = data && data.run !== void 0 ? data.run : data;
+                  patchRunOp({ busy: "", status: fresh || null, statusError: "", log: null });
+                  return;
+                } catch (itemError) {
+                  try {
+                    const data = await postJson("global/backend", {
+                      path: `/api/workflows/runs/log?dir=${encodeURIComponent(runDir)}&n=120`,
+                      method: "GET",
+                      sessionId: sshId
+                    });
+                    if (!mountedRef.current) return;
+                    patchRunOp({ busy: "", statusError: "", log: {
+                      itemError: errText(itemError),
+                      files: Array.isArray(data?.files) ? data.files : [],
+                      text: String(data?.log || "")
+                    } });
+                  } catch (logError) {
+                    if (!mountedRef.current) return;
+                    patchRunOp({ busy: "", statusError: `\u5237\u65B0\u72B6\u6001\u5931\u8D25\uFF1A${errText(logError)}` });
+                  }
+                }
+              };
               const sendTemplateWithPrompt = (customPrompt) => onSendToChat({
                 kind: "custom",
                 title: `\u5185\u7F6E\u6A21\u677F\u53C2\u8003\uFF1A${rawText(selectedTemplate.name || selectedTemplate.id)}`,
@@ -9946,6 +10388,95 @@ ${stepsArr.map((s, i) => `${i + 1}. ${s.title || s.id}${s.phase ? ` [${s.phase}]
                         hintParts.length > 0 && h6("span", { className: "bioeyes-muted" }, hintParts.join(" \xB7 "))
                       );
                     })
+                  )
+                ),
+                h6(
+                  "div",
+                  { className: "bioeyes-intro-block", "aria-label": "\u8FD0\u884C\u5DE5\u4F5C\u6D41" },
+                  h6(
+                    "div",
+                    { className: "bioeyes-row-between" },
+                    h6("h4", {}, "\u8FD0\u884C\u5DE5\u4F5C\u6D41"),
+                    h6("span", { className: "bioeyes-muted" }, "\u9884\u68C0 \u2192 \u8FD0\u884C \u2192 \u5237\u65B0\u72B6\u6001")
+                  ),
+                  hasParamSchema ? runParamDefs.length > 0 ? h6(
+                    "div",
+                    { className: "bioeyes-param-grid" },
+                    ...runParamDefs.map((def, idx) => h6(
+                      "div",
+                      { key: def.name || idx, className: "bioeyes-param-card" },
+                      h6(
+                        "div",
+                        { className: "bioeyes-row-between", style: { gap: "6px" } },
+                        h6("strong", {}, rawText(def.label || def.name)),
+                        h6(Badge, { tone: def.required ? "warn" : "neutral" }, def.required ? "\u5FC5\u586B" : "\u53EF\u9009")
+                      ),
+                      def.description && h6("span", { className: "bioeyes-muted" }, rawText(def.description)),
+                      h6("input", {
+                        className: "bioeyes-grow bioeyes-mono",
+                        type: def.type === "number" ? "number" : "text",
+                        value: runParamValue(def),
+                        placeholder: def.defaultValue ? `\u9ED8\u8BA4\uFF1A${def.defaultValue}` : def.required ? "\u5FC5\u586B" : "\u53EF\u7559\u7A7A",
+                        "aria-label": `\u53C2\u6570 ${def.label || def.name}`,
+                        onChange: (event) => setRunParamValue(def.name, event.target.value)
+                      })
+                    ))
+                  ) : h6("p", { className: "bioeyes-muted", style: { margin: 0 } }, "\u8BE5\u6A21\u677F\u58F0\u660E\u4E86\u53C2\u6570\u5BB9\u5668\u4F46\u6CA1\u6709\u5177\u4F53\u53C2\u6570\u9879\uFF0C\u53EF\u76F4\u63A5\u9884\u68C0\u6216\u8FD0\u884C\u3002") : h6(
+                    "div",
+                    { className: "bioeyes-stack" },
+                    h6("span", { className: "bioeyes-muted" }, "\u8BE5\u6A21\u677F\u672A\u58F0\u660E\u53C2\u6570\u7ED3\u6784\uFF0C\u8BF7\u7528 JSON \u586B\u5199\u8FD0\u884C\u53C2\u6570\uFF08\u53EF\u7559\u7A7A {}\uFF09\u3002"),
+                    h6("textarea", {
+                      className: "bioeyes-grow bioeyes-mono",
+                      rows: 5,
+                      value: runJsonDraft,
+                      placeholder: '{"\u53C2\u6570\u540D": "\u503C"}',
+                      "aria-label": "\u8FD0\u884C\u53C2\u6570 JSON",
+                      style: { width: "100%", resize: "vertical" },
+                      onChange: (event) => setRunJsonDraft(event.target.value)
+                    })
+                  ),
+                  h6(
+                    "div",
+                    { className: "bioeyes-row", style: { gap: "6px", flexWrap: "wrap" } },
+                    h6("button", { type: "button", className: "bioeyes-btn-compact", disabled: Boolean(runOpBusy), onClick: submitRunPreflight }, runOpBusy === "preflight" ? "\u9884\u68C0\u4E2D\u2026" : "\u9884\u68C0"),
+                    h6("button", { type: "button", className: "bioeyes-research-primary bioeyes-btn-compact", disabled: Boolean(runOpBusy), onClick: submitRunStart }, runOpBusy === "run" ? "\u8FD0\u884C\u4E2D\u2026" : "\u8FD0\u884C"),
+                    h6("button", { type: "button", className: "bioeyes-btn-compact", disabled: Boolean(runOpBusy) || !(runOpRun && runOpRun.runDir), onClick: refreshRunStatus }, runOpBusy === "status" ? "\u5237\u65B0\u4E2D\u2026" : "\u5237\u65B0\u72B6\u6001")
+                  ),
+                  runOpError && h6("p", { role: "alert", className: "bioeyes-muted", style: { margin: 0 } }, runOpError),
+                  runOpRun && h6(
+                    "div",
+                    { className: "bioeyes-card bioeyes-stack", style: { gap: "3px" } },
+                    h6(
+                      "div",
+                      { className: "bioeyes-row", style: { gap: "6px", flexWrap: "wrap" } },
+                      h6("strong", {}, "\u8FD0\u884C\u5DF2\u521B\u5EFA"),
+                      runOpRun.runId && h6(Badge, { tone: "info" }, `runId\uFF1A${rawText(runOpRun.runId)}`),
+                      runOpRun.status && h6(Badge, { tone: runOpRun.status === "running" ? "info" : "neutral" }, `\u72B6\u6001\uFF1A${rawText(runOpRun.status)}`)
+                    ),
+                    runOpRun.runDir && h6("span", { className: "bioeyes-muted bioeyes-mono" }, rawText(runOpRun.runDir)),
+                    runOpRun.error && h6("span", { className: "bioeyes-muted" }, `\u8FD0\u884C\u63D0\u793A\uFF1A${rawText(runOpRun.error)}`)
+                  ),
+                  runOpStatus && h6(
+                    "div",
+                    { className: "bioeyes-card bioeyes-stack", style: { gap: "3px" } },
+                    h6("strong", {}, "\u6700\u65B0\u8FD0\u884C\u72B6\u6001"),
+                    h6("span", {}, `\u72B6\u6001\uFF1A${rawText(runOpStatus.status || "\u672A\u77E5")}${runOpStatus.currentStep !== void 0 && runOpStatus.currentStep !== null && runOpStatus.totalSteps !== void 0 && runOpStatus.totalSteps !== null ? `\uFF08\u6B65\u9AA4 ${runOpStatus.currentStep}/${runOpStatus.totalSteps}\uFF09` : ""}`),
+                    Array.isArray(runOpStatus.steps) && runOpStatus.steps.length > 0 && h6("span", { className: "bioeyes-muted" }, runOpStatus.steps.map((step) => `${rawText(step.title || step.n)}\uFF1A${rawText(step.status)}`).join(" \xB7 ")),
+                    runOpStatus.error && h6("span", { className: "bioeyes-muted" }, `\u63D0\u793A\uFF1A${rawText(runOpStatus.error)}`)
+                  ),
+                  runOpStatusError && h6("p", { role: "alert", className: "bioeyes-muted", style: { margin: 0 } }, runOpStatusError),
+                  runOpLog && h6(
+                    "div",
+                    { className: "bioeyes-stack" },
+                    h6("span", { className: "bioeyes-muted" }, `\u72B6\u6001\u63A5\u53E3\u6682\u4E0D\u53EF\u7528\uFF08${rawText(runOpLog.itemError, "\u72B6\u6001\u67E5\u8BE2\u5931\u8D25")}\uFF09\uFF0C\u4EE5\u4E0B\u4E3A\u6700\u65B0\u8FD0\u884C\u65E5\u5FD7\uFF1A`),
+                    runOpLog.files && runOpLog.files.length > 0 && h6("span", { className: "bioeyes-muted bioeyes-mono" }, `\u65E5\u5FD7\u6587\u4EF6\uFF1A${runOpLog.files.join("\u3001")}`),
+                    h6("pre", { className: "bioeyes-pre" }, rawText(runOpLog.text, "\uFF08\u6682\u65E0\u65E5\u5FD7\u5185\u5BB9\uFF09"))
+                  ),
+                  runOpPreflight && h6(
+                    "div",
+                    { className: "bioeyes-stack" },
+                    h6("strong", {}, "\u9884\u68C0\u7ED3\u679C"),
+                    h6("pre", { className: "bioeyes-pre" }, runOpPreflight)
                   )
                 ),
                 tplPrompts.length > 0 && h6(

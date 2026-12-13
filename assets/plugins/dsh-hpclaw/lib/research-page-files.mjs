@@ -93,6 +93,50 @@ function sortFileEntries(entries) {
   });
 }
 
+// 传输冲突识别（防御式）：后端队列在不同版本里可能给出 state==='conflict'、
+// conflict / pendingConflict 字段、conflictOutcome==='skipped'、preservedExisting，
+// 或仅用 error 文本说明目标已存在。识别不到任何信号就不展示冲突操作，避免臆造接口。
+const TRANSFER_CONFLICT_STATES = ['conflict', 'conflicted', 'pending-conflict', 'pending_conflict', 'awaiting-conflict'];
+const TRANSFER_CONFLICT_ERROR_PATTERN = /TRANSFER_TARGET_EXISTS|EEXIST|already exists|目标文件已存在|同名文件|文件已存在|冲突/i;
+
+function transferConflictInfo(task) {
+  if (!task || typeof task !== 'object') return null;
+  const state = typeof task.state === 'string' ? task.state : '';
+  const stateHit = TRANSFER_CONFLICT_STATES.includes(state);
+  const rawFlag = task.conflict ?? task.pendingConflict ?? task.hasConflict ?? task.pending_conflict;
+  const flagHit = rawFlag === true
+    || (rawFlag && typeof rawFlag === 'object')
+    || (typeof rawFlag === 'string' && rawFlag.trim() !== ''
+      && !['none', 'false', '0', 'resolved'].includes(rawFlag.trim().toLowerCase()));
+  const outcome = typeof task.conflictOutcome === 'string' ? task.conflictOutcome : '';
+  const outcomeHit = outcome === 'skipped' || task.preservedExisting === true;
+  const message = String(
+    task.error
+    || task.message
+    || (rawFlag && typeof rawFlag === 'object' ? rawFlag.message : '')
+    || '',
+  );
+  const messageHit = TRANSFER_CONFLICT_ERROR_PATTERN.test(message);
+  if (!stateHit && !flagHit && !outcomeHit && !messageHit) return null;
+  const detail = typeof rawFlag === 'string'
+    ? rawFlag
+    : (rawFlag?.message || rawFlag?.detail || rawFlag?.reason
+      || task.conflictReason || task.conflictMessage || '');
+  return {
+    state: stateHit ? state : '',
+    outcome,
+    preserved: task.preservedExisting === true,
+    summary: String(detail || message || '目标位置已存在同名文件，本次传输未覆盖原文件。'),
+  };
+}
+
+// 覆盖只在「可重新发起的上传/下载」上可用：远端复制等方向没有对应重发接口，直接隐藏按钮。
+function canOverwriteTransferConflict(task) {
+  if (!task || typeof task !== 'object') return false;
+  const direction = task.direction === 'upload' || task.direction === 'download' ? task.direction : '';
+  return Boolean(direction && task.localPath && task.remotePath);
+}
+
 function isFailedJobStatus(status) {
   return ['EXIT', 'F', 'TO', 'CA', 'failed', 'error', 'cancelled'].includes(String(status || ''));
 }
@@ -215,6 +259,8 @@ export function FilesPage({
   const [transfersError, setTransfersError] = useState('');
   const [transferBusy, setTransferBusy] = useState(false);
   const [transferConfirmModal, setTransferConfirmModal] = useState(null);
+  const [transferBatchLabel, setTransferBatchLabel] = useState('');
+  const [batchCancelConfirm, setBatchCancelConfirm] = useState(false);
   const [listLimit, setListLimit] = useState(LIST_PAGE_SIZE);
 
   const lastConsumedPreviewSeq = useRef(0);
@@ -361,6 +407,8 @@ export function FilesPage({
       setTransfersState({ sshSessionId: resolvedSshId, items: [], loaded: false, error: '' });
       setTransfersError('');
       setTransferConfirmModal(null);
+      setTransferBatchLabel('');
+      setBatchCancelConfirm(false);
     }
     if (prev && prev !== resolvedSshId) {
       const nextHome = selectedSession?.home || '';
@@ -1215,6 +1263,152 @@ export function FilesPage({
     }
   }
 
+  // 批量操作：全部重试 / 全部取消。复用单任务接口，逐条顺序调用，完成后统一刷新队列。
+  async function handleTransferBatch(batchAction) {
+    const reqSshId = resolvedSshId;
+    if (
+      !reqSshId
+      || !transfersReadyForSession
+      || transferBusy
+      || transferBatchLabel
+      || transfersState.sshSessionId !== reqSshId
+      || latestSshIdRef.current !== reqSshId
+    ) {
+      return;
+    }
+    if (batchAction === 'clearCompleted') {
+      await handleTransferControl('clearCompleted');
+      return;
+    }
+    const action = batchAction === 'retryAll' ? 'retry' : 'cancel';
+    const targets = transfers.filter(task => task && task.id
+      && (!task.sessionId || task.sessionId === reqSshId)
+      && (action === 'retry'
+        ? ['failed', 'cancelled'].includes(task.state)
+        : ['queued', 'running', 'paused', 'retrying'].includes(task.state)));
+    if (targets.length === 0) return;
+    const label = action === 'retry' ? '全部重试' : '全部取消';
+    transferActionControllerRef.current?.abort();
+    const controller = new AbortController();
+    transferActionControllerRef.current = controller;
+    setTransferBusy(true);
+    setTransferBatchLabel(`${label} 0/${targets.length}`);
+    setTransfersError('');
+    let done = 0;
+    let failed = 0;
+    let firstError = '';
+    try {
+      for (let index = 0; index < targets.length; index += 1) {
+        if (controller.signal.aborted || !mountedRef.current) break;
+        if (latestSshIdRef.current !== reqSshId) break;
+        try {
+          await postJson('global/transfers', {
+            action,
+            sshSessionId: reqSshId,
+            transferId: targets[index].id,
+          }, controller.signal);
+          done += 1;
+        } catch (error) {
+          failed += 1;
+          if (!firstError) firstError = errText(error);
+        }
+        if (mountedRef.current && !controller.signal.aborted) {
+          setTransferBatchLabel(`${label} ${index + 1}/${targets.length}`);
+        }
+      }
+    } finally {
+      if (mountedRef.current) {
+        setTransferBusy(false);
+        setTransferBatchLabel('');
+      }
+    }
+    if (!mountedRef.current || controller.signal.aborted) return;
+    if (done > 0) researchStore.bumpRevision({ topic: 'transfers' });
+    if (failed > 0) {
+      onShowToast('error', `${label}：成功 ${done} 项，失败 ${failed} 项${firstError ? `（${firstError}）` : ''}`);
+    } else {
+      onShowToast('ok', `${label}：已处理 ${done} 项传输任务。`);
+    }
+  }
+
+  // 冲突处理：跳过=保留目标原文件（进行中则取消，终态则清理记录）；
+  // 覆盖=按现有上传/下载接口以 conflictPolicy:'overwrite' + confirmOverwrite:true 重新发起。
+  async function handleTransferConflictResolve(task, resolution) {
+    const reqSshId = resolvedSshId;
+    if (!task || !task.id || !reqSshId || !transfersReadyForSession || transferBusy) return;
+    if (transfersState.sshSessionId !== reqSshId || latestSshIdRef.current !== reqSshId) return;
+    if (task.sessionId && task.sessionId !== reqSshId) return;
+    const active = ['queued', 'running', 'paused', 'retrying'].includes(task.state);
+    transferActionControllerRef.current?.abort();
+    const controller = new AbortController();
+    transferActionControllerRef.current = controller;
+    setTransferBusy(true);
+    setTransfersError('');
+    try {
+      if (resolution === 'skip') {
+        if (active) {
+          await postJson('global/transfers', {
+            action: 'cancel',
+            sshSessionId: reqSshId,
+            transferId: task.id,
+          }, controller.signal);
+          if (controller.signal.aborted || !mountedRef.current) return;
+          researchStore.bumpRevision({ topic: 'transfers' });
+          onShowToast('ok', '已跳过该传输：目标位置的原文件保持不变。');
+        } else if (['failed', 'cancelled'].includes(task.state)) {
+          await postJson('global/transfers', {
+            action: 'remove',
+            sshSessionId: reqSshId,
+            transferId: task.id,
+          }, controller.signal);
+          if (controller.signal.aborted || !mountedRef.current) return;
+          researchStore.bumpRevision({ topic: 'transfers' });
+          onShowToast('ok', '已保留目标位置的原文件，并清理这条冲突任务记录。');
+        } else {
+          onShowToast('ok', '已保留目标位置的原文件，未覆盖任何内容。');
+        }
+        return;
+      }
+      const direction = task.direction === 'upload' ? 'upload' : task.direction === 'download' ? 'download' : '';
+      if (!direction || !task.localPath || !task.remotePath) {
+        onShowToast('error', '该任务缺少可重新发起的路径信息，无法执行覆盖；请先移除记录后重新发起传输。');
+        return;
+      }
+      if (active) {
+        try {
+          await postJson('global/transfers', {
+            action: 'cancel',
+            sshSessionId: reqSshId,
+            transferId: task.id,
+          }, controller.signal);
+        } catch {
+          // 旧任务取消失败不阻塞按覆盖策略重新发起。
+        }
+      }
+      const totalBytes = Number(task.totalBytes);
+      await postJson('global/transfers', {
+        action: direction,
+        sshSessionId: reqSshId,
+        localPath: task.localPath,
+        remotePath: task.remotePath,
+        conflictPolicy: 'overwrite',
+        confirmOverwrite: true,
+        ...(Number.isFinite(totalBytes) && totalBytes > 0 ? { totalBytes } : {}),
+      }, controller.signal);
+      if (controller.signal.aborted || !mountedRef.current) return;
+      researchStore.bumpRevision({ topic: 'transfers' });
+      const nameHint = String(direction === 'upload' ? task.localPath : task.remotePath || '')
+        .split(/[\\/]/).at(-1) || task.id;
+      onShowToast('ok', `已按「覆盖」策略重新发起${direction === 'upload' ? '上传' : '下载'}：${nameHint}`);
+    } catch (error) {
+      if (!controller.signal.aborted && mountedRef.current && latestSshIdRef.current === reqSshId) {
+        onShowToast('error', `冲突处理失败：${errText(error)}`);
+      }
+    } finally {
+      if (mountedRef.current && !controller.signal.aborted) setTransferBusy(false);
+    }
+  }
+
   // ---------- Derived Data (strictly session- and batch-scoped) ----------
 
   const jobsReadyForSession = Boolean(
@@ -1304,8 +1498,12 @@ export function FilesPage({
     : [];
   const activeTransfers = transfers.filter(t => ['queued', 'running', 'retrying'].includes(t.state));
   const pausedTransfers = transfers.filter(t => t.state === 'paused');
+  const retryableTransfers = transfers.filter(t => ['failed', 'cancelled'].includes(t.state));
+  const cancellableTransfers = transfers.filter(t => ['queued', 'running', 'paused', 'retrying'].includes(t.state));
+  const completedTransfers = transfers.filter(t => ['completed', 'cancelled'].includes(t.state));
   const leadTransfer = activeTransfers[0] || pausedTransfers[0] || transfers[0] || null;
   const hasCompletedTransfers = transfersReadyForSession && transfers.some(t => ['completed', 'cancelled'].includes(t.state));
+  const transferBatchBusy = transferBusy || Boolean(transferBatchLabel);
 
   // ---------- Render Sections ----------
 
@@ -2049,6 +2247,45 @@ export function FilesPage({
             h('p', { className: 'bioeyes-muted', style: { margin: 0 } },
               '预览后可一键「发给当前会话分析」，让主 Agent 直接解读图表、指标或日志。'))));
 
+  const renderTransferBatchBar = () => {
+    if (!transfersReadyForSession) return null;
+    const disabled = transferBatchBusy;
+    return h('div', {
+      className: 'bioeyes-row',
+      style: { gap: '6px', flexWrap: 'wrap' },
+      role: 'toolbar',
+      'aria-label': '传输队列批量操作',
+    },
+    h('button', {
+      type: 'button',
+      className: 'bioeyes-btn-compact',
+      disabled: disabled || retryableTransfers.length === 0,
+      title: retryableTransfers.length === 0
+        ? '当前没有失败或已取消的传输任务'
+        : `依次重试 ${retryableTransfers.length} 项失败/已取消任务`,
+      onClick: () => { void handleTransferBatch('retryAll'); },
+    }, `全部重试${retryableTransfers.length > 0 ? ` (${retryableTransfers.length})` : ''}`),
+    h('button', {
+      type: 'button',
+      className: 'bioeyes-btn-danger bioeyes-btn-compact',
+      disabled: disabled || cancellableTransfers.length === 0,
+      title: cancellableTransfers.length === 0
+        ? '当前没有排队、传输中、重试中或已暂停的任务'
+        : `依次取消 ${cancellableTransfers.length} 项进行中的任务`,
+      onClick: () => setBatchCancelConfirm(true),
+    }, `全部取消${cancellableTransfers.length > 0 ? ` (${cancellableTransfers.length})` : ''}`),
+    h('button', {
+      type: 'button',
+      className: 'bioeyes-btn-compact',
+      disabled: disabled || completedTransfers.length === 0,
+      title: completedTransfers.length === 0
+        ? '当前没有已完成或已取消的记录'
+        : `从队列中移除 ${completedTransfers.length} 项已完成/已取消记录`,
+      onClick: () => { void handleTransferBatch('clearCompleted'); },
+    }, `清空已完成${completedTransfers.length > 0 ? ` (${completedTransfers.length})` : ''}`),
+    transferBatchLabel && h('span', { className: 'bioeyes-muted', role: 'status' }, `${transferBatchLabel}…`));
+  };
+
   const renderTransferStrip = () => {
     const leadTotal = Number(leadTransfer?.totalBytes) || 0;
     const leadDone = Number(leadTransfer?.transferredBytes) || 0;
@@ -2114,6 +2351,7 @@ export function FilesPage({
         transfersError && h('p', { role: 'alert', style: { margin: 0 } }, transfersError),
         (transfersLoading && !transfersReadyForSession) && h('p', { role: 'status', className: 'bioeyes-muted', style: { margin: 0 } }, '正在同步当前集群传输队列…'),
         transfersReadyForSession && transfers.length === 0 && h('p', { className: 'bioeyes-muted', style: { margin: 0 } }, '当前没有传输记录。'),
+        renderTransferBatchBar(),
         ...transfers.slice(0, listLimit).map(task => {
           const total = Number(task.totalBytes) || 0;
           const done = Number(task.transferredBytes) || 0;
@@ -2129,11 +2367,13 @@ export function FilesPage({
                 : '';
           const speedStr = formatSpeed(task.bytesPerSecond);
           const dirLabel = task.direction === 'download' ? '下载' : task.direction === 'remote-copy' ? '远端复制' : '上传';
+          const conflict = transferConflictInfo(task);
           return h('div', { key: task.id, className: 'bioeyes-card-subtle bioeyes-stack' },
             h('div', { className: 'bioeyes-row-between' },
               h('div', { className: 'bioeyes-row' },
                 h(Badge, { tone: 'info' }, dirLabel),
                 h(Badge, { tone: statusTone(task.state) }, humanizeTransferState(task.state)),
+                conflict && h(Badge, { tone: 'warn' }, '冲突'),
                 h('span', { className: 'bioeyes-mono' }, rawText(task.direction === 'download' ? task.remotePath : task.localPath))),
               h('div', { className: 'bioeyes-row' },
                 h('span', { className: 'bioeyes-muted bioeyes-mono' }, `${formatBytes(done)} / ${total > 0 ? formatBytes(total) : '—'} (${pct}%)${speedStr ? ` · ${speedStr}` : ''}`),
@@ -2170,6 +2410,26 @@ export function FilesPage({
             h('div', { className: 'bioeyes-progress-bar' },
               h('div', { className: `bioeyes-progress-fill ${fillClass}`, style: { width: `${pct}%` } })),
             h('div', { className: 'bioeyes-muted bioeyes-mono' }, `${rawText(task.localPath)} ↔ ${rawText(task.remotePath)}`),
+            conflict && h('div', { className: 'bioeyes-notice bioeyes-stack', style: { gap: '4px' } },
+              h('strong', {}, '同名文件冲突：目标位置已存在文件'),
+              h('p', { className: 'bioeyes-muted', style: { margin: 0 } }, rawText(conflict.summary)),
+              h('div', { className: 'bioeyes-row', style: { gap: '6px' } },
+                h('button', {
+                  type: 'button',
+                  className: 'bioeyes-btn-compact',
+                  disabled: transferBatchBusy,
+                  title: '保留目标位置的原文件，放弃这条传输',
+                  onClick: () => { void handleTransferConflictResolve(task, 'skip'); },
+                }, '跳过'),
+                h('button', {
+                  type: 'button',
+                  className: 'bioeyes-btn-danger bioeyes-btn-compact',
+                  disabled: transferBatchBusy || !canOverwriteTransferConflict(task),
+                  title: canOverwriteTransferConflict(task)
+                    ? '用本次传输覆盖目标位置的同名文件（不可撤销）'
+                    : '仅上传/下载任务可重新发起覆盖；请移除记录后重新发起',
+                  onClick: () => { void handleTransferConflictResolve(task, 'overwrite'); },
+                }, '覆盖'))),
             task.error && h('p', { role: 'alert', style: { margin: 0 } }, rawText(task.error)));
         }), renderListMore(transfers.length, listLimit, () => setListLimit(value => value + LIST_PAGE_SIZE))));
   };
@@ -2604,6 +2864,22 @@ export function FilesPage({
   renderTransferStrip(),
   renderSshModal(),
   renderTransferConfirmModal(),
+  h(ConfirmModal, {
+    open: batchCancelConfirm,
+    title: '确认取消全部进行中的传输？',
+    description: '将逐条取消当前集群队列中排队、传输中、重试中与已暂停的任务；已传输的字节会保留在临时文件里，但不会继续传输。',
+    details: `${cancellableTransfers.length} 项任务待取消`,
+    confirmLabel: '全部取消',
+    danger: true,
+    busy: transferBatchBusy,
+    onConfirm: () => {
+      setBatchCancelConfirm(false);
+      void handleTransferBatch('cancelAll');
+    },
+    onCancel: () => {
+      if (!transferBatchBusy) setBatchCancelConfirm(false);
+    },
+  }),
   h(ConfirmModal, {
     open: Boolean(hostKeyPrompt),
     title: hostKeyPrompt?.mismatch ? '警告：SSH 主机指纹发生变化' : '首次连接：请核对 SSH 主机指纹',

@@ -311,6 +311,55 @@ export function apply(ctx, config = {}) {
         },
       }));
 
+      // Constrained whitelist proxy: forward a small set of read/management
+      // TRACE backend endpoints instead of exposing a blanket arbitrary proxy.
+      const RESEARCH_BACKEND_PATH_PREFIXES = ['/api/notify', '/api/jobs', '/api/workflows', '/api/workflow-runs', '/api/preflight', '/api/skills'];
+      const allowedResearchBackendPath = value => {
+        if (typeof value !== 'string' || !value) return false;
+        if (value.includes('..')) return false;
+        if (!value.startsWith('/api/')) return false;
+        return RESEARCH_BACKEND_PATH_PREFIXES.some(prefix =>
+          value === prefix || value.startsWith(prefix + '/') || value.startsWith(prefix + '?'));
+      };
+
+      disposers.push(ctx.webServer.register({
+        kind: 'exact',
+        path: '/api/dsh-hpclaw/research/global/backend',
+        async handler(req, res, peer) {
+          const rejection = researchRequestRejection(req, peer);
+          if (rejection) return json(res, rejection, { error: ERR_AUTH_REQUIRED });
+          const controller = new AbortController();
+          const aborted = () => controller.abort();
+          res.once?.('close', aborted);
+          try {
+            if (req.method === 'GET') {
+              const query = new URL(req.url, 'http://localhost').searchParams;
+              const path = query.get('path')?.trim();
+              const sessionId = query.get('sessionId')?.trim();
+              if (!allowedResearchBackendPath(path)) {
+                return json(res, 400, { ok: false, error: '不允许的科研后端接口路径。' });
+              }
+              const result = await bridge.request(path, { method: 'GET', body: undefined, sessionId: sessionId || undefined, signal: controller.signal });
+              return json(res, 200, result);
+            }
+            if (req.method !== 'POST') return json(res, 405, { error: ERR_METHOD_NOT_ALLOWED });
+            const body = await readJsonBody(req);
+            const path = typeof body?.path === 'string' ? body.path.trim() : '';
+            if (!allowedResearchBackendPath(path)) {
+              return json(res, 400, { ok: false, error: '不允许的科研后端接口路径。' });
+            }
+            const method = String(body?.method || 'GET').toUpperCase() === 'POST' ? 'POST' : 'GET';
+            const sessionId = typeof body?.sessionId === 'string' ? body.sessionId.trim() : '';
+            const result = await bridge.request(path, { method, body: method === 'POST' ? body.body : undefined, sessionId: sessionId || undefined, signal: controller.signal });
+            return json(res, 200, result);
+          } catch (error) {
+            return json(res, errorStatus(error, 409), { ok: false, error: formatError(error) });
+          } finally {
+            res.off?.('close', aborted);
+          }
+        },
+      }));
+
       disposers.push(ctx.webServer.register({
         kind: 'exact',
         path: '/api/dsh-hpclaw/research/global/ssh',

@@ -112,6 +112,10 @@ export function LibraryPage({
   const [selectedTemplateId, setSelectedTemplateId] = useState('');
   const [templateViewMode, setTemplateViewMode] = useState('zh');
   const templatesBackendReady = bridgeInfo.phase === 'ready';
+  // 「运行工作流」区块状态：按模板 id 保存参数草稿，操作状态单模板保留（切换模板互不干扰）
+  const [wfRunParams, setWfRunParams] = useState({}); // { [templateId]: { name: value } }
+  const [wfRunJson, setWfRunJson] = useState({}); // { [templateId]: jsonText }
+  const [wfRunOp, setWfRunOp] = useState({ templateId: '', busy: '', error: '', preflightText: '', run: null, status: null, statusError: '', log: null });
 
   // Retrieval search state (strictly decoupled from shared.revision / SSE!)
   // Stamped with { scopeKey, projectId, sessionId, query, scope, includePublic, includeWeb, data }
@@ -1025,6 +1029,168 @@ export function LibraryPage({
                 const tplStages = Array.isArray(selectedTemplate.stages) ? selectedTemplate.stages : [];
                 const tplPrompts = Array.isArray(selectedTemplate.samplePrompts) ? selectedTemplate.samplePrompts : [];
                 const stepsArr = Array.isArray(selectedTemplate.steps) ? selectedTemplate.steps : [];
+                // ── 「运行工作流」区块：参数结构解析 / 参数收集 / 预检 / 运行 / 刷新状态 ──
+                const runTemplateId = String(selectedTemplate.id || '');
+                const rawParamSchema = (() => {
+                  const p1 = selectedTemplate.parameters;
+                  if (p1 && (Array.isArray(p1) || typeof p1 === 'object')) return p1;
+                  const p2 = selectedTemplate.params;
+                  if (p2 && (Array.isArray(p2) || typeof p2 === 'object')) return p2;
+                  return null;
+                })();
+                const hasParamSchema = Boolean(rawParamSchema && (Array.isArray(rawParamSchema) ? rawParamSchema.length > 0 : Object.keys(rawParamSchema).length > 0));
+                const runParamDefs = !hasParamSchema ? [] : (Array.isArray(rawParamSchema)
+                  ? rawParamSchema.map((p, idx) => {
+                      if (typeof p === 'string') return { name: p, label: p, description: '', required: true, type: 'text', defaultValue: '' };
+                      const spec = p && typeof p === 'object' ? p : {};
+                      return {
+                        name: String(spec.name || spec.id || spec.key || `param${idx + 1}`),
+                        label: String(spec.label || spec.name || `参数 ${idx + 1}`),
+                        description: String(spec.description || spec.help || spec.placeholder || ''),
+                        required: spec.required !== false,
+                        type: spec.type ? String(spec.type) : 'text',
+                        defaultValue: spec.defaultValue !== undefined && spec.defaultValue !== null ? String(spec.defaultValue) : '',
+                      };
+                    }).filter(p => p.name)
+                  : Object.entries(rawParamSchema).map(([name, spec]) => {
+                      if (spec && typeof spec === 'object' && !Array.isArray(spec)) {
+                        return {
+                          name,
+                          label: String(spec.label || name),
+                          description: String(spec.description || spec.help || spec.placeholder || ''),
+                          required: spec.required !== false,
+                          type: spec.type ? String(spec.type) : 'text',
+                          defaultValue: spec.defaultValue !== undefined && spec.defaultValue !== null ? String(spec.defaultValue) : (spec.default !== undefined && spec.default !== null ? String(spec.default) : ''),
+                        };
+                      }
+                      return { name, label: name, description: '', required: true, type: 'text', defaultValue: spec !== undefined && spec !== null ? String(spec) : '' };
+                    }).filter(p => p.name));
+                const runStoredParams = (wfRunParams && wfRunParams[runTemplateId]) || {};
+                const runParamValue = def => (Object.prototype.hasOwnProperty.call(runStoredParams, def.name) ? runStoredParams[def.name] : (def.defaultValue || ''));
+                const setRunParamValue = (name, value) => setWfRunParams(prev => ({ ...prev, [runTemplateId]: { ...((prev && prev[runTemplateId]) || {}), [name]: value } }));
+                const runJsonDraft = (wfRunJson && wfRunJson[runTemplateId]) || '';
+                const setRunJsonDraft = value => setWfRunJson(prev => ({ ...prev, [runTemplateId]: value }));
+                const runOpSameTpl = wfRunOp && wfRunOp.templateId === runTemplateId;
+                const runOpBusy = runOpSameTpl ? wfRunOp.busy : '';
+                const runOpError = runOpSameTpl ? wfRunOp.error : '';
+                const runOpPreflight = runOpSameTpl ? wfRunOp.preflightText : '';
+                const runOpRun = runOpSameTpl ? wfRunOp.run : null;
+                const runOpStatus = runOpSameTpl ? wfRunOp.status : null;
+                const runOpStatusError = runOpSameTpl ? wfRunOp.statusError : '';
+                const runOpLog = runOpSameTpl ? wfRunOp.log : null;
+                const patchRunOp = patch => setWfRunOp(prev => ({
+                  templateId: runTemplateId,
+                  busy: '', error: '', preflightText: '', run: null, status: null, statusError: '', log: null,
+                  ...(prev && prev.templateId === runTemplateId ? prev : {}),
+                  ...patch,
+                }));
+                const resolveRunSshId = () => {
+                  const sessions = Array.isArray(overview?.ssh?.sessions) ? overview.ssh.sessions : [];
+                  const connected = sessions.filter(s => s && (!s.state || s.state === 'connected'));
+                  const preferred = shared?.selectedSshSessionId;
+                  if (preferred && connected.some(s => s.sessionId === preferred)) return preferred;
+                  return connected[0]?.sessionId || '';
+                };
+                const collectRunParams = () => {
+                  if (hasParamSchema) {
+                    const out = {};
+                    runParamDefs.forEach(def => {
+                      const value = runParamValue(def);
+                      if (value !== undefined && value !== null && String(value).trim() !== '') out[def.name] = String(value);
+                    });
+                    return out;
+                  }
+                  const draft = runJsonDraft.trim();
+                  if (!draft) return {};
+                  let parsed;
+                  try { parsed = JSON.parse(draft); }
+                  catch (error) { throw new Error(`参数 JSON 解析失败：${error && error.message ? error.message : '格式不正确'}`); }
+                  if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) throw new Error('参数 JSON 必须是一个对象，例如 {"参数名": "值"}');
+                  const out = {};
+                  Object.entries(parsed).forEach(([key, value]) => {
+                    if (value !== undefined && value !== null) out[String(key)] = typeof value === 'string' ? value : JSON.stringify(value);
+                  });
+                  return out;
+                };
+                const submitRunPreflight = async () => {
+                  const sshId = resolveRunSshId();
+                  if (!sshId) { patchRunOp({ error: '请先连接并选择一个 SSH 会话，再进行预检。' }); return; }
+                  let params;
+                  try { params = collectRunParams(); } catch (error) { patchRunOp({ error: errText(error) }); return; }
+                  patchRunOp({ busy: 'preflight', error: '', preflightText: '' });
+                  try {
+                    const data = await postJson('global/backend', {
+                      path: `/api/workflows/${encodeURIComponent(runTemplateId)}/preflight-run`,
+                      method: 'POST',
+                      sessionId: sshId,
+                      body: { params, reportLanguage: 'zh' },
+                    });
+                    if (!mountedRef.current) return;
+                    const report = data && data.report !== undefined ? data.report : data;
+                    patchRunOp({ busy: '', error: '', preflightText: JSON.stringify(report, null, 2) });
+                  } catch (error) {
+                    if (!mountedRef.current) return;
+                    patchRunOp({ busy: '', error: `预检失败：${errText(error)}` });
+                  }
+                };
+                const submitRunStart = async () => {
+                  const sshId = resolveRunSshId();
+                  if (!sshId) { patchRunOp({ error: '请先连接并选择一个 SSH 会话，再运行工作流。' }); return; }
+                  let params;
+                  try { params = collectRunParams(); } catch (error) { patchRunOp({ error: errText(error) }); return; }
+                  patchRunOp({ busy: 'run', error: '' });
+                  try {
+                    const data = await postJson('global/backend', {
+                      path: `/api/workflows/${encodeURIComponent(runTemplateId)}/runs`,
+                      method: 'POST',
+                      sessionId: sshId,
+                      body: { params, reportLanguage: 'zh' },
+                    });
+                    if (!mountedRef.current) return;
+                    const created = data && data.run !== undefined ? data.run : data;
+                    patchRunOp({ busy: '', error: '', run: created || null, status: null, statusError: '', log: null });
+                    if (created && created.runId) onShowToast?.('ok', `已创建流程运行：${rawText(created.runId)}`);
+                  } catch (error) {
+                    if (!mountedRef.current) return;
+                    patchRunOp({ busy: '', error: `运行失败：${errText(error)}` });
+                  }
+                };
+                const refreshRunStatus = async () => {
+                  const runDir = runOpRun && runOpRun.runDir ? String(runOpRun.runDir) : '';
+                  if (!runDir) { patchRunOp({ statusError: '请先运行工作流，拿到运行目录后再刷新状态。' }); return; }
+                  const sshId = resolveRunSshId();
+                  if (!sshId) { patchRunOp({ statusError: '请先连接并选择一个 SSH 会话，再刷新状态。' }); return; }
+                  patchRunOp({ busy: 'status', statusError: '', log: null });
+                  try {
+                    const data = await postJson('global/backend', {
+                      path: `/api/workflow-runs/item?dir=${encodeURIComponent(runDir)}`,
+                      method: 'GET',
+                      sessionId: sshId,
+                    });
+                    if (!mountedRef.current) return;
+                    const fresh = data && data.run !== undefined ? data.run : data;
+                    patchRunOp({ busy: '', status: fresh || null, statusError: '', log: null });
+                    return;
+                  } catch (itemError) {
+                    // 状态接口不在受限代理白名单时，退回运行日志（仍可判断运行进度）
+                    try {
+                      const data = await postJson('global/backend', {
+                        path: `/api/workflows/runs/log?dir=${encodeURIComponent(runDir)}&n=120`,
+                        method: 'GET',
+                        sessionId: sshId,
+                      });
+                      if (!mountedRef.current) return;
+                      patchRunOp({ busy: '', statusError: '', log: {
+                        itemError: errText(itemError),
+                        files: Array.isArray(data?.files) ? data.files : [],
+                        text: String(data?.log || ''),
+                      } });
+                    } catch (logError) {
+                      if (!mountedRef.current) return;
+                      patchRunOp({ busy: '', statusError: `刷新状态失败：${errText(logError)}` });
+                    }
+                  }
+                };
                 const sendTemplateWithPrompt = customPrompt => onSendToChat({
                   kind: 'custom',
                   title: `内置模板参考：${rawText(selectedTemplate.name || selectedTemplate.id)}`,
@@ -1085,6 +1251,64 @@ export function LibraryPage({
                             h(Badge, { tone: p.required === false ? 'neutral' : 'warn' }, p.required === false ? '可选' : '必填')),
                           hintParts.length > 0 && h('span', { className: 'bioeyes-muted' }, hintParts.join(' · ')));
                       }))),
+
+                  h('div', { className: 'bioeyes-intro-block', 'aria-label': '运行工作流' },
+                    h('div', { className: 'bioeyes-row-between' },
+                      h('h4', {}, '运行工作流'),
+                      h('span', { className: 'bioeyes-muted' }, '预检 → 运行 → 刷新状态')),
+                    hasParamSchema
+                      ? (runParamDefs.length > 0
+                        ? h('div', { className: 'bioeyes-param-grid' },
+                          ...runParamDefs.map((def, idx) => h('div', { key: def.name || idx, className: 'bioeyes-param-card' },
+                            h('div', { className: 'bioeyes-row-between', style: { gap: '6px' } },
+                              h('strong', {}, rawText(def.label || def.name)),
+                              h(Badge, { tone: def.required ? 'warn' : 'neutral' }, def.required ? '必填' : '可选')),
+                            def.description && h('span', { className: 'bioeyes-muted' }, rawText(def.description)),
+                            h('input', {
+                              className: 'bioeyes-grow bioeyes-mono',
+                              type: def.type === 'number' ? 'number' : 'text',
+                              value: runParamValue(def),
+                              placeholder: def.defaultValue ? `默认：${def.defaultValue}` : (def.required ? '必填' : '可留空'),
+                              'aria-label': `参数 ${def.label || def.name}`,
+                              onChange: event => setRunParamValue(def.name, event.target.value),
+                            }))))
+                        : h('p', { className: 'bioeyes-muted', style: { margin: 0 } }, '该模板声明了参数容器但没有具体参数项，可直接预检或运行。'))
+                      : h('div', { className: 'bioeyes-stack' },
+                        h('span', { className: 'bioeyes-muted' }, '该模板未声明参数结构，请用 JSON 填写运行参数（可留空 {}）。'),
+                        h('textarea', {
+                          className: 'bioeyes-grow bioeyes-mono',
+                          rows: 5,
+                          value: runJsonDraft,
+                          placeholder: '{"参数名": "值"}',
+                          'aria-label': '运行参数 JSON',
+                          style: { width: '100%', resize: 'vertical' },
+                          onChange: event => setRunJsonDraft(event.target.value),
+                        })),
+                    h('div', { className: 'bioeyes-row', style: { gap: '6px', flexWrap: 'wrap' } },
+                      h('button', { type: 'button', className: 'bioeyes-btn-compact', disabled: Boolean(runOpBusy), onClick: submitRunPreflight }, runOpBusy === 'preflight' ? '预检中…' : '预检'),
+                      h('button', { type: 'button', className: 'bioeyes-research-primary bioeyes-btn-compact', disabled: Boolean(runOpBusy), onClick: submitRunStart }, runOpBusy === 'run' ? '运行中…' : '运行'),
+                      h('button', { type: 'button', className: 'bioeyes-btn-compact', disabled: Boolean(runOpBusy) || !(runOpRun && runOpRun.runDir), onClick: refreshRunStatus }, runOpBusy === 'status' ? '刷新中…' : '刷新状态')),
+                    runOpError && h('p', { role: 'alert', className: 'bioeyes-muted', style: { margin: 0 } }, runOpError),
+                    runOpRun && h('div', { className: 'bioeyes-card bioeyes-stack', style: { gap: '3px' } },
+                      h('div', { className: 'bioeyes-row', style: { gap: '6px', flexWrap: 'wrap' } },
+                        h('strong', {}, '运行已创建'),
+                        runOpRun.runId && h(Badge, { tone: 'info' }, `runId：${rawText(runOpRun.runId)}`),
+                        runOpRun.status && h(Badge, { tone: runOpRun.status === 'running' ? 'info' : 'neutral' }, `状态：${rawText(runOpRun.status)}`)),
+                      runOpRun.runDir && h('span', { className: 'bioeyes-muted bioeyes-mono' }, rawText(runOpRun.runDir)),
+                      runOpRun.error && h('span', { className: 'bioeyes-muted' }, `运行提示：${rawText(runOpRun.error)}`)),
+                    runOpStatus && h('div', { className: 'bioeyes-card bioeyes-stack', style: { gap: '3px' } },
+                      h('strong', {}, '最新运行状态'),
+                      h('span', {}, `状态：${rawText(runOpStatus.status || '未知')}${runOpStatus.currentStep !== undefined && runOpStatus.currentStep !== null && runOpStatus.totalSteps !== undefined && runOpStatus.totalSteps !== null ? `（步骤 ${runOpStatus.currentStep}/${runOpStatus.totalSteps}）` : ''}`),
+                      Array.isArray(runOpStatus.steps) && runOpStatus.steps.length > 0 && h('span', { className: 'bioeyes-muted' }, runOpStatus.steps.map(step => `${rawText(step.title || step.n)}：${rawText(step.status)}`).join(' · ')),
+                      runOpStatus.error && h('span', { className: 'bioeyes-muted' }, `提示：${rawText(runOpStatus.error)}`)),
+                    runOpStatusError && h('p', { role: 'alert', className: 'bioeyes-muted', style: { margin: 0 } }, runOpStatusError),
+                    runOpLog && h('div', { className: 'bioeyes-stack' },
+                      h('span', { className: 'bioeyes-muted' }, `状态接口暂不可用（${rawText(runOpLog.itemError, '状态查询失败')}），以下为最新运行日志：`),
+                      runOpLog.files && runOpLog.files.length > 0 && h('span', { className: 'bioeyes-muted bioeyes-mono' }, `日志文件：${runOpLog.files.join('、')}`),
+                      h('pre', { className: 'bioeyes-pre' }, rawText(runOpLog.text, '（暂无日志内容）'))),
+                    runOpPreflight && h('div', { className: 'bioeyes-stack' },
+                      h('strong', {}, '预检结果'),
+                      h('pre', { className: 'bioeyes-pre' }, runOpPreflight))),
 
                   tplPrompts.length > 0 && h('div', { className: 'bioeyes-intro-block bioeyes-intro-prompts' },
                     h('div', { className: 'bioeyes-row-between' },
