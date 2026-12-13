@@ -97,6 +97,11 @@ function isFailedJobStatus(status) {
   return ['EXIT', 'F', 'TO', 'CA', 'failed', 'error', 'cancelled'].includes(String(status || ''));
 }
 
+function isRunningJobStatus(status) {
+  const value = String(status || '').trim().toUpperCase();
+  return value === 'RUN' || value === 'R' || value === 'RUNNING';
+}
+
 export function FilesPage({
   sessionId,
   overview,
@@ -172,6 +177,7 @@ export function FilesPage({
   const [selectedLocalEntry, setSelectedLocalEntry] = useState(null);
   const [localPreview, setLocalPreview] = useState(null);
   const [localInlineOp, setLocalInlineOp] = useState(null);
+  const [localFileSearch, setLocalFileSearch] = useState('');
 
   // Center Pane Remote / Batch Files state
   const [filesMode, setFilesMode] = useState(() => (
@@ -188,6 +194,7 @@ export function FilesPage({
   const [remoteListing, setRemoteListing] = useState(null);
   const [selectedRemoteEntry, setSelectedRemoteEntry] = useState(null);
   const [remoteInlineOp, setRemoteInlineOp] = useState(null);
+  const [remoteFileSearch, setRemoteFileSearch] = useState('');
   const [filesData, setFilesData] = useState(null);
   const [filesError, setFilesError] = useState('');
   const [filesLoading, setFilesLoading] = useState(false);
@@ -1238,6 +1245,13 @@ export function FilesPage({
     ? localData.drives
     : Array.isArray(localTrashData?.drives) ? localTrashData.drives : [];
   const localEntries = sortFileEntries(Array.isArray(localData?.entries) ? localData.entries : []);
+  const localFileQuery = localFileSearch.trim().toLowerCase();
+  const visibleLocalEntries = localFileQuery
+    ? localEntries.filter(entry => (
+      String(entry?.name || '').toLowerCase().includes(localFileQuery)
+      || String(entry?.path || '').toLowerCase().includes(localFileQuery)
+    ))
+    : localEntries;
   const trashEntries = Array.isArray(localTrashData?.trash) ? localTrashData.trash : [];
   const currentLocalDir = localData?.dir || localDir || localData?.defaultRoot || '';
 
@@ -1247,6 +1261,13 @@ export function FilesPage({
     ? batchListing.files : fallbackBatchScopeFiles;
   const currentListing = remoteListing?.sshSessionId === resolvedSshId ? remoteListing : null;
   const remoteEntries = sortFileEntries(Array.isArray(currentListing?.entries) ? currentListing.entries : []);
+  const remoteFileQuery = remoteFileSearch.trim().toLowerCase();
+  const visibleRemoteEntries = remoteFileQuery
+    ? remoteEntries.filter(entry => (
+      String(entry?.name || '').toLowerCase().includes(remoteFileQuery)
+      || String(entry?.path || '').toLowerCase().includes(remoteFileQuery)
+    ))
+    : remoteEntries;
   const currentRemoteDir = currentListing?.path || remotePath || '/';
   useEffect(() => setListLimit(LIST_PAGE_SIZE), [resolvedSshId, currentLocalDir, currentRemoteDir, filesMode, effectiveBatchId]);
   const remoteHome = currentListing?.home || selectedSession?.home || '/';
@@ -1344,6 +1365,41 @@ export function FilesPage({
         className: 'bioeyes-btn-compact',
         onClick: () => setListLimit(value => value + LIST_PAGE_SIZE),
       }, `显示更多作业（${jobs.length - listLimit}）`)));
+
+  const renderJobsMonitorBar = () => {
+    const totalCount = jobs.length;
+    const runningCount = jobs.filter(job => isRunningJobStatus(job?.status)).length;
+    const recentJob = jobs[0] || null;
+    const hasJobs = totalCount > 0;
+    const summary = hasJobs
+      ? `运行中 ${runningCount} / 共 ${totalCount}${recentJob ? ` · 最近：${rawText(recentJob.name || recentJob.jobId)} · ${humanizeJobStatus(recentJob.status)}` : ''}`
+      : '暂无作业';
+    return h('div', {
+      className: 'bioeyes-cluster-strip',
+      role: 'button',
+      tabIndex: 0,
+      'aria-label': '作业常驻监控条',
+      'aria-expanded': jobsDrawerOpen,
+      style: { cursor: 'pointer' },
+      title: '点击打开作业抽屉',
+      onClick: () => setJobsDrawerOpen(true),
+      onKeyDown: event => {
+        if (event?.key === 'Enter' || event?.key === ' ') {
+          event.preventDefault();
+          setJobsDrawerOpen(true);
+        }
+      },
+    },
+    h('div', { className: 'bioeyes-row', style: { gap: '8px' } },
+      h('span', { className: 'bioeyes-muted' }, '作业监控'),
+      jobsError
+        ? h('span', { role: 'alert' }, text(jobsError))
+        : h('span', {}, summary)),
+    h('div', { className: 'bioeyes-row', style: { gap: '6px' } },
+      hasJobs && h(Badge, { tone: runningCount > 0 ? 'info' : 'neutral' }, `运行中 ${runningCount}`),
+      hasJobs && h(Badge, { tone: 'neutral' }, `共 ${totalCount}`),
+      h('span', { className: 'bioeyes-muted' }, jobsDrawerOpen ? '抽屉已展开' : '点击查看作业')));
+  };
 
   const renderJobsDrawer = () => {
     if (!jobsDrawerOpen) return null;
@@ -1575,14 +1631,29 @@ export function FilesPage({
             localInlineOp.kind === 'mkdir' ? '创建' : '确认'),
           h('button', { type: 'button', className: 'bioeyes-btn-compact', onClick: () => setLocalInlineOp(null) }, '取消')),
 
+        h('div', { className: 'bioeyes-row', style: { gap: '4px' } },
+          h('input', {
+            className: 'bioeyes-grow bioeyes-mono',
+            type: 'search',
+            value: localFileSearch,
+            onChange: e => setLocalFileSearch(e.target.value),
+            placeholder: '搜索本地文件名/路径',
+            'aria-label': '搜索本地文件',
+          }),
+          localFileSearch && h('button', {
+            type: 'button',
+            className: 'bioeyes-btn-compact',
+            onClick: () => setLocalFileSearch(''),
+          }, '清除')),
+
         localError && h('p', { role: 'alert', style: { margin: 0 } }, localError),
 
         h('div', { className: 'bioeyes-files-pane-list' },
-          (ensuringBackend || localLoading) && localEntries.length === 0 && h('p', { role: 'status', className: 'bioeyes-muted' },
+          (ensuringBackend || localLoading) && visibleLocalEntries.length === 0 && h('p', { role: 'status', className: 'bioeyes-muted' },
             ensuringBackend ? '正在初始化本地工作区…' : '正在读取本地目录…'),
-          !ensuringBackend && !localLoading && localEntries.length === 0 && h('p', { className: 'bioeyes-muted' },
-            bridgeInfo.phase === 'ready' ? '当前本地目录为空。' : '点击上方「选目录」授权本地项目目录。'),
-          ...localEntries.slice(0, listLimit).map((entry, idx) => {
+          !ensuringBackend && !localLoading && visibleLocalEntries.length === 0 && h('p', { className: 'bioeyes-muted' },
+            localEntries.length > 0 ? '没有匹配的本地文件。' : (bridgeInfo.phase === 'ready' ? '当前本地目录为空。' : '点击上方「选目录」授权本地项目目录。')),
+          ...visibleLocalEntries.slice(0, listLimit).map((entry, idx) => {
             const isDir = entry.kind === 'directory' || entry.type === 'directory';
             const isSelected = selectedLocalEntry?.path === entry.path;
             return h('div', {
@@ -1638,7 +1709,7 @@ export function FilesPage({
                   },
                 }),
               }, '移入回收站')));
-          }), renderListMore(localEntries.length, listLimit, () => setListLimit(value => value + LIST_PAGE_SIZE))),
+          }), renderListMore(visibleLocalEntries.length, listLimit, () => setListLimit(value => value + LIST_PAGE_SIZE))),
 
         h('div', { className: 'bioeyes-files-pane-footer' },
           h('span', { className: 'bioeyes-muted' }, selectedLocalEntry ? `已选：${rawText(selectedLocalEntry.name)}` : '勾选文件后可上传'),
@@ -1803,12 +1874,27 @@ export function FilesPage({
               remoteInlineOp.kind === 'mkdir' ? '创建' : '确认'),
             h('button', { type: 'button', className: 'bioeyes-btn-compact', onClick: () => setRemoteInlineOp(null) }, '取消')),
 
+          h('div', { className: 'bioeyes-row', style: { gap: '4px' } },
+            h('input', {
+              className: 'bioeyes-grow bioeyes-mono',
+              type: 'search',
+              value: remoteFileSearch,
+              onChange: e => setRemoteFileSearch(e.target.value),
+              placeholder: '搜索远端文件名/路径',
+              'aria-label': '搜索远端文件',
+            }),
+            remoteFileSearch && h('button', {
+              type: 'button',
+              className: 'bioeyes-btn-compact',
+              onClick: () => setRemoteFileSearch(''),
+            }, '清除')),
+
           filesError && h('p', { role: 'alert', style: { margin: 0 } }, filesError),
 
           h('div', { className: 'bioeyes-files-pane-list' },
-            filesLoading && remoteEntries.length === 0 && h('p', { role: 'status', className: 'bioeyes-muted' }, '正在读取远端目录…'),
-            !filesLoading && remoteEntries.length === 0 && h('p', { className: 'bioeyes-muted' }, '当前远端目录为空。'),
-            ...remoteEntries.slice(0, listLimit).map((entry, idx) => {
+            filesLoading && visibleRemoteEntries.length === 0 && h('p', { role: 'status', className: 'bioeyes-muted' }, '正在读取远端目录…'),
+            !filesLoading && visibleRemoteEntries.length === 0 && h('p', { className: 'bioeyes-muted' }, remoteEntries.length > 0 ? '没有匹配的远端文件。' : '当前远端目录为空。'),
+            ...visibleRemoteEntries.slice(0, listLimit).map((entry, idx) => {
               const isDir = entry.kind === 'directory' || entry.type === 'directory';
               const isSelected = selectedRemoteEntry?.path === entry.path;
               return h('div', {
@@ -1871,7 +1957,7 @@ export function FilesPage({
                     },
                   }),
                 }, '删除')));
-            }), renderListMore(remoteEntries.length, listLimit, () => setListLimit(value => value + LIST_PAGE_SIZE))),
+            }), renderListMore(visibleRemoteEntries.length, listLimit, () => setListLimit(value => value + LIST_PAGE_SIZE))),
 
           h('div', { className: 'bioeyes-files-pane-footer' },
             h('button', {
@@ -2500,6 +2586,7 @@ export function FilesPage({
     'data-workbench-page': 'files',
   },
   renderClusterStrip(),
+  renderJobsMonitorBar(),
   ensureError && h('div', { className: 'bioeyes-inline-drawer' },
     h('div', { className: 'bioeyes-row-between' },
       h('span', { role: 'alert' }, `集群连接服务启动异常：${ensureError}`),

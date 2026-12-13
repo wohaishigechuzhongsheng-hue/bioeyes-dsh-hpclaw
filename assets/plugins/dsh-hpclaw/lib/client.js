@@ -5943,6 +5943,10 @@ function sortFileEntries(entries) {
 function isFailedJobStatus(status) {
   return ["EXIT", "F", "TO", "CA", "failed", "error", "cancelled"].includes(String(status || ""));
 }
+function isRunningJobStatus(status) {
+  const value = String(status || "").trim().toUpperCase();
+  return value === "RUN" || value === "R" || value === "RUNNING";
+}
 function FilesPage({
   sessionId,
   overview,
@@ -6010,6 +6014,7 @@ function FilesPage({
   const [selectedLocalEntry, setSelectedLocalEntry] = (0, import_react4.useState)(null);
   const [localPreview, setLocalPreview] = (0, import_react4.useState)(null);
   const [localInlineOp, setLocalInlineOp] = (0, import_react4.useState)(null);
+  const [localFileSearch, setLocalFileSearch] = (0, import_react4.useState)("");
   const [filesMode, setFilesMode] = (0, import_react4.useState)(() => shared.selectedPreviewFile?.source === "batch" || shared.filesModeRequest?.mode === "batch" ? "batch" : "remote");
   const [batchFileDraft, setBatchFileDraft] = (0, import_react4.useState)("");
   const [batchFilePath, setBatchFilePath] = (0, import_react4.useState)("");
@@ -6020,6 +6025,7 @@ function FilesPage({
   const [remoteListing, setRemoteListing] = (0, import_react4.useState)(null);
   const [selectedRemoteEntry, setSelectedRemoteEntry] = (0, import_react4.useState)(null);
   const [remoteInlineOp, setRemoteInlineOp] = (0, import_react4.useState)(null);
+  const [remoteFileSearch, setRemoteFileSearch] = (0, import_react4.useState)("");
   const [filesData, setFilesData] = (0, import_react4.useState)(null);
   const [filesError, setFilesError] = (0, import_react4.useState)("");
   const [filesLoading, setFilesLoading] = (0, import_react4.useState)(false);
@@ -6972,12 +6978,16 @@ function FilesPage({
   );
   const drives = Array.isArray(localData?.drives) ? localData.drives : Array.isArray(localTrashData?.drives) ? localTrashData.drives : [];
   const localEntries = sortFileEntries(Array.isArray(localData?.entries) ? localData.entries : []);
+  const localFileQuery = localFileSearch.trim().toLowerCase();
+  const visibleLocalEntries = localFileQuery ? localEntries.filter((entry) => String(entry?.name || "").toLowerCase().includes(localFileQuery) || String(entry?.path || "").toLowerCase().includes(localFileQuery)) : localEntries;
   const trashEntries = Array.isArray(localTrashData?.trash) ? localTrashData.trash : [];
   const currentLocalDir = localData?.dir || localDir || localData?.defaultRoot || "";
   const fallbackBatchScopeFiles = (Array.isArray(selectedBatch?.steps) ? selectedBatch.steps : []).flatMap((step) => (Array.isArray(step?.plan?.outputScope) ? step.plan.outputScope : []).map((file) => ({ path: file, step: step.id || "" })));
   const batchFiles = batchListing?.batchId === effectiveBatchId && batchListing.files.length ? batchListing.files : fallbackBatchScopeFiles;
   const currentListing = remoteListing?.sshSessionId === resolvedSshId ? remoteListing : null;
   const remoteEntries = sortFileEntries(Array.isArray(currentListing?.entries) ? currentListing.entries : []);
+  const remoteFileQuery = remoteFileSearch.trim().toLowerCase();
+  const visibleRemoteEntries = remoteFileQuery ? remoteEntries.filter((entry) => String(entry?.name || "").toLowerCase().includes(remoteFileQuery) || String(entry?.path || "").toLowerCase().includes(remoteFileQuery)) : remoteEntries;
   const currentRemoteDir = currentListing?.path || remotePath || "/";
   (0, import_react4.useEffect)(() => setListLimit(LIST_PAGE_SIZE), [resolvedSshId, currentLocalDir, currentRemoteDir, filesMode, effectiveBatchId]);
   const remoteHome = currentListing?.home || selectedSession?.home || "/";
@@ -7066,6 +7076,45 @@ function FilesPage({
       }, `\u663E\u793A\u66F4\u591A\u4F5C\u4E1A\uFF08${jobs.length - listLimit}\uFF09`)
     )
   );
+  const renderJobsMonitorBar = () => {
+    const totalCount = jobs.length;
+    const runningCount = jobs.filter((job) => isRunningJobStatus(job?.status)).length;
+    const recentJob = jobs[0] || null;
+    const hasJobs = totalCount > 0;
+    const summary = hasJobs ? `\u8FD0\u884C\u4E2D ${runningCount} / \u5171 ${totalCount}${recentJob ? ` \xB7 \u6700\u8FD1\uFF1A${rawText(recentJob.name || recentJob.jobId)} \xB7 ${humanizeJobStatus(recentJob.status)}` : ""}` : "\u6682\u65E0\u4F5C\u4E1A";
+    return h4(
+      "div",
+      {
+        className: "bioeyes-cluster-strip",
+        role: "button",
+        tabIndex: 0,
+        "aria-label": "\u4F5C\u4E1A\u5E38\u9A7B\u76D1\u63A7\u6761",
+        "aria-expanded": jobsDrawerOpen,
+        style: { cursor: "pointer" },
+        title: "\u70B9\u51FB\u6253\u5F00\u4F5C\u4E1A\u62BD\u5C49",
+        onClick: () => setJobsDrawerOpen(true),
+        onKeyDown: (event) => {
+          if (event?.key === "Enter" || event?.key === " ") {
+            event.preventDefault();
+            setJobsDrawerOpen(true);
+          }
+        }
+      },
+      h4(
+        "div",
+        { className: "bioeyes-row", style: { gap: "8px" } },
+        h4("span", { className: "bioeyes-muted" }, "\u4F5C\u4E1A\u76D1\u63A7"),
+        jobsError ? h4("span", { role: "alert" }, text(jobsError)) : h4("span", {}, summary)
+      ),
+      h4(
+        "div",
+        { className: "bioeyes-row", style: { gap: "6px" } },
+        hasJobs && h4(Badge, { tone: runningCount > 0 ? "info" : "neutral" }, `\u8FD0\u884C\u4E2D ${runningCount}`),
+        hasJobs && h4(Badge, { tone: "neutral" }, `\u5171 ${totalCount}`),
+        h4("span", { className: "bioeyes-muted" }, jobsDrawerOpen ? "\u62BD\u5C49\u5DF2\u5C55\u5F00" : "\u70B9\u51FB\u67E5\u770B\u4F5C\u4E1A")
+      )
+    );
+  };
   const renderJobsDrawer = () => {
     if (!jobsDrawerOpen) return null;
     const activeScheduler = (jobsReadyForSession ? clusterJobsState.scheduler : null) || selectedSession?.scheduler || null;
@@ -7367,21 +7416,38 @@ ${jobLogText}` : ""
         ),
         h4("button", { type: "button", className: "bioeyes-btn-compact", onClick: () => setLocalInlineOp(null) }, "\u53D6\u6D88")
       ),
+      h4(
+        "div",
+        { className: "bioeyes-row", style: { gap: "4px" } },
+        h4("input", {
+          className: "bioeyes-grow bioeyes-mono",
+          type: "search",
+          value: localFileSearch,
+          onChange: (e) => setLocalFileSearch(e.target.value),
+          placeholder: "\u641C\u7D22\u672C\u5730\u6587\u4EF6\u540D/\u8DEF\u5F84",
+          "aria-label": "\u641C\u7D22\u672C\u5730\u6587\u4EF6"
+        }),
+        localFileSearch && h4("button", {
+          type: "button",
+          className: "bioeyes-btn-compact",
+          onClick: () => setLocalFileSearch("")
+        }, "\u6E05\u9664")
+      ),
       localError && h4("p", { role: "alert", style: { margin: 0 } }, localError),
       h4(
         "div",
         { className: "bioeyes-files-pane-list" },
-        (ensuringBackend || localLoading) && localEntries.length === 0 && h4(
+        (ensuringBackend || localLoading) && visibleLocalEntries.length === 0 && h4(
           "p",
           { role: "status", className: "bioeyes-muted" },
           ensuringBackend ? "\u6B63\u5728\u521D\u59CB\u5316\u672C\u5730\u5DE5\u4F5C\u533A\u2026" : "\u6B63\u5728\u8BFB\u53D6\u672C\u5730\u76EE\u5F55\u2026"
         ),
-        !ensuringBackend && !localLoading && localEntries.length === 0 && h4(
+        !ensuringBackend && !localLoading && visibleLocalEntries.length === 0 && h4(
           "p",
           { className: "bioeyes-muted" },
-          bridgeInfo.phase === "ready" ? "\u5F53\u524D\u672C\u5730\u76EE\u5F55\u4E3A\u7A7A\u3002" : "\u70B9\u51FB\u4E0A\u65B9\u300C\u9009\u76EE\u5F55\u300D\u6388\u6743\u672C\u5730\u9879\u76EE\u76EE\u5F55\u3002"
+          localEntries.length > 0 ? "\u6CA1\u6709\u5339\u914D\u7684\u672C\u5730\u6587\u4EF6\u3002" : bridgeInfo.phase === "ready" ? "\u5F53\u524D\u672C\u5730\u76EE\u5F55\u4E3A\u7A7A\u3002" : "\u70B9\u51FB\u4E0A\u65B9\u300C\u9009\u76EE\u5F55\u300D\u6388\u6743\u672C\u5730\u9879\u76EE\u76EE\u5F55\u3002"
         ),
-        ...localEntries.slice(0, listLimit).map((entry, idx) => {
+        ...visibleLocalEntries.slice(0, listLimit).map((entry, idx) => {
           const isDir = entry.kind === "directory" || entry.type === "directory";
           const isSelected = selectedLocalEntry?.path === entry.path;
           return h4(
@@ -7445,7 +7511,7 @@ ${jobLogText}` : ""
             )
           );
         }),
-        renderListMore(localEntries.length, listLimit, () => setListLimit((value) => value + LIST_PAGE_SIZE))
+        renderListMore(visibleLocalEntries.length, listLimit, () => setListLimit((value) => value + LIST_PAGE_SIZE))
       ),
       h4(
         "div",
@@ -7655,13 +7721,30 @@ ${jobLogText}` : ""
         ),
         h4("button", { type: "button", className: "bioeyes-btn-compact", onClick: () => setRemoteInlineOp(null) }, "\u53D6\u6D88")
       ),
+      h4(
+        "div",
+        { className: "bioeyes-row", style: { gap: "4px" } },
+        h4("input", {
+          className: "bioeyes-grow bioeyes-mono",
+          type: "search",
+          value: remoteFileSearch,
+          onChange: (e) => setRemoteFileSearch(e.target.value),
+          placeholder: "\u641C\u7D22\u8FDC\u7AEF\u6587\u4EF6\u540D/\u8DEF\u5F84",
+          "aria-label": "\u641C\u7D22\u8FDC\u7AEF\u6587\u4EF6"
+        }),
+        remoteFileSearch && h4("button", {
+          type: "button",
+          className: "bioeyes-btn-compact",
+          onClick: () => setRemoteFileSearch("")
+        }, "\u6E05\u9664")
+      ),
       filesError && h4("p", { role: "alert", style: { margin: 0 } }, filesError),
       h4(
         "div",
         { className: "bioeyes-files-pane-list" },
-        filesLoading && remoteEntries.length === 0 && h4("p", { role: "status", className: "bioeyes-muted" }, "\u6B63\u5728\u8BFB\u53D6\u8FDC\u7AEF\u76EE\u5F55\u2026"),
-        !filesLoading && remoteEntries.length === 0 && h4("p", { className: "bioeyes-muted" }, "\u5F53\u524D\u8FDC\u7AEF\u76EE\u5F55\u4E3A\u7A7A\u3002"),
-        ...remoteEntries.slice(0, listLimit).map((entry, idx) => {
+        filesLoading && visibleRemoteEntries.length === 0 && h4("p", { role: "status", className: "bioeyes-muted" }, "\u6B63\u5728\u8BFB\u53D6\u8FDC\u7AEF\u76EE\u5F55\u2026"),
+        !filesLoading && visibleRemoteEntries.length === 0 && h4("p", { className: "bioeyes-muted" }, remoteEntries.length > 0 ? "\u6CA1\u6709\u5339\u914D\u7684\u8FDC\u7AEF\u6587\u4EF6\u3002" : "\u5F53\u524D\u8FDC\u7AEF\u76EE\u5F55\u4E3A\u7A7A\u3002"),
+        ...visibleRemoteEntries.slice(0, listLimit).map((entry, idx) => {
           const isDir = entry.kind === "directory" || entry.type === "directory";
           const isSelected = selectedRemoteEntry?.path === entry.path;
           return h4(
@@ -7732,7 +7815,7 @@ ${jobLogText}` : ""
             )
           );
         }),
-        renderListMore(remoteEntries.length, listLimit, () => setListLimit((value) => value + LIST_PAGE_SIZE))
+        renderListMore(visibleRemoteEntries.length, listLimit, () => setListLimit((value) => value + LIST_PAGE_SIZE))
       ),
       h4(
         "div",
@@ -8515,6 +8598,7 @@ ${jobLogText}` : ""
       "data-workbench-page": "files"
     },
     renderClusterStrip(),
+    renderJobsMonitorBar(),
     ensureError && h4(
       "div",
       { className: "bioeyes-inline-drawer" },
@@ -10427,9 +10511,17 @@ var h7 = import_react7.default.createElement;
 var box = { border: "1px solid rgba(127,127,127,.25)", borderRadius: 8, padding: 12, marginBottom: 12 };
 var row = { display: "flex", gap: 8, flexWrap: "wrap", alignItems: "center" };
 var btn = { padding: "4px 10px", borderRadius: 6, border: "1px solid rgba(127,127,127,.4)", background: "transparent", color: "inherit", cursor: "pointer" };
+var smallBtn = { ...btn, padding: "2px 8px", fontSize: 12 };
 var input = { flex: 1, minWidth: 220, padding: "6px 8px", borderRadius: 6, border: "1px solid rgba(127,127,127,.4)", background: "transparent", color: "inherit" };
 var mono = { width: "100%", minHeight: 40, padding: 6, borderRadius: 6, border: "1px solid rgba(127,127,127,.4)", background: "transparent", color: "inherit", fontFamily: "monospace" };
 var pre = { whiteSpace: "pre-wrap", maxHeight: 220, overflow: "auto", fontSize: 12, background: "rgba(127,127,127,.08)", padding: 6, borderRadius: 6, marginTop: 4 };
+var fieldRow = { display: "flex", gap: 8, alignItems: "center", marginTop: 4, flexWrap: "wrap" };
+var fieldLabel = { minWidth: 120, fontSize: 13 };
+var hint = { opacity: 0.7, fontSize: 12 };
+var linkStyle = { color: "#3b82f6", textDecoration: "underline", cursor: "pointer" };
+var tableStyle = { width: "100%", borderCollapse: "collapse", fontSize: 13, marginTop: 6 };
+var thStyle = { textAlign: "left", borderBottom: "1px solid rgba(127,127,127,.3)", padding: "4px 6px" };
+var tdStyle = { borderBottom: "1px solid rgba(127,127,127,.15)", padding: "4px 6px", verticalAlign: "top" };
 function serviceOptions(services) {
   const direct = Array.isArray(services?.services) ? services.services : [];
   if (direct.length > 0) {
@@ -10445,17 +10537,100 @@ function serviceOptions(services) {
   }
   return out;
 }
+function serviceEntries(services) {
+  const direct = Array.isArray(services?.services) ? services.services : [];
+  if (direct.length > 0) return direct.filter((item) => item && item.id);
+  const groups = services && typeof services.categories === "object" && services.categories ? Object.values(services.categories) : [];
+  const out = [];
+  for (const group of groups) {
+    const entries = Array.isArray(group?.services) ? group.services : Array.isArray(group?.items) ? group.items : [];
+    for (const item of entries) if (item?.id) out.push(item);
+  }
+  return out;
+}
+function serviceEndpoints(services, serviceId) {
+  const id = String(serviceId || "").trim();
+  if (!id) return [];
+  const item = serviceEntries(services).find((entry) => String(entry?.id || "") === id);
+  const list = Array.isArray(item?.endpoints) ? item.endpoints : [];
+  return list.map((ep) => ({ id: String(ep?.id || ep?.name || ""), name: String(ep?.name || "") })).filter((ep) => ep.id);
+}
+function toolSchema(tool) {
+  const schema = tool?.inputSchema || tool?.input_schema || null;
+  return schema && typeof schema === "object" ? schema : null;
+}
+function schemaProps(schema) {
+  const props = schema && typeof schema.properties === "object" && schema.properties ? schema.properties : {};
+  return props;
+}
+function schemaRequired(schema) {
+  return Array.isArray(schema?.required) ? schema.required.map(String) : [];
+}
+function propType(prop) {
+  if (Array.isArray(prop?.type)) return prop.type.find((item) => item !== "null") || prop.type[0] || "string";
+  return String(prop?.type || "string");
+}
+function coerceFieldValue(prop, value) {
+  const type = propType(prop);
+  if (type === "boolean") return value === true || value === "true" || value === "on";
+  if (type === "number" || type === "integer") {
+    if (value === void 0 || value === null || value === "") return void 0;
+    const num = Number(value);
+    if (Number.isNaN(num)) return void 0;
+    return type === "integer" ? Math.trunc(num) : num;
+  }
+  if (type === "array") {
+    const parts = String(value ?? "").split(",").map((part) => part.trim()).filter(Boolean);
+    return parts.length > 0 ? parts : void 0;
+  }
+  if (value === void 0 || value === null || value === "") return void 0;
+  return String(value);
+}
+function composeToolArgs(schema, values) {
+  const props = schemaProps(schema);
+  const out = {};
+  for (const key of Object.keys(props)) {
+    const prop = props[key] && typeof props[key] === "object" ? props[key] : {};
+    if (propType(prop) === "boolean") {
+      out[key] = coerceFieldValue(prop, values?.[key] === true);
+      continue;
+    }
+    const value = coerceFieldValue(prop, values?.[key]);
+    if (value !== void 0) out[key] = value;
+  }
+  return out;
+}
+function sourceItems(source) {
+  for (const field of ["items", "results", "hits"]) {
+    if (Array.isArray(source?.[field])) return source[field];
+  }
+  return [];
+}
+function itemTitle(item, index) {
+  const candidate = item?.title || item?.name || item?.label || item?.id;
+  if (candidate === void 0 || candidate === null || candidate === "") return "\u6761\u76EE " + (index + 1);
+  return typeof candidate === "string" ? candidate : String(candidate);
+}
+function itemUrl(item) {
+  const url = item?.url || item?.link || item?.href || item?.sourceUrl;
+  return typeof url === "string" && url ? url : "";
+}
 function ApiPage({ onShowToast }) {
   const mounted = useMountedRef();
   const [servers, setServers] = (0, import_react7.useState)([]);
   const [services, setServices] = (0, import_react7.useState)(null);
   const [tools, setTools] = (0, import_react7.useState)({});
   const [toolArgs, setToolArgs] = (0, import_react7.useState)({});
+  const [toolRaw, setToolRaw] = (0, import_react7.useState)({});
+  const [toolRawOpen, setToolRawOpen] = (0, import_react7.useState)({});
   const [toolResults, setToolResults] = (0, import_react7.useState)({});
   const [error, setError] = (0, import_react7.useState)("");
   const [busy, setBusy] = (0, import_react7.useState)("");
   const [query, setQuery] = (0, import_react7.useState)("");
   const [results, setResults] = (0, import_react7.useState)(null);
+  const [hiddenSources, setHiddenSources] = (0, import_react7.useState)({});
+  const [expandedSources, setExpandedSources] = (0, import_react7.useState)({});
+  const [resultView, setResultView] = (0, import_react7.useState)("cards");
   const [invokeService, setInvokeService] = (0, import_react7.useState)("");
   const [invokeEndpoint, setInvokeEndpoint] = (0, import_react7.useState)("");
   const [invokeParams, setInvokeParams] = (0, import_react7.useState)("");
@@ -10493,18 +10668,22 @@ function ApiPage({ onShowToast }) {
     if (mounted.current) setTools((prev) => ({ ...prev, [id]: Array.isArray(t?.tools) ? t.tools : [] }));
     if (onShowToast) onShowToast("ok", "\u5DF2\u8FDE\u63A5 MCP\uFF1A" + id);
   });
-  const callTool = (id, name2) => run("call:" + id + ":" + name2, async () => {
-    const key = id + "|" + name2;
-    const raw = (toolArgs[key] || "").trim();
+  const setToolField = (key, prop, value) => setToolArgs((prev) => ({ ...prev, [key]: { ...prev[key] || {}, [prop]: value } }));
+  const callTool = (id, t) => run("call:" + id + ":" + t.name, async () => {
+    const key = id + "|" + t.name;
+    const schema = toolSchema(t);
+    const raw = (toolRaw[key] || "").trim();
     let args = {};
-    if (raw) {
+    if (toolRawOpen[key] && raw) {
       try {
         args = JSON.parse(raw);
       } catch {
         throw new Error("\u53C2\u6570\u4E0D\u662F\u5408\u6CD5 JSON");
       }
+    } else if (schema) {
+      args = composeToolArgs(schema, toolArgs[key]);
     }
-    const r = await postJson("global/mcp", { action: "call", serverId: id, tool: name2, arguments: args });
+    const r = await postJson("global/mcp", { action: "call", serverId: id, tool: t.name, arguments: args });
     if (mounted.current) setToolResults((prev) => ({ ...prev, [key]: r }));
   });
   const federated = () => {
@@ -10515,7 +10694,11 @@ function ApiPage({ onShowToast }) {
     }
     return run("federated", async () => {
       const r = await postJson("global/webapis", { action: "federated", query: q, tool: "all" });
-      if (mounted.current) setResults(r);
+      if (mounted.current) {
+        setResults(r);
+        setHiddenSources({});
+        setExpandedSources({});
+      }
     });
   };
   const invoke = () => {
@@ -10544,29 +10727,96 @@ function ApiPage({ onShowToast }) {
       if (mounted.current) setInvokeResult(r);
     });
   };
+  const renderField = (key, propName, prop, required) => {
+    const p = prop && typeof prop === "object" ? prop : {};
+    const type = propType(p);
+    const current = (toolArgs[key] || {})[propName];
+    let control;
+    if (type === "boolean") {
+      control = h7("input", {
+        type: "checkbox",
+        checked: current === true,
+        onChange: (e) => setToolField(key, propName, e.target.checked)
+      });
+    } else if (Array.isArray(p.enum) && p.enum.length > 0) {
+      control = h7(
+        "select",
+        {
+          style: input,
+          value: current === void 0 || current === null ? "" : String(current),
+          onChange: (e) => setToolField(key, propName, e.target.value)
+        },
+        h7("option", { value: "" }, "\uFF08\u672A\u9009\u62E9\uFF09"),
+        p.enum.map((en) => h7("option", { key: String(en), value: String(en) }, String(en)))
+      );
+    } else if (type === "number" || type === "integer") {
+      control = h7("input", {
+        style: input,
+        type: "number",
+        step: type === "integer" ? "1" : "any",
+        value: current === void 0 || current === null ? "" : current,
+        onChange: (e) => setToolField(key, propName, e.target.value)
+      });
+    } else if (type === "array") {
+      control = h7("input", {
+        style: input,
+        placeholder: "\u9017\u53F7\u5206\u9694\uFF0C\u4F8B\u5982 a,b,c",
+        value: current === void 0 || current === null ? "" : current,
+        onChange: (e) => setToolField(key, propName, e.target.value)
+      });
+    } else {
+      control = h7("input", {
+        style: input,
+        value: current === void 0 || current === null ? "" : current,
+        onChange: (e) => setToolField(key, propName, e.target.value)
+      });
+    }
+    return h7(
+      "div",
+      { key: propName, style: fieldRow },
+      h7("label", { style: fieldLabel }, text(propName + (required ? " *" : ""))),
+      control,
+      p.description ? h7("span", { style: hint }, text(String(p.description)).slice(0, 160)) : null
+    );
+  };
   const renderToolItem = (id, t) => {
     const key = id + "|" + t.name;
+    const schema = toolSchema(t);
+    const props = schemaProps(schema);
+    const required = schemaRequired(schema);
+    const propNames = Object.keys(props);
+    const rawOpen = Boolean(toolRawOpen[key]);
     return h7(
       "li",
-      { key: t.name, style: { marginBottom: 8 } },
+      { key: t.name, style: { marginBottom: 12 } },
       h7("strong", {}, text(t.name)),
       t.description ? h7("span", { className: "bioeyes-muted" }, " \u2014 " + text(t.description).slice(0, 120)) : null,
+      propNames.length > 0 ? h7("div", { style: { marginTop: 6 } }, propNames.map((name2) => renderField(key, name2, props[name2], required.includes(name2)))) : h7(
+        "p",
+        { className: "bioeyes-muted", style: { margin: "4px 0" } },
+        schema ? "\u8BE5\u5DE5\u5177\u65E0\u53C2\u6570\uFF0C\u53EF\u76F4\u63A5\u8C03\u7528\u3002" : "\u8BE5\u5DE5\u5177\u672A\u63D0\u4F9B\u53C2\u6570\u7ED3\u6784\uFF0C\u53EF\u76F4\u63A5\u8C03\u7528\u6216\u5728\u300C\u539F\u59CB JSON\u300D\u4E2D\u586B\u5199\u3002"
+      ),
       h7(
         "div",
-        { style: { marginTop: 4 } },
-        h7("textarea", {
-          style: mono,
-          placeholder: '\u53C2\u6570 JSON\uFF0C\u4F8B\u5982 {"query":"BRCA1"}',
-          value: toolArgs[key] || "",
-          onChange: (e) => setToolArgs((prev) => ({ ...prev, [key]: e.target.value }))
-        }),
+        { style: { ...row, marginTop: 6 } },
         h7(
           "button",
-          { type: "button", style: btn, disabled: Boolean(busy), onClick: () => callTool(id, t.name) },
+          { type: "button", style: btn, disabled: Boolean(busy), onClick: () => callTool(id, t) },
           busy === "call:" + id + ":" + t.name ? "\u8C03\u7528\u4E2D\u2026" : "\u8C03\u7528\u5DE5\u5177"
         ),
-        toolResults[key] ? h7("pre", { style: pre }, JSON.stringify(toolResults[key], null, 2).slice(0, 4e3)) : null
-      )
+        h7("button", {
+          type: "button",
+          style: smallBtn,
+          onClick: () => setToolRawOpen((prev) => ({ ...prev, [key]: !prev[key] }))
+        }, rawOpen ? "\u6536\u8D77\u539F\u59CB JSON" : "\u539F\u59CB JSON")
+      ),
+      rawOpen ? h7("textarea", {
+        style: { ...mono, marginTop: 6, minHeight: 64 },
+        placeholder: '\u53C2\u6570 JSON\uFF0C\u4F8B\u5982 {"query":"BRCA1"}',
+        value: toolRaw[key] || "",
+        onChange: (e) => setToolRaw((prev) => ({ ...prev, [key]: e.target.value }))
+      }) : null,
+      toolResults[key] ? h7("pre", { style: pre }, JSON.stringify(toolResults[key], null, 2).slice(0, 4e3)) : null
     );
   };
   const renderServer = (s) => h7(
@@ -10587,6 +10837,71 @@ function ApiPage({ onShowToast }) {
     s.description ? h7("p", { className: "bioeyes-muted", style: { margin: "6px 0 0" } }, text(s.description)) : null,
     Array.isArray(tools[s.id]) ? h7("ul", { style: { margin: "8px 0 0", paddingLeft: 18 } }, tools[s.id].slice(0, 50).map((t) => renderToolItem(s.id, t))) : null
   );
+  const renderSourceCheck = (source, index) => h7(
+    "label",
+    {
+      key: "check-" + (source.sourceId || index),
+      style: { ...row, gap: 4, cursor: "pointer" }
+    },
+    h7("input", {
+      type: "checkbox",
+      checked: !hiddenSources[source.sourceId],
+      onChange: (e) => setHiddenSources((prev) => ({ ...prev, [source.sourceId]: !e.target.checked }))
+    }),
+    h7("span", {}, text(source.sourceName || source.sourceId))
+  );
+  const renderSourceTable = (list) => h7(
+    "table",
+    { style: tableStyle },
+    h7("thead", {}, h7(
+      "tr",
+      {},
+      h7("th", { style: thStyle }, "\u6765\u6E90"),
+      h7("th", { style: thStyle }, "\u6761\u6570"),
+      h7("th", { style: thStyle }, "\u72B6\u6001")
+    )),
+    h7("tbody", {}, ...list.map((source, index) => h7(
+      "tr",
+      { key: "row-" + (source.sourceId || index) },
+      h7("td", { style: tdStyle }, text(source.sourceName || source.sourceId)),
+      h7("td", { style: tdStyle }, source.ok ? String(source.hitCount ?? 0) : "\u2014"),
+      h7("td", { style: tdStyle }, source.ok ? "\u6B63\u5E38" : "\u5931\u8D25")
+    )))
+  );
+  const renderSourceCards = (list) => list.length === 0 ? h7("p", { className: "bioeyes-muted", style: { marginTop: 6 } }, "\u6CA1\u6709\u52FE\u9009\u4EFB\u4F55\u6765\u6E90\u3002") : h7("ul", { style: { margin: "6px 0 0", paddingLeft: 18 } }, ...list.map((source, index) => {
+    const items = sourceItems(source);
+    const expanded = Boolean(expandedSources[source.sourceId]);
+    return h7(
+      "li",
+      { key: "src-" + (source.sourceId || index), style: { marginBottom: 6 } },
+      h7(
+        "div",
+        { style: row },
+        h7("strong", {}, text(source.sourceName || source.sourceId)),
+        h7("span", { className: "bioeyes-muted" }, " \u2014 " + (source.ok ? (source.hitCount ?? 0) + " \u6761" : "\u5931\u8D25")),
+        source.ok && items.length > 0 ? h7("button", {
+          type: "button",
+          style: smallBtn,
+          onClick: () => setExpandedSources((prev) => ({ ...prev, [source.sourceId]: !expanded }))
+        }, expanded ? "\u6536\u8D77" : "\u5C55\u5F00\u524D " + Math.min(items.length, 10) + " \u6761") : null
+      ),
+      expanded ? h7(
+        "ul",
+        { style: { margin: "4px 0 0", paddingLeft: 16 } },
+        ...items.slice(0, 10).map((item, itemIndex) => {
+          const url = itemUrl(item);
+          return h7(
+            "li",
+            { key: itemIndex, style: { marginBottom: 2 } },
+            url ? h7("a", { href: url, target: "_blank", rel: "noopener noreferrer", style: linkStyle }, itemTitle(item, itemIndex)) : h7("span", {}, itemTitle(item, itemIndex))
+          );
+        })
+      ) : null
+    );
+  }));
+  const allSources = Array.isArray(results?.sources) ? results.sources : [];
+  const visibleSources = allSources.filter((source) => !hiddenSources[source.sourceId]);
+  const currentEndpoints = serviceEndpoints(services, invokeService);
   return h7(
     "div",
     { className: "bioeyes-workbench-page api", style: { padding: "4px 2px", overflow: "auto" } },
@@ -10618,13 +10933,23 @@ function ApiPage({ onShowToast }) {
       results ? h7(
         "div",
         { style: { marginTop: 8 } },
-        h7("p", { className: "bioeyes-muted" }, "\u547D\u4E2D " + (results.totalHits ?? 0) + " \u6761\uFF0C\u7528\u65F6 " + (results.durationMs ?? 0) + " ms"),
-        Array.isArray(results.sources) ? h7("ul", { style: { margin: "6px 0 0", paddingLeft: 18 } }, results.sources.map((s) => h7(
-          "li",
-          { key: s.sourceId },
-          h7("strong", {}, text(s.sourceName || s.sourceId)),
-          h7("span", { className: "bioeyes-muted" }, " \u2014 " + (s.ok ? (s.hitCount ?? 0) + " \u6761" : "\u5931\u8D25"))
-        ))) : null
+        h7(
+          "div",
+          { style: { ...row, justifyContent: "space-between" } },
+          h7(
+            "p",
+            { className: "bioeyes-muted", style: { margin: 0 } },
+            "\u547D\u4E2D " + (results.totalHits ?? 0) + " \u6761\uFF0C\u7528\u65F6 " + (results.durationMs ?? 0) + " ms"
+          ),
+          h7(
+            "div",
+            { style: row },
+            h7("button", { type: "button", style: resultView === "cards" ? { ...smallBtn, fontWeight: "bold" } : smallBtn, onClick: () => setResultView("cards") }, "\u5361\u7247"),
+            h7("button", { type: "button", style: resultView === "table" ? { ...smallBtn, fontWeight: "bold" } : smallBtn, onClick: () => setResultView("table") }, "\u8868\u683C")
+          )
+        ),
+        allSources.length > 0 ? h7("div", { style: { ...row, marginTop: 6 } }, ...allSources.map(renderSourceCheck)) : h7("p", { className: "bioeyes-muted" }, "\u672C\u6B21\u68C0\u7D22\u6CA1\u6709\u6765\u6E90\u3002"),
+        resultView === "table" ? renderSourceTable(visibleSources) : renderSourceCards(visibleSources)
       ) : null
     ),
     h7(
@@ -10651,7 +10976,16 @@ function ApiPage({ onShowToast }) {
           { id: "bioeyes-webapis-services" },
           serviceOptions(services).map((item) => h7("option", { key: item.id, value: item.id }, item.name || item.id))
         ),
-        h7("input", {
+        currentEndpoints.length > 0 ? h7(
+          "select",
+          {
+            style: input,
+            value: invokeEndpoint,
+            onChange: (e) => setInvokeEndpoint(e.target.value)
+          },
+          h7("option", { value: "" }, "\uFF08\u9009\u62E9\u7AEF\u70B9\uFF09"),
+          currentEndpoints.map((ep) => h7("option", { key: ep.id, value: ep.id }, ep.name ? ep.id + " \u2014 " + ep.name : ep.id))
+        ) : h7("input", {
           style: input,
           placeholder: "\u7AEF\u70B9\uFF0C\u4F8B\u5982 esearch",
           value: invokeEndpoint,
@@ -10690,6 +11024,58 @@ var barName = { width: 160, fontSize: 12, overflow: "hidden", textOverflow: "ell
 var barTrack = { flex: 1, minWidth: 120, height: 10, borderRadius: 5, background: "rgba(127,127,127,.18)", overflow: "hidden" };
 var barFill = { height: "100%", borderRadius: 5, background: "rgba(80,140,255,.75)" };
 var barCount = { width: 72, textAlign: "right", fontSize: 12, fontFamily: "monospace" };
+var kpiRow = { display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(120px, 1fr))", gap: 8, marginBottom: 8 };
+var kpiCard = { border: "1px solid rgba(127,127,127,.25)", borderRadius: 8, padding: "8px 10px", background: "rgba(127,127,127,.06)" };
+var kpiLabel = { margin: 0, fontSize: 12, opacity: 0.75 };
+var kpiValue = { margin: "2px 0 0", fontSize: 18, fontWeight: 600, fontFamily: "monospace" };
+var galleryGrid = { display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(160px, 1fr))", gap: 8, marginTop: 8 };
+var galleryCell = {
+  display: "block",
+  width: "100%",
+  padding: 0,
+  textAlign: "left",
+  color: "inherit",
+  cursor: "zoom-in",
+  border: "1px solid rgba(127,127,127,.25)",
+  borderRadius: 8,
+  overflow: "hidden",
+  background: "rgba(127,127,127,.06)"
+};
+var galleryImg = { display: "block", width: "100%", maxHeight: 160, objectFit: "cover" };
+var galleryCaption = { display: "block", padding: "4px 6px", fontSize: 12, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" };
+var lightboxBackdrop = {
+  position: "fixed",
+  inset: 0,
+  zIndex: 9999,
+  background: "rgba(0,0,0,.72)",
+  display: "flex",
+  alignItems: "center",
+  justifyContent: "center",
+  padding: 24,
+  cursor: "zoom-out"
+};
+var lightboxImage = {
+  maxWidth: "92vw",
+  maxHeight: "86vh",
+  objectFit: "contain",
+  borderRadius: 8,
+  background: "rgba(0,0,0,.25)",
+  boxShadow: "0 12px 40px rgba(0,0,0,.5)",
+  cursor: "default"
+};
+var lightboxClose = {
+  position: "fixed",
+  top: 16,
+  right: 16,
+  padding: "6px 12px",
+  borderRadius: 6,
+  border: "1px solid rgba(255,255,255,.5)",
+  background: "rgba(0,0,0,.45)",
+  color: "#fff",
+  cursor: "pointer"
+};
+var MAX_MEDIA_ITEMS = 12;
+var MAX_GALLERY_ITEMS = 36;
 function sourceRows(result) {
   const list = Array.isArray(result?.sources) ? result.sources : [];
   return list.map((item, index) => ({
@@ -10716,7 +11102,50 @@ function mediaItems(result) {
     push(source.hits);
     if (source.url || source.image || source.imageUrl) out.push(source);
   }
-  return out.slice(0, 12);
+  return out.slice(0, MAX_MEDIA_ITEMS);
+}
+function imageSrcOf(item) {
+  if (!item || typeof item !== "object") return "";
+  const raw = item.image ?? item.imageUrl;
+  const candidate = typeof raw === "string" ? raw.trim() : raw && typeof raw === "object" && typeof raw.url === "string" ? raw.url.trim() : "";
+  if (!candidate) return "";
+  if (/^(?:javascript|vbscript|file):/i.test(candidate)) return "";
+  return candidate;
+}
+function imageLabelOf(item) {
+  return text(item?.title || item?.name || item?.caption || item?.description || "", "");
+}
+function galleryItems(result) {
+  const out = [];
+  const seen = /* @__PURE__ */ new Set();
+  const visit = (list, depth) => {
+    if (!Array.isArray(list)) return;
+    for (const item of list) {
+      if (!item || typeof item !== "object") continue;
+      const src = imageSrcOf(item);
+      if (src && !seen.has(src)) {
+        seen.add(src);
+        out.push({ key: "img-" + out.length, src, label: imageLabelOf(item) });
+      }
+      if (depth < 1) {
+        visit(item.items, depth + 1);
+        visit(item.results, depth + 1);
+        visit(item.hits, depth + 1);
+      }
+    }
+  };
+  visit(result?.items, 0);
+  for (const source of Array.isArray(result?.sources) ? result.sources : []) {
+    if (!source || typeof source !== "object") continue;
+    visit(source.items, 0);
+    visit(source.results, 0);
+    visit(source.hits, 0);
+  }
+  return out.slice(0, MAX_GALLERY_ITEMS);
+}
+function countOr(value, fallback) {
+  const num = Number(value);
+  return Number.isFinite(num) ? num : fallback;
 }
 function VizPage({ onShowToast }) {
   const mounted = useMountedRef();
@@ -10724,6 +11153,17 @@ function VizPage({ onShowToast }) {
   const [result, setResult] = (0, import_react8.useState)(null);
   const [error, setError] = (0, import_react8.useState)("");
   const [busy, setBusy] = (0, import_react8.useState)(false);
+  const [zoom, setZoom] = (0, import_react8.useState)(null);
+  (0, import_react8.useEffect)(() => {
+    if (!zoom) return void 0;
+    const target = globalThis.window || globalThis.document;
+    if (!target || typeof target.addEventListener !== "function") return void 0;
+    const onKeyDown = (event) => {
+      if (event?.key === "Escape") setZoom(null);
+    };
+    target.addEventListener("keydown", onKeyDown);
+    return () => target.removeEventListener?.("keydown", onKeyDown);
+  }, [zoom]);
   const search = async () => {
     const q = query.trim();
     if (!q) {
@@ -10735,6 +11175,7 @@ function VizPage({ onShowToast }) {
     try {
       const r = await postJson("global/webapis", { action: "federated", query: q, tool: "all" });
       if (!mounted.current) return;
+      setZoom(null);
       setResult(r);
       if (onShowToast) onShowToast("ok", "\u5DF2\u83B7\u53D6\u5404\u6765\u6E90\u547D\u4E2D\u6570\u3002");
     } catch (e) {
@@ -10746,85 +11187,145 @@ function VizPage({ onShowToast }) {
   const rows = sourceRows(result);
   const maxHits = rows.reduce((max, item) => Math.max(max, item.hits), 0);
   const media = mediaItems(result);
-  return h8(
-    "section",
-    {
-      className: "bioeyes-workbench-page",
-      "aria-label": "\u751F\u4FE1\u53EF\u89C6\u5316",
-      "data-workbench-page": "viz"
-    },
+  const gallery = galleryItems(result);
+  const okCount = rows.filter((item) => item.ok).length;
+  const totalHits = countOr(result?.totalHits, rows.reduce((sum, item) => sum + (item.ok ? item.hits : 0), 0));
+  const durationMs = countOr(result?.durationMs, null);
+  const kpis = [
+    { key: "hits", label: "\u603B\u547D\u4E2D", value: String(totalHits) },
+    { key: "sources", label: "\u6765\u6E90\u6570", value: String(rows.length) },
+    { key: "ok", label: "\u6210\u529F\u6765\u6E90", value: String(okCount) },
+    { key: "ms", label: "\u8017\u65F6", value: durationMs === null ? "\u2014" : durationMs + " ms" }
+  ];
+  const kpiBlock = h8("div", { style: kpiRow }, kpis.map((card) => h8(
+    "div",
+    { key: card.key, style: kpiCard },
+    h8("p", { style: kpiLabel }, card.label),
+    h8("p", { style: kpiValue }, card.value)
+  )));
+  const barsBlock = rows.length === 0 ? h8("p", { className: "bioeyes-muted" }, "\u6682\u65E0\u547D\u4E2D") : h8("div", {}, rows.map((item) => h8(
+    "div",
+    { key: item.key, style: barRow },
+    h8("span", { style: barName, title: item.name }, item.name),
     h8(
       "div",
-      { style: { padding: "4px 2px", overflow: "auto" } },
-      h8("h2", { style: { margin: "0 0 8px", fontSize: 15 } }, "\u2464 \u751F\u4FE1\u53EF\u89C6\u5316"),
-      error ? h8("p", { role: "alert", className: "bioeyes-notice" }, error) : null,
+      { style: barTrack },
+      h8("div", {
+        style: {
+          ...barFill,
+          width: (maxHits > 0 ? Math.max(2, Math.round(item.hits / maxHits * 100)) : 0) + "%",
+          background: item.ok ? barFill.background : "rgba(200,90,90,.75)"
+        }
+      })
+    ),
+    h8("span", { style: barCount }, item.ok ? String(item.hits) : "\u5931\u8D25")
+  )));
+  const galleryBlock = gallery.length === 0 ? h8("p", { className: "bioeyes-muted" }, result ? "\u672C\u6B21\u7ED3\u679C\u6CA1\u6709\u56FE\u7247\u3002" : "\u68C0\u7D22\u540E\u5728\u6B64\u663E\u793A\u7ED3\u679C\u4E2D\u7684\u56FE\u7247\u3002") : h8(
+    "div",
+    {},
+    h8("p", { className: "bioeyes-muted", style: { margin: 0 } }, "\u5171 " + gallery.length + " \u5F20\u56FE\u7247"),
+    h8("div", { style: galleryGrid }, gallery.map((item) => h8(
+      "button",
+      {
+        key: item.key,
+        type: "button",
+        style: galleryCell,
+        title: item.label || "\u67E5\u770B\u5927\u56FE",
+        "aria-label": item.label ? "\u67E5\u770B\u5927\u56FE\uFF1A" + item.label : "\u67E5\u770B\u5927\u56FE",
+        onClick: () => setZoom({ src: item.src, label: item.label })
+      },
+      h8("img", { src: item.src, alt: item.label || "\u7ED3\u679C\u56FE\u7247", style: galleryImg, loading: "lazy" }),
+      item.label ? h8("span", { style: galleryCaption }, item.label) : null
+    )))
+  );
+  const mediaBlock = media.length === 0 ? h8("p", { className: "bioeyes-muted" }, result ? "\u672C\u6B21\u7ED3\u679C\u6CA1\u6709\u53EF\u76F4\u63A5\u5C55\u793A\u7684\u94FE\u63A5\u6216\u56FE\u7247\u3002" : "\u68C0\u7D22\u540E\u5728\u6B64\u663E\u793A\u5E26\u94FE\u63A5\u6216\u56FE\u7247\u7684\u7ED3\u679C\u6761\u76EE\u3002") : h8("ul", { style: { margin: 0, paddingLeft: 18 } }, media.map((item, index) => h8(
+    "li",
+    { key: index, style: { marginBottom: 8 } },
+    item.url ? h8("a", { href: item.url, target: "_blank", rel: "noreferrer noopener" }, text(item.title || item.name || item.url)) : h8("strong", {}, text(item.title || item.name || "\u7ED3\u679C\u6761\u76EE")),
+    item.description ? h8("span", { className: "bioeyes-muted" }, " \u2014 " + text(item.description).slice(0, 120)) : null,
+    item.image || item.imageUrl ? h8("img", {
+      src: item.image || item.imageUrl,
+      alt: text(item.title || item.name || "\u7ED3\u679C\u56FE\u7247"),
+      style: { display: "block", maxWidth: "100%", maxHeight: 160, borderRadius: 6, marginTop: 4 }
+    }) : null
+  )));
+  const lightbox = zoom ? h8(
+    "div",
+    {
+      style: lightboxBackdrop,
+      role: "presentation",
+      onClick: (event) => {
+        if (event.target === event.currentTarget) setZoom(null);
+      }
+    },
+    h8("img", { src: zoom.src, alt: zoom.label || "\u7ED3\u679C\u5927\u56FE", style: lightboxImage }),
+    h8("button", {
+      type: "button",
+      style: lightboxClose,
+      "aria-label": "\u5173\u95ED\u5927\u56FE",
+      onClick: () => setZoom(null)
+    }, "\u5173\u95ED")
+  ) : null;
+  return h8(
+    import_react8.default.Fragment,
+    {},
+    h8(
+      "section",
+      {
+        className: "bioeyes-workbench-page",
+        "aria-label": "\u751F\u4FE1\u53EF\u89C6\u5316",
+        "data-workbench-page": "viz"
+      },
       h8(
-        "section",
-        { style: box2 },
-        h8("h3", { style: { margin: "0 0 8px" } }, "\u6765\u6E90\u547D\u4E2D\u6570"),
+        "div",
+        { style: { padding: "4px 2px", overflow: "auto" } },
+        h8("h2", { style: { margin: "0 0 8px", fontSize: 15 } }, "\u2464 \u751F\u4FE1\u53EF\u89C6\u5316"),
+        error ? h8("p", { role: "alert", className: "bioeyes-notice" }, error) : null,
         h8(
-          "p",
-          { className: "bioeyes-muted", style: { margin: "0 0 8px" } },
-          "\u8F93\u5165\u57FA\u56E0\u3001\u86CB\u767D\u6216\u5173\u952E\u8BCD\uFF0C\u6309 BioHub \u805A\u5408\u68C0\u7D22\u7ED3\u679C\u7ED8\u5236\u5404\u6765\u6E90\u547D\u4E2D\u6570\u6A2A\u5411\u6761\u5F62\u3002"
-        ),
-        h8(
-          "div",
-          { style: row2 },
-          h8("input", {
-            style: input2,
-            placeholder: "\u4F8B\u5982 BRCA1 / TP53 / \u57FA\u56E0ID",
-            value: query,
-            onChange: (e) => setQuery(e.target.value),
-            onKeyDown: (e) => {
-              if (e.key === "Enter") search();
-            }
-          }),
-          h8("button", { type: "button", style: btn2, disabled: busy, onClick: search }, busy ? "\u68C0\u7D22\u4E2D\u2026" : "\u805A\u5408\u68C0\u7D22")
-        ),
-        result ? h8(
-          "div",
-          { style: { marginTop: 8 } },
+          "section",
+          { style: box2 },
+          h8("h3", { style: { margin: "0 0 8px" } }, "\u6765\u6E90\u547D\u4E2D\u6570"),
           h8(
             "p",
-            { className: "bioeyes-muted", style: { margin: "0 0 4px" } },
-            "\u547D\u4E2D " + (result.totalHits ?? 0) + " \u6761\uFF0C\u7528\u65F6 " + (result.durationMs ?? 0) + " ms"
+            { className: "bioeyes-muted", style: { margin: "0 0 8px" } },
+            "\u8F93\u5165\u57FA\u56E0\u3001\u86CB\u767D\u6216\u5173\u952E\u8BCD\uFF0C\u6309 BioHub \u805A\u5408\u68C0\u7D22\u7ED3\u679C\u7ED8\u5236\u5404\u6765\u6E90\u547D\u4E2D\u6570\u6A2A\u5411\u6761\u5F62\u3002"
           ),
-          rows.length === 0 ? h8("p", { className: "bioeyes-muted" }, "\u6682\u65E0\u547D\u4E2D") : rows.map((item) => h8(
+          h8(
             "div",
-            { key: item.key, style: barRow },
-            h8("span", { style: barName, title: item.name }, item.name),
-            h8(
-              "div",
-              { style: barTrack },
-              h8("div", {
-                style: {
-                  ...barFill,
-                  width: (maxHits > 0 ? Math.max(2, Math.round(item.hits / maxHits * 100)) : 0) + "%",
-                  background: item.ok ? barFill.background : "rgba(200,90,90,.75)"
-                }
-              })
-            ),
-            h8("span", { style: barCount }, item.ok ? String(item.hits) : "\u5931\u8D25")
-          ))
-        ) : null
-      ),
-      h8(
-        "section",
-        { style: box2 },
-        h8("h3", { style: { margin: "0 0 8px" } }, "\u7ED3\u679C\u6761\u76EE"),
-        media.length === 0 ? h8("p", { className: "bioeyes-muted" }, result ? "\u672C\u6B21\u7ED3\u679C\u6CA1\u6709\u53EF\u76F4\u63A5\u5C55\u793A\u7684\u94FE\u63A5\u6216\u56FE\u7247\u3002" : "\u68C0\u7D22\u540E\u5728\u6B64\u663E\u793A\u5E26\u94FE\u63A5\u6216\u56FE\u7247\u7684\u7ED3\u679C\u6761\u76EE\u3002") : h8("ul", { style: { margin: 0, paddingLeft: 18 } }, media.map((item, index) => h8(
-          "li",
-          { key: index, style: { marginBottom: 8 } },
-          item.url ? h8("a", { href: item.url, target: "_blank", rel: "noreferrer noopener" }, text(item.title || item.name || item.url)) : h8("strong", {}, text(item.title || item.name || "\u7ED3\u679C\u6761\u76EE")),
-          item.description ? h8("span", { className: "bioeyes-muted" }, " \u2014 " + text(item.description).slice(0, 120)) : null,
-          item.image || item.imageUrl ? h8("img", {
-            src: item.image || item.imageUrl,
-            alt: text(item.title || item.name || "\u7ED3\u679C\u56FE\u7247"),
-            style: { display: "block", maxWidth: "100%", maxHeight: 160, borderRadius: 6, marginTop: 4 }
-          }) : null
-        )))
+            { style: row2 },
+            h8("input", {
+              style: input2,
+              placeholder: "\u4F8B\u5982 BRCA1 / TP53 / \u57FA\u56E0ID",
+              value: query,
+              onChange: (e) => setQuery(e.target.value),
+              onKeyDown: (e) => {
+                if (e.key === "Enter") search();
+              }
+            }),
+            h8("button", { type: "button", style: btn2, disabled: busy, onClick: search }, busy ? "\u68C0\u7D22\u4E2D\u2026" : "\u805A\u5408\u68C0\u7D22")
+          ),
+          result ? h8("div", { style: { marginTop: 8 } }, kpiBlock, barsBlock) : null
+        ),
+        h8(
+          "section",
+          { style: box2 },
+          h8("h3", { style: { margin: "0 0 8px" } }, "\u56FE\u50CF\u753B\u5ECA"),
+          h8(
+            "p",
+            { className: "bioeyes-muted", style: { margin: "0 0 8px" } },
+            "\u6C47\u603B\u5404\u6765\u6E90\u7ED3\u679C\u4E2D\u7684\u56FE\u7247\uFF0C\u70B9\u51FB\u7F29\u7565\u56FE\u67E5\u770B\u5927\u56FE\u3002"
+          ),
+          galleryBlock
+        ),
+        h8(
+          "section",
+          { style: box2 },
+          h8("h3", { style: { margin: "0 0 8px" } }, "\u7ED3\u679C\u6761\u76EE"),
+          mediaBlock
+        )
       )
-    )
+    ),
+    lightbox
   );
 }
 

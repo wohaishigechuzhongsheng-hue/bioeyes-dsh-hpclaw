@@ -5,3 +5,14 @@
         enabled: true
         researchMode: true
         legacyChatTools: false
+
+# 随插件注册 askWheat（WheatIS）MCP 连接器（streamable-http）
+- insert:
+    - id: mcp-server-askwheat
+      name: "@deepseek-ai/dsh-mcp-manager/server"
+      config:
+        serverName: askwheat
+        transport: streamable-http
+        url: https://askwheat.plantdatabases.org/mcp
+        startupTimeoutMs: 20000
+        toolCallTimeoutMs: 120000
