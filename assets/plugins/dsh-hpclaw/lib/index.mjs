@@ -463,6 +463,57 @@ export function apply(ctx, config = {}) {
         },
       }));
 
+      disposers.push(ctx.webServer.register({
+        kind: 'exact',
+        path: '/api/dsh-hpclaw/research/global/mcp',
+        async handler(req, res, peer) {
+          const rejection = researchRequestRejection(req, peer);
+          if (rejection) return json(res, rejection, { error: ERR_AUTH_REQUIRED });
+          try {
+            if (req.method === 'GET') {
+              const query = new URL(req.url, 'http://localhost').searchParams;
+              const id = query.get('id');
+              const wantTools = query.get('tools') === '1';
+              const result = id && wantTools
+                ? await bridge.request('/api/mcp/servers/' + encodeURIComponent(id) + '/tools')
+                : await bridge.request('/api/mcp/servers');
+              return json(res, 200, result);
+            }
+            if (req.method !== 'POST') return json(res, 405, { error: ERR_METHOD_NOT_ALLOWED });
+            if (req.headers['x-bioeyes-research'] !== 'gui' || !hasJsonContentType(req)) return json(res, 403, { error: ERR_NATIVE_GUI_REQUIRED });
+            const body = await readJsonBody(req);
+            const action = String(body?.action || '');
+            const serverId = encodeURIComponent(String(body?.serverId || ''));
+            if (action === 'connect') return json(res, 200, await bridge.request('/api/mcp/servers/' + serverId + '/connect', { method: 'POST', body: {} }));
+            if (action === 'call') return json(res, 200, await bridge.request('/api/mcp/servers/' + serverId + '/call', { method: 'POST', body: { tool: body?.tool, arguments: body?.arguments || {} } }));
+            return json(res, 400, { error: 'unknown mcp action' });
+          } catch (error) {
+            return json(res, errorStatus(error, 409), { ok: false, error: formatError(error) });
+          }
+        },
+      }));
+
+      disposers.push(ctx.webServer.register({
+        kind: 'exact',
+        path: '/api/dsh-hpclaw/research/global/webapis',
+        async handler(req, res, peer) {
+          const rejection = researchRequestRejection(req, peer);
+          if (rejection) return json(res, rejection, { error: ERR_AUTH_REQUIRED });
+          try {
+            if (req.method === 'GET') return json(res, 200, await bridge.request('/api/webapis'));
+            if (req.method !== 'POST') return json(res, 405, { error: ERR_METHOD_NOT_ALLOWED });
+            if (req.headers['x-bioeyes-research'] !== 'gui' || !hasJsonContentType(req)) return json(res, 403, { error: ERR_NATIVE_GUI_REQUIRED });
+            const body = await readJsonBody(req);
+            const action = String(body?.action || '');
+            if (action === 'federated') return json(res, 200, await bridge.request('/api/webapis/federated', { method: 'POST', body: { query: body?.query, tool: body?.tool || 'all' } }));
+            if (action === 'invoke') return json(res, 200, await bridge.request('/api/webapis/invoke', { method: 'POST', body: { service: body?.service, endpoint: body?.endpoint, params: body?.params || {} } }));
+            return json(res, 400, { error: 'unknown webapis action' });
+          } catch (error) {
+            return json(res, errorStatus(error, 409), { ok: false, error: formatError(error) });
+          }
+        },
+      }));
+
       for (const view of ['resources', 'workflows', 'batches', 'files', 'terminal', 'search', 'web-search']) {
         disposers.push(ctx.webServer.register({
           kind: 'exact',

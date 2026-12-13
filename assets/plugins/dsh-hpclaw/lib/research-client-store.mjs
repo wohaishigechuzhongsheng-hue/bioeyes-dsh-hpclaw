@@ -17,6 +17,9 @@ export const WORKBENCH_TAB_ALIASES = Object.freeze({
   cluster: 'files',
   library: 'library',
   resources: 'library',
+  api: 'api',
+  mcp: 'api',
+  webapis: 'api',
 });
 
 export function normalizeWorkbenchTab(tab) {
