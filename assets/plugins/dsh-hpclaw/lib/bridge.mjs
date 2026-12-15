@@ -168,10 +168,20 @@ export function createHpclawBridge({ llm, selectDefaultModel, messageHelpers, ds
       return value;
     } finally { controllers.delete(controller); }
   }
+  async function suspend() {
+    for (const controller of controllers) controller.abort();
+    if (starting) await starting.catch(() => {});
+    await stopChild();
+    if (gateway) {
+      try { await gateway.close(); } finally { gateway = undefined; gatewayOrigin = undefined; }
+    }
+    phase = 'stopped'; origin = undefined; lastError = undefined;
+  }
   return {
     ensure, request,
     status() { return { product: 'dsh-hpclaw', phase, ready: phase === 'ready', upstreamVersion: manifest?.upstream.version, dataRoot: path.join(runtime, 'data'), ...(lastError ? { error: lastError } : {}) }; },
     async open() { const base = await ensure(); const result = await request('/api/team/open', { method: 'POST' }); if (!result.ticket) throw new Error('Workbench ticket was not issued'); return { url: base + '/team/open?ticket=' + encodeURIComponent(result.ticket) }; },
-    async close() { stopped = true; phase = 'stopped'; for (const controller of controllers) controller.abort(); if (starting) await starting.catch(() => {}); await stopChild(); if (gateway) await gateway.close(); phase = 'stopped'; },
+    suspend,
+    async close() { stopped = true; await suspend(); },
   };
 }

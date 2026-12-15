@@ -58,6 +58,154 @@ function Icon({ size = 18 } = {}) {
   });
 }
 
+export function UpdateDialog({ open, state, onClose, onCheck, onInstall }) {
+  const info = state?.info || null;
+  const status = state?.status || 'idle';
+  const checking = status === 'checking';
+  const installing = status === 'installing';
+  const busy = checking || installing;
+  const failed = status === 'error';
+  const restart = status === 'installed' || Boolean(info?.restartRequired);
+  const hasUpdate = Boolean(info?.hasUpdate);
+  const retryInstall = failed && state?.lastAction === 'install' && hasUpdate && Boolean(info?.canUpdate);
+  const retryCheck = failed && !retryInstall;
+  const showInstall = !restart && (installing || (failed ? retryInstall : (Boolean(info?.canUpdate) && hasUpdate)));
+  const dialogRef = useRef(null);
+  const primaryRef = useRef(null);
+  const previousFocusRef = useRef(null);
+  const lockedRef = useRef(installing);
+  const closeRef = useRef(onClose);
+  lockedRef.current = installing;
+  closeRef.current = onClose;
+
+  useEffect(() => {
+    if (!open) return undefined;
+    previousFocusRef.current = globalThis.document?.activeElement || null;
+    primaryRef.current?.focus?.();
+    const target = globalThis.window || globalThis.document;
+    if (!target || typeof target.addEventListener !== 'function') return undefined;
+    const onKeyDown = event => {
+      if (event?.key === 'Escape' && !lockedRef.current) {
+        event.preventDefault?.();
+        closeRef.current?.();
+      }
+    };
+    target.addEventListener('keydown', onKeyDown);
+    return () => {
+      target.removeEventListener?.('keydown', onKeyDown);
+      previousFocusRef.current?.focus?.();
+    };
+  }, [open]);
+
+  if (!open) return null;
+  const currentLabel = info?.currentVersion ? `当前运行 v${info.currentVersion}` : '当前版本';
+  const targetVersion = restart ? (info?.installedVersion || info?.latestVersion || '') : info?.latestVersion;
+  let title = '检查更新';
+  if (restart) title = '更新已就绪';
+  else if (installing) title = `正在更新到 v${info?.latestVersion || ''}`;
+  else if (hasUpdate) title = `发现新版本 v${info?.latestVersion || ''}`;
+  else if (checking) title = '正在检查更新';
+
+  let statusBlock = null;
+  if (installing) {
+    statusBlock = h('div', { className: 'bioeyes-card-subtle bioeyes-update-progress', role: 'status' },
+      h('span', { className: 'bioeyes-spinner', 'aria-hidden': true }),
+      h('span', {}, '正在下载、校验并安装更新，请保持 DSH 运行。'));
+  } else if (checking) {
+    statusBlock = h('div', { className: 'bioeyes-card-subtle bioeyes-update-progress', role: 'status' },
+      h('span', { className: 'bioeyes-spinner', 'aria-hidden': true }),
+      h('span', {}, '正在连接 GitHub 检查新版本…'));
+  } else if (restart) {
+    statusBlock = h('div', { className: 'bioeyes-card-subtle bioeyes-update-ready', role: 'status' },
+      h('strong', {}, info?.message || `已安装 v${targetVersion}，重启 DSH 后生效。`),
+      h('p', { style: { margin: '4px 0 0' } }, '重启 DSH 后，左侧科研工作台会加载新版本；更新前的文件已保留备份。'));
+  } else if (failed) {
+    statusBlock = h('p', { role: 'alert', className: 'bioeyes-update-error' }, state?.error || '更新失败，请稍后重试。');
+  } else if (info) {
+    const toneClass = hasUpdate && !info.canUpdate ? 'bioeyes-update-warn' : '';
+    statusBlock = h('p', { role: 'status', className: toneClass, style: { margin: 0 } }, info.message || (hasUpdate ? '发现新版本。' : '已是最新版本。'));
+  }
+
+  const notes = info?.notes && (hasUpdate || restart) && !installing && !checking
+    ? h('div', { className: 'bioeyes-update-notes' },
+      h('div', { className: 'bioeyes-update-notes-title' }, '更新内容'),
+      h('div', { className: 'bioeyes-update-notes-body' }, info.notes))
+    : null;
+
+  let primaryButton;
+  if (showInstall) {
+    primaryButton = h('button', {
+      ref: primaryRef,
+      type: 'button',
+      className: 'bioeyes-research-primary',
+      disabled: busy,
+      onClick: onInstall,
+    }, installing ? '正在下载并安装…' : retryInstall ? '重试更新' : `下载并安装 v${info?.latestVersion || ''}`);
+  } else if (retryCheck) {
+    primaryButton = h('button', {
+      ref: primaryRef,
+      type: 'button',
+      className: 'bioeyes-research-primary',
+      disabled: busy,
+      onClick: onCheck,
+    }, checking ? '正在检查…' : '重试检查');
+  } else if (restart) {
+    primaryButton = h('button', {
+      ref: primaryRef,
+      type: 'button',
+      className: 'bioeyes-research-primary',
+      onClick: onClose,
+    }, '知道了');
+  } else if (checking) {
+    primaryButton = h('button', { ref: primaryRef, type: 'button', className: 'bioeyes-research-primary', disabled: true }, '正在检查…');
+  } else {
+    primaryButton = h('button', { ref: primaryRef, type: 'button', className: 'bioeyes-btn-compact', onClick: onClose }, '关闭');
+  }
+
+  return h('div', {
+    className: 'bioeyes-modal-backdrop',
+    role: 'presentation',
+    onClick: event => {
+      if (event.target === event.currentTarget && !installing) onClose?.();
+    },
+  },
+  h('div', {
+    className: 'bioeyes-modal bioeyes-modal-lg bioeyes-update-dialog',
+    ref: dialogRef,
+    role: 'dialog',
+    'aria-modal': true,
+    'aria-label': title,
+  },
+  h('div', { className: 'bioeyes-modal-header' },
+    h('h3', { style: { margin: 0 } }, title),
+    h('button', {
+      type: 'button',
+      className: 'bioeyes-btn-compact',
+      disabled: installing,
+      'aria-label': '关闭更新窗口',
+      onClick: onClose,
+    }, '✕')),
+  h('div', { className: 'bioeyes-update-versions' },
+    h(Badge, { tone: 'neutral' }, currentLabel),
+    targetVersion && h(React.Fragment, {},
+      h('span', { className: 'bioeyes-muted', 'aria-hidden': true }, '→'),
+      h(Badge, { tone: restart ? 'warn' : hasUpdate ? 'info' : 'neutral' },
+        restart ? `已安装 v${targetVersion}` : `最新 v${targetVersion}`))),
+  statusBlock,
+  notes,
+  h('p', { className: 'bioeyes-muted bioeyes-update-footnote', style: { margin: 0 } },
+    '更新包来自 GitHub 公共发布页。安装前会校验 SHA-256 和后端文件清单；安装完成后需要重启 DSH。'),
+  h('div', { className: 'bioeyes-row', style: { justifyContent: 'space-between', marginTop: '4px' } },
+    h('div', {},
+      !restart && !installing && !retryCheck && h('button', {
+        type: 'button',
+        className: 'bioeyes-btn-compact',
+        disabled: busy,
+        onClick: onCheck,
+      }, checking ? '正在检查…' : '重新检查')),
+    h('div', { className: 'bioeyes-row' }, primaryButton))));
+}
+
 export function Workbench({ current, returnToConversation }) {
   useResearchStyle();
   const mountedRef = useMountedRef();
@@ -100,6 +248,11 @@ export function Workbench({ current, returnToConversation }) {
   const [overviewError, setOverviewError] = useState('');
   const [retryingBackend, setRetryingBackend] = useState(false);
   const [checklistOpen, setChecklistOpen] = useState(false);
+  const [updateState, setUpdateState] = useState({ status: 'idle', info: null, error: '', lastAction: '' });
+  const [updateDialogOpen, setUpdateDialogOpen] = useState(false);
+  const updateBusyRef = useRef(false);
+  const updateControllerRef = useRef(null);
+  const updateAutoCheckedRef = useRef(false);
 
   // Shared confirmations, dismissible toast banners, and DSH Agent request feedback
   const [confirmState, setConfirmState] = useState(null);
@@ -112,10 +265,81 @@ export function Workbench({ current, returnToConversation }) {
 
   const refresh = () => setManualRefresh(n => n + 1);
 
+  async function checkForUpdate() {
+    if (updateBusyRef.current) return;
+    updateBusyRef.current = true;
+    updateControllerRef.current?.abort();
+    const controller = new AbortController();
+    updateControllerRef.current = controller;
+    setUpdateState(prev => ({ ...prev, status: 'checking', error: '', lastAction: 'check' }));
+    try {
+      const info = await getJson('global/update', {}, controller.signal);
+      if (!mountedRef.current || controller.signal.aborted || updateControllerRef.current !== controller) return;
+      setUpdateState({ status: info.restartRequired ? 'restart' : 'ready', info, error: '', lastAction: '' });
+    } catch (error) {
+      if (!mountedRef.current || controller.signal.aborted || updateControllerRef.current !== controller) return;
+      setUpdateState(prev => ({ ...prev, status: 'error', error: errText(error) }));
+    } finally {
+      if (updateControllerRef.current === controller) {
+        updateBusyRef.current = false;
+        updateControllerRef.current = null;
+      }
+    }
+  }
+
+  async function installUpdate() {
+    if (updateBusyRef.current) return;
+    updateBusyRef.current = true;
+    updateControllerRef.current?.abort();
+    const controller = new AbortController();
+    updateControllerRef.current = controller;
+    setUpdateState(prev => ({ ...prev, status: 'installing', error: '', lastAction: 'install' }));
+    try {
+      const result = await postJson('global/update', { action: 'install' }, controller.signal);
+      if (!mountedRef.current || controller.signal.aborted || updateControllerRef.current !== controller) return;
+      setUpdateState(prev => ({
+        status: 'installed',
+        error: '',
+        lastAction: '',
+        info: {
+          ...(prev.info || {}),
+          ...result,
+          hasUpdate: false,
+          canUpdate: false,
+          restartRequired: true,
+          installedVersion: result.to,
+          latestVersion: result.to,
+          message: result.message || `已更新到 v${result.to}，重启 DSH 后生效。`,
+        },
+      }));
+      showToast('ok', result.message || `已更新到 v${result.to}，重启 DSH 后生效。`);
+    } catch (error) {
+      if (!mountedRef.current || controller.signal.aborted || updateControllerRef.current !== controller) return;
+      setUpdateState(prev => ({ ...prev, status: 'error', error: errText(error) }));
+    } finally {
+      if (updateControllerRef.current === controller) {
+        updateBusyRef.current = false;
+        updateControllerRef.current = null;
+      }
+    }
+  }
+
+  function handleUpdateButtonClick() {
+    setUpdateDialogOpen(true);
+    if (!updateState.info && updateState.status !== 'checking' && updateState.status !== 'installing') checkForUpdate();
+  }
+
   // Topic-filtered SSE revisions so unrelated events never refetch unrelated views
   const { overviewRev, clusterRev, batchesRev, filesRev, transfersRev, resourcesRev } = shared;
 
   useEffect(() => researchStore.retainLiveSync(), []);
+
+  // Check once when the workbench opens; the header button reflects the result.
+  useEffect(() => {
+    if (updateAutoCheckedRef.current) return;
+    updateAutoCheckedRef.current = true;
+    checkForUpdate();
+  }, []);
 
   // Abort in-flight request AND reset stuck 'sending' state on tab/session switch
   useEffect(() => () => {
@@ -370,6 +594,31 @@ export function Workbench({ current, returnToConversation }) {
           ? '系统就绪'
           : '本地就绪';
 
+  const updateInfo = updateState.info;
+  const updateStatus = updateState.status;
+  const updateBusy = updateStatus === 'checking' || updateStatus === 'installing';
+  const updateRestart = updateStatus === 'installed' || Boolean(updateInfo?.restartRequired);
+  let updateLabel = '检查更新';
+  let updateClass = 'bioeyes-status-capsule bioeyes-update-button';
+  if (updateStatus === 'checking') updateLabel = '正在检查…';
+  else if (updateStatus === 'installing') updateLabel = '正在更新…';
+  else if (updateRestart) {
+    updateLabel = '重启后生效';
+    updateClass += ' bioeyes-status-capsule-warn';
+  } else if (updateStatus === 'error') {
+    updateLabel = updateInfo?.hasUpdate && updateInfo?.canUpdate ? '重试更新' : '检查更新失败';
+    updateClass += ' bioeyes-status-capsule-error';
+  } else if (updateInfo?.hasUpdate && updateInfo?.canUpdate) {
+    updateLabel = `更新到 v${updateInfo.latestVersion}`;
+    updateClass += ' bioeyes-status-capsule-update';
+  } else if (updateInfo?.hasUpdate) {
+    updateLabel = `发现 v${updateInfo.latestVersion}`;
+    updateClass += ' bioeyes-status-capsule-warn';
+  }
+  const updateTitle = updateStatus === 'error'
+    ? (updateState.error || '检查更新失败')
+    : (updateInfo?.message || '点击检查插件更新');
+
   function renderStatusDrawer() {
     if (!shared.statusDrawerOpen) return null;
     const jobs = Array.isArray(retrievalStatus?.jobs) ? retrievalStatus.jobs : [];
@@ -591,6 +840,20 @@ export function Workbench({ current, returnToConversation }) {
       h('div', { className: 'bioeyes-workbench-actions' },
         h('button', {
           type: 'button',
+          className: updateClass,
+          title: updateTitle,
+          'aria-label': updateTitle,
+          'aria-haspopup': 'dialog',
+          'aria-expanded': updateDialogOpen,
+          disabled: updateStatus === 'installing',
+          onClick: handleUpdateButtonClick,
+        },
+        updateBusy
+          ? h('span', { className: 'bioeyes-spinner', 'aria-hidden': true })
+          : h(ResearchIcon, { kind: 'update', size: 14 }),
+        h('span', {}, updateLabel)),
+        h('button', {
+          type: 'button',
           className: capsuleClass,
           'aria-expanded': Boolean(shared.statusDrawerOpen),
           'aria-haspopup': 'dialog',
@@ -700,6 +963,14 @@ export function Workbench({ current, returnToConversation }) {
       busy: actionBusy,
       onConfirm: runConfirmedAction,
       onCancel: () => { setConfirmState(null); setActionError(''); },
+    }),
+
+    h(UpdateDialog, {
+      open: updateDialogOpen,
+      state: updateState,
+      onClose: () => { if (updateState.status !== 'installing') setUpdateDialogOpen(false); },
+      onCheck: checkForUpdate,
+      onInstall: installUpdate,
     }));
 }
 

@@ -265,6 +265,73 @@ export const researchCss = `
   border-color: color-mix(in srgb, var(--research-error) 52%, var(--research-border));
   color: var(--research-error);
 }
+.bioeyes-status-capsule-update {
+  border-color: color-mix(in srgb, var(--research-accent) 55%, var(--research-border));
+  background: color-mix(in srgb, var(--research-accent) 9%, var(--research-bg));
+  color: var(--research-accent);
+}
+.bioeyes-update-button:disabled {
+  opacity: 0.68;
+  cursor: default;
+}
+.bioeyes-update-dialog h3 {
+  font-size: 15px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+.bioeyes-update-versions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.bioeyes-update-progress {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.bioeyes-update-ready {
+  border-color: color-mix(in srgb, var(--research-ok) 45%, var(--research-border));
+}
+.bioeyes-update-warn {
+  color: var(--research-warn);
+}
+.bioeyes-update-error {
+  margin: 0;
+  padding: 8px 10px;
+  border: 1px solid color-mix(in srgb, var(--research-error) 42%, var(--research-border));
+  border-radius: 8px;
+  background: color-mix(in srgb, var(--research-error) 7%, var(--research-bg));
+  color: var(--research-error);
+  overflow-wrap: anywhere;
+}
+.bioeyes-update-notes {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  min-width: 0;
+}
+.bioeyes-update-notes-title {
+  font-weight: 600;
+  font-size: 12.5px;
+}
+.bioeyes-update-notes-body {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  max-height: 220px;
+  overflow: auto;
+  padding: 9px 11px;
+  border: 1px solid var(--research-border);
+  border-radius: 8px;
+  background: var(--research-surface);
+  color: var(--research-text);
+  font-size: 12px;
+  line-height: 1.55;
+}
+.bioeyes-update-footnote {
+  font-size: 11.5px;
+  line-height: 1.5;
+}
 .bioeyes-status-drawer-backdrop {
   position: fixed;
   inset: 0;

@@ -27,9 +27,10 @@ var __toESM = (mod, isNodeMode, target) => (target = mod != null ? __create(__ge
 ));
 var __toCommonJS = (mod) => __copyProps(__defProp({}, "__esModule", { value: true }), mod);
 
-// assets/plugins/dsh-hpclaw/lib/client.mjs
+// staging/bioeyes-dsh-hpclaw-sync/assets/plugins/dsh-hpclaw/lib/client.mjs
 var client_exports = {};
 __export(client_exports, {
+  UpdateDialog: () => UpdateDialog,
   Workbench: () => Workbench,
   apply: () => apply,
   inject: () => inject,
@@ -38,10 +39,10 @@ __export(client_exports, {
 module.exports = __toCommonJS(client_exports);
 var import_react9 = __toESM(require("react"), 1);
 
-// assets/plugins/dsh-hpclaw/lib/research-client.mjs
+// staging/bioeyes-dsh-hpclaw-sync/assets/plugins/dsh-hpclaw/lib/research-client.mjs
 var import_react = __toESM(require("react"), 1);
 
-// assets/plugins/dsh-hpclaw/lib/research-style.mjs
+// staging/bioeyes-dsh-hpclaw-sync/assets/plugins/dsh-hpclaw/lib/research-style.mjs
 var RESEARCH_STYLE_ID = "bioeyes-research-style";
 var researchCss = `
 .bioeyes-research {
@@ -305,6 +306,73 @@ var researchCss = `
 .bioeyes-status-capsule-error {
   border-color: color-mix(in srgb, var(--research-error) 52%, var(--research-border));
   color: var(--research-error);
+}
+.bioeyes-status-capsule-update {
+  border-color: color-mix(in srgb, var(--research-accent) 55%, var(--research-border));
+  background: color-mix(in srgb, var(--research-accent) 9%, var(--research-bg));
+  color: var(--research-accent);
+}
+.bioeyes-update-button:disabled {
+  opacity: 0.68;
+  cursor: default;
+}
+.bioeyes-update-dialog h3 {
+  font-size: 15px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+.bioeyes-update-versions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.bioeyes-update-progress {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.bioeyes-update-ready {
+  border-color: color-mix(in srgb, var(--research-ok) 45%, var(--research-border));
+}
+.bioeyes-update-warn {
+  color: var(--research-warn);
+}
+.bioeyes-update-error {
+  margin: 0;
+  padding: 8px 10px;
+  border: 1px solid color-mix(in srgb, var(--research-error) 42%, var(--research-border));
+  border-radius: 8px;
+  background: color-mix(in srgb, var(--research-error) 7%, var(--research-bg));
+  color: var(--research-error);
+  overflow-wrap: anywhere;
+}
+.bioeyes-update-notes {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  min-width: 0;
+}
+.bioeyes-update-notes-title {
+  font-weight: 600;
+  font-size: 12.5px;
+}
+.bioeyes-update-notes-body {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  max-height: 220px;
+  overflow: auto;
+  padding: 9px 11px;
+  border: 1px solid var(--research-border);
+  border-radius: 8px;
+  background: var(--research-surface);
+  color: var(--research-text);
+  font-size: 12px;
+  line-height: 1.55;
+}
+.bioeyes-update-footnote {
+  font-size: 11.5px;
+  line-height: 1.5;
 }
 .bioeyes-status-drawer-backdrop {
   position: fixed;
@@ -1680,7 +1748,7 @@ var researchCss = `
 }
 `;
 
-// assets/plugins/dsh-hpclaw/lib/research-client-store.mjs
+// staging/bioeyes-dsh-hpclaw-sync/assets/plugins/dsh-hpclaw/lib/research-client-store.mjs
 var WORKBENCH_TABS = Object.freeze([
   "experiments",
   "files",
@@ -2166,7 +2234,7 @@ function createResearchClientStore() {
 }
 var researchStore = createResearchClientStore();
 
-// assets/plugins/dsh-hpclaw/lib/research-client.mjs
+// staging/bioeyes-dsh-hpclaw-sync/assets/plugins/dsh-hpclaw/lib/research-client.mjs
 var RESEARCH_TAB_ID = "bioeyes-research";
 var API = "api/dsh-hpclaw/research";
 var h = import_react.default.createElement;
@@ -4431,10 +4499,10 @@ function applyResearchClient(ctx) {
   }, ResearchSidebar)), "hpclaw: research sidebar content");
 }
 
-// assets/plugins/dsh-hpclaw/lib/research-page-experiments.mjs
+// staging/bioeyes-dsh-hpclaw-sync/assets/plugins/dsh-hpclaw/lib/research-page-experiments.mjs
 var import_react3 = __toESM(require("react"), 1);
 
-// assets/plugins/dsh-hpclaw/lib/research-dag.mjs
+// staging/bioeyes-dsh-hpclaw-sync/assets/plugins/dsh-hpclaw/lib/research-dag.mjs
 var import_react2 = __toESM(require("react"), 1);
 var h2 = import_react2.default.createElement;
 var NODE_W = 204;
@@ -5159,7 +5227,7 @@ function BatchDagView({
   );
 }
 
-// assets/plugins/dsh-hpclaw/lib/research-page-experiments.mjs
+// staging/bioeyes-dsh-hpclaw-sync/assets/plugins/dsh-hpclaw/lib/research-page-experiments.mjs
 var h3 = import_react3.default.createElement;
 function workflowsForBatch(workflows, batch) {
   if (!Array.isArray(workflows) || !batch?.projectId) return [];
@@ -5882,7 +5950,7 @@ function ExperimentsPage({
   );
 }
 
-// assets/plugins/dsh-hpclaw/lib/research-page-files.mjs
+// staging/bioeyes-dsh-hpclaw-sync/assets/plugins/dsh-hpclaw/lib/research-page-files.mjs
 var import_react4 = __toESM(require("react"), 1);
 var h4 = import_react4.default.createElement;
 var LIST_PAGE_SIZE = 200;
@@ -8966,10 +9034,10 @@ ${jobLogText}` : ""
   );
 }
 
-// assets/plugins/dsh-hpclaw/lib/research-page-library.mjs
+// staging/bioeyes-dsh-hpclaw-sync/assets/plugins/dsh-hpclaw/lib/research-page-library.mjs
 var import_react6 = __toESM(require("react"), 1);
 
-// assets/plugins/dsh-hpclaw/lib/research-locator.mjs
+// staging/bioeyes-dsh-hpclaw-sync/assets/plugins/dsh-hpclaw/lib/research-locator.mjs
 function researchLocatorParts(locator = {}) {
   const parts = [];
   if (locator.page) parts.push(`\u7B2C ${locator.page} \u9875`);
@@ -8980,7 +9048,7 @@ function researchLocatorParts(locator = {}) {
   return parts;
 }
 
-// assets/plugins/dsh-hpclaw/lib/research-icons.mjs
+// staging/bioeyes-dsh-hpclaw-sync/assets/plugins/dsh-hpclaw/lib/research-icons.mjs
 var import_react5 = __toESM(require("react"), 1);
 var h5 = import_react5.default.createElement;
 var GLYPHS = Object.freeze({
@@ -9021,6 +9089,10 @@ var GLYPHS = Object.freeze({
     ["path", { d: "M4 5.5A2.5 2.5 0 0 1 6.5 3H19v17H6.5A2.5 2.5 0 0 0 4 22z" }],
     ["path", { d: "M4 5.5v14" }],
     ["path", { d: "M8 7h7M8 10h7M8 13h5" }]
+  ],
+  update: [
+    ["path", { d: "M20 11a8 8 0 0 0-14.9-4M4 4v4h4" }],
+    ["path", { d: "M4 13a8 8 0 0 0 14.9 4M20 20v-4h-4" }]
   ]
 });
 function ResearchIcon({ kind = "workbench", size = 18, className = "bioeyes-native-icon", ...props }) {
@@ -9041,7 +9113,7 @@ function ResearchIcon({ kind = "workbench", size = 18, className = "bioeyes-nati
   }, ...children.map(([tag, attrs], index) => h5(tag, { ...attrs, key: `${kind}-${index}` })));
 }
 
-// assets/plugins/dsh-hpclaw/lib/research-page-library.mjs
+// staging/bioeyes-dsh-hpclaw-sync/assets/plugins/dsh-hpclaw/lib/research-page-library.mjs
 var h6 = import_react6.default.createElement;
 var SKILL_STATUSES = [
   ["", "\u5168\u90E8\u72B6\u6001"],
@@ -11109,7 +11181,7 @@ ${stepsArr.map((s, i) => `${i + 1}. ${s.title || s.id}${s.phase ? ` [${s.phase}]
   );
 }
 
-// assets/plugins/dsh-hpclaw/lib/research-page-api.mjs
+// staging/bioeyes-dsh-hpclaw-sync/assets/plugins/dsh-hpclaw/lib/research-page-api.mjs
 var import_react7 = __toESM(require("react"), 1);
 var h7 = import_react7.default.createElement;
 var box = { border: "1px solid rgba(127,127,127,.25)", borderRadius: 8, padding: 12, marginBottom: 12 };
@@ -11616,7 +11688,7 @@ function ApiPage({ onShowToast }) {
   );
 }
 
-// assets/plugins/dsh-hpclaw/lib/research-page-viz.mjs
+// staging/bioeyes-dsh-hpclaw-sync/assets/plugins/dsh-hpclaw/lib/research-page-viz.mjs
 var import_react8 = __toESM(require("react"), 1);
 var h8 = import_react8.default.createElement;
 var box2 = { border: "1px solid rgba(127,127,127,.25)", borderRadius: 8, padding: 12, marginBottom: 12 };
@@ -11933,7 +12005,7 @@ function VizPage({ onShowToast }) {
   );
 }
 
-// assets/plugins/dsh-hpclaw/lib/client.mjs
+// staging/bioeyes-dsh-hpclaw-sync/assets/plugins/dsh-hpclaw/lib/client.mjs
 var name = "hpclaw";
 var inject = ["slots", "sidebarRightTabs", "layout", "uiSession"];
 var h9 = import_react9.default.createElement;
@@ -11951,6 +12023,184 @@ function Icon({ size = 18 } = {}) {
     className: "bioeyes-research-icon",
     "data-dsh-panel-entry": "hpclaw"
   });
+}
+function UpdateDialog({ open, state, onClose, onCheck, onInstall }) {
+  const info = state?.info || null;
+  const status = state?.status || "idle";
+  const checking = status === "checking";
+  const installing = status === "installing";
+  const busy = checking || installing;
+  const failed = status === "error";
+  const restart = status === "installed" || Boolean(info?.restartRequired);
+  const hasUpdate = Boolean(info?.hasUpdate);
+  const retryInstall = failed && state?.lastAction === "install" && hasUpdate && Boolean(info?.canUpdate);
+  const retryCheck = failed && !retryInstall;
+  const showInstall = !restart && (installing || (failed ? retryInstall : Boolean(info?.canUpdate) && hasUpdate));
+  const dialogRef = (0, import_react9.useRef)(null);
+  const primaryRef = (0, import_react9.useRef)(null);
+  const previousFocusRef = (0, import_react9.useRef)(null);
+  const lockedRef = (0, import_react9.useRef)(installing);
+  const closeRef = (0, import_react9.useRef)(onClose);
+  lockedRef.current = installing;
+  closeRef.current = onClose;
+  (0, import_react9.useEffect)(() => {
+    if (!open) return void 0;
+    previousFocusRef.current = globalThis.document?.activeElement || null;
+    primaryRef.current?.focus?.();
+    const target = globalThis.window || globalThis.document;
+    if (!target || typeof target.addEventListener !== "function") return void 0;
+    const onKeyDown = (event) => {
+      if (event?.key === "Escape" && !lockedRef.current) {
+        event.preventDefault?.();
+        closeRef.current?.();
+      }
+    };
+    target.addEventListener("keydown", onKeyDown);
+    return () => {
+      target.removeEventListener?.("keydown", onKeyDown);
+      previousFocusRef.current?.focus?.();
+    };
+  }, [open]);
+  if (!open) return null;
+  const currentLabel = info?.currentVersion ? `\u5F53\u524D\u8FD0\u884C v${info.currentVersion}` : "\u5F53\u524D\u7248\u672C";
+  const targetVersion = restart ? info?.installedVersion || info?.latestVersion || "" : info?.latestVersion;
+  let title = "\u68C0\u67E5\u66F4\u65B0";
+  if (restart) title = "\u66F4\u65B0\u5DF2\u5C31\u7EEA";
+  else if (installing) title = `\u6B63\u5728\u66F4\u65B0\u5230 v${info?.latestVersion || ""}`;
+  else if (hasUpdate) title = `\u53D1\u73B0\u65B0\u7248\u672C v${info?.latestVersion || ""}`;
+  else if (checking) title = "\u6B63\u5728\u68C0\u67E5\u66F4\u65B0";
+  let statusBlock = null;
+  if (installing) {
+    statusBlock = h9(
+      "div",
+      { className: "bioeyes-card-subtle bioeyes-update-progress", role: "status" },
+      h9("span", { className: "bioeyes-spinner", "aria-hidden": true }),
+      h9("span", {}, "\u6B63\u5728\u4E0B\u8F7D\u3001\u6821\u9A8C\u5E76\u5B89\u88C5\u66F4\u65B0\uFF0C\u8BF7\u4FDD\u6301 DSH \u8FD0\u884C\u3002")
+    );
+  } else if (checking) {
+    statusBlock = h9(
+      "div",
+      { className: "bioeyes-card-subtle bioeyes-update-progress", role: "status" },
+      h9("span", { className: "bioeyes-spinner", "aria-hidden": true }),
+      h9("span", {}, "\u6B63\u5728\u8FDE\u63A5 GitHub \u68C0\u67E5\u65B0\u7248\u672C\u2026")
+    );
+  } else if (restart) {
+    statusBlock = h9(
+      "div",
+      { className: "bioeyes-card-subtle bioeyes-update-ready", role: "status" },
+      h9("strong", {}, info?.message || `\u5DF2\u5B89\u88C5 v${targetVersion}\uFF0C\u91CD\u542F DSH \u540E\u751F\u6548\u3002`),
+      h9("p", { style: { margin: "4px 0 0" } }, "\u91CD\u542F DSH \u540E\uFF0C\u5DE6\u4FA7\u79D1\u7814\u5DE5\u4F5C\u53F0\u4F1A\u52A0\u8F7D\u65B0\u7248\u672C\uFF1B\u66F4\u65B0\u524D\u7684\u6587\u4EF6\u5DF2\u4FDD\u7559\u5907\u4EFD\u3002")
+    );
+  } else if (failed) {
+    statusBlock = h9("p", { role: "alert", className: "bioeyes-update-error" }, state?.error || "\u66F4\u65B0\u5931\u8D25\uFF0C\u8BF7\u7A0D\u540E\u91CD\u8BD5\u3002");
+  } else if (info) {
+    const toneClass = hasUpdate && !info.canUpdate ? "bioeyes-update-warn" : "";
+    statusBlock = h9("p", { role: "status", className: toneClass, style: { margin: 0 } }, info.message || (hasUpdate ? "\u53D1\u73B0\u65B0\u7248\u672C\u3002" : "\u5DF2\u662F\u6700\u65B0\u7248\u672C\u3002"));
+  }
+  const notes = info?.notes && (hasUpdate || restart) && !installing && !checking ? h9(
+    "div",
+    { className: "bioeyes-update-notes" },
+    h9("div", { className: "bioeyes-update-notes-title" }, "\u66F4\u65B0\u5185\u5BB9"),
+    h9("div", { className: "bioeyes-update-notes-body" }, info.notes)
+  ) : null;
+  let primaryButton;
+  if (showInstall) {
+    primaryButton = h9("button", {
+      ref: primaryRef,
+      type: "button",
+      className: "bioeyes-research-primary",
+      disabled: busy,
+      onClick: onInstall
+    }, installing ? "\u6B63\u5728\u4E0B\u8F7D\u5E76\u5B89\u88C5\u2026" : retryInstall ? "\u91CD\u8BD5\u66F4\u65B0" : `\u4E0B\u8F7D\u5E76\u5B89\u88C5 v${info?.latestVersion || ""}`);
+  } else if (retryCheck) {
+    primaryButton = h9("button", {
+      ref: primaryRef,
+      type: "button",
+      className: "bioeyes-research-primary",
+      disabled: busy,
+      onClick: onCheck
+    }, checking ? "\u6B63\u5728\u68C0\u67E5\u2026" : "\u91CD\u8BD5\u68C0\u67E5");
+  } else if (restart) {
+    primaryButton = h9("button", {
+      ref: primaryRef,
+      type: "button",
+      className: "bioeyes-research-primary",
+      onClick: onClose
+    }, "\u77E5\u9053\u4E86");
+  } else if (checking) {
+    primaryButton = h9("button", { ref: primaryRef, type: "button", className: "bioeyes-research-primary", disabled: true }, "\u6B63\u5728\u68C0\u67E5\u2026");
+  } else {
+    primaryButton = h9("button", { ref: primaryRef, type: "button", className: "bioeyes-btn-compact", onClick: onClose }, "\u5173\u95ED");
+  }
+  return h9(
+    "div",
+    {
+      className: "bioeyes-modal-backdrop",
+      role: "presentation",
+      onClick: (event) => {
+        if (event.target === event.currentTarget && !installing) onClose?.();
+      }
+    },
+    h9(
+      "div",
+      {
+        className: "bioeyes-modal bioeyes-modal-lg bioeyes-update-dialog",
+        ref: dialogRef,
+        role: "dialog",
+        "aria-modal": true,
+        "aria-label": title
+      },
+      h9(
+        "div",
+        { className: "bioeyes-modal-header" },
+        h9("h3", { style: { margin: 0 } }, title),
+        h9("button", {
+          type: "button",
+          className: "bioeyes-btn-compact",
+          disabled: installing,
+          "aria-label": "\u5173\u95ED\u66F4\u65B0\u7A97\u53E3",
+          onClick: onClose
+        }, "\u2715")
+      ),
+      h9(
+        "div",
+        { className: "bioeyes-update-versions" },
+        h9(Badge, { tone: "neutral" }, currentLabel),
+        targetVersion && h9(
+          import_react9.default.Fragment,
+          {},
+          h9("span", { className: "bioeyes-muted", "aria-hidden": true }, "\u2192"),
+          h9(
+            Badge,
+            { tone: restart ? "warn" : hasUpdate ? "info" : "neutral" },
+            restart ? `\u5DF2\u5B89\u88C5 v${targetVersion}` : `\u6700\u65B0 v${targetVersion}`
+          )
+        )
+      ),
+      statusBlock,
+      notes,
+      h9(
+        "p",
+        { className: "bioeyes-muted bioeyes-update-footnote", style: { margin: 0 } },
+        "\u66F4\u65B0\u5305\u6765\u81EA GitHub \u516C\u5171\u53D1\u5E03\u9875\u3002\u5B89\u88C5\u524D\u4F1A\u6821\u9A8C SHA-256 \u548C\u540E\u7AEF\u6587\u4EF6\u6E05\u5355\uFF1B\u5B89\u88C5\u5B8C\u6210\u540E\u9700\u8981\u91CD\u542F DSH\u3002"
+      ),
+      h9(
+        "div",
+        { className: "bioeyes-row", style: { justifyContent: "space-between", marginTop: "4px" } },
+        h9(
+          "div",
+          {},
+          !restart && !installing && !retryCheck && h9("button", {
+            type: "button",
+            className: "bioeyes-btn-compact",
+            disabled: busy,
+            onClick: onCheck
+          }, checking ? "\u6B63\u5728\u68C0\u67E5\u2026" : "\u91CD\u65B0\u68C0\u67E5")
+        ),
+        h9("div", { className: "bioeyes-row" }, primaryButton)
+      )
+    )
+  );
 }
 function Workbench({ current, returnToConversation }) {
   useResearchStyle();
@@ -11994,6 +12244,11 @@ function Workbench({ current, returnToConversation }) {
   const [overviewError, setOverviewError] = (0, import_react9.useState)("");
   const [retryingBackend, setRetryingBackend] = (0, import_react9.useState)(false);
   const [checklistOpen, setChecklistOpen] = (0, import_react9.useState)(false);
+  const [updateState, setUpdateState] = (0, import_react9.useState)({ status: "idle", info: null, error: "", lastAction: "" });
+  const [updateDialogOpen, setUpdateDialogOpen] = (0, import_react9.useState)(false);
+  const updateBusyRef = (0, import_react9.useRef)(false);
+  const updateControllerRef = (0, import_react9.useRef)(null);
+  const updateAutoCheckedRef = (0, import_react9.useRef)(false);
   const [confirmState, setConfirmState] = (0, import_react9.useState)(null);
   const [actionBusy, setActionBusy] = (0, import_react9.useState)(false);
   const [actionError, setActionError] = (0, import_react9.useState)("");
@@ -12002,8 +12257,74 @@ function Workbench({ current, returnToConversation }) {
   const agentRequestController = (0, import_react9.useRef)(null);
   const actionControllerRef = (0, import_react9.useRef)(null);
   const refresh = () => setManualRefresh((n) => n + 1);
+  async function checkForUpdate() {
+    if (updateBusyRef.current) return;
+    updateBusyRef.current = true;
+    updateControllerRef.current?.abort();
+    const controller = new AbortController();
+    updateControllerRef.current = controller;
+    setUpdateState((prev) => ({ ...prev, status: "checking", error: "", lastAction: "check" }));
+    try {
+      const info = await getJson("global/update", {}, controller.signal);
+      if (!mountedRef.current || controller.signal.aborted || updateControllerRef.current !== controller) return;
+      setUpdateState({ status: info.restartRequired ? "restart" : "ready", info, error: "", lastAction: "" });
+    } catch (error) {
+      if (!mountedRef.current || controller.signal.aborted || updateControllerRef.current !== controller) return;
+      setUpdateState((prev) => ({ ...prev, status: "error", error: errText(error) }));
+    } finally {
+      if (updateControllerRef.current === controller) {
+        updateBusyRef.current = false;
+        updateControllerRef.current = null;
+      }
+    }
+  }
+  async function installUpdate() {
+    if (updateBusyRef.current) return;
+    updateBusyRef.current = true;
+    updateControllerRef.current?.abort();
+    const controller = new AbortController();
+    updateControllerRef.current = controller;
+    setUpdateState((prev) => ({ ...prev, status: "installing", error: "", lastAction: "install" }));
+    try {
+      const result = await postJson("global/update", { action: "install" }, controller.signal);
+      if (!mountedRef.current || controller.signal.aborted || updateControllerRef.current !== controller) return;
+      setUpdateState((prev) => ({
+        status: "installed",
+        error: "",
+        lastAction: "",
+        info: {
+          ...prev.info || {},
+          ...result,
+          hasUpdate: false,
+          canUpdate: false,
+          restartRequired: true,
+          installedVersion: result.to,
+          latestVersion: result.to,
+          message: result.message || `\u5DF2\u66F4\u65B0\u5230 v${result.to}\uFF0C\u91CD\u542F DSH \u540E\u751F\u6548\u3002`
+        }
+      }));
+      showToast("ok", result.message || `\u5DF2\u66F4\u65B0\u5230 v${result.to}\uFF0C\u91CD\u542F DSH \u540E\u751F\u6548\u3002`);
+    } catch (error) {
+      if (!mountedRef.current || controller.signal.aborted || updateControllerRef.current !== controller) return;
+      setUpdateState((prev) => ({ ...prev, status: "error", error: errText(error) }));
+    } finally {
+      if (updateControllerRef.current === controller) {
+        updateBusyRef.current = false;
+        updateControllerRef.current = null;
+      }
+    }
+  }
+  function handleUpdateButtonClick() {
+    setUpdateDialogOpen(true);
+    if (!updateState.info && updateState.status !== "checking" && updateState.status !== "installing") checkForUpdate();
+  }
   const { overviewRev, clusterRev, batchesRev, filesRev, transfersRev, resourcesRev } = shared;
   (0, import_react9.useEffect)(() => researchStore.retainLiveSync(), []);
+  (0, import_react9.useEffect)(() => {
+    if (updateAutoCheckedRef.current) return;
+    updateAutoCheckedRef.current = true;
+    checkForUpdate();
+  }, []);
   (0, import_react9.useEffect)(() => () => {
     agentRequestController.current?.abort();
     agentRequestController.current = null;
@@ -12204,6 +12525,28 @@ function Workbench({ current, returnToConversation }) {
   const capsuleClass = hasError ? "bioeyes-status-capsule bioeyes-status-capsule-error" : isDegraded ? "bioeyes-status-capsule bioeyes-status-capsule-warn" : "bioeyes-status-capsule";
   const dotClass = hasError ? "bioeyes-dot bioeyes-dot-error" : isDegraded ? "bioeyes-dot bioeyes-dot-warn" : "bioeyes-dot bioeyes-dot-ok bioeyes-dot-pulse";
   const capsuleLabel = hasError ? "\u670D\u52A1\u5F02\u5E38" : sshConnectedCount > 0 ? `${text(primaryCluster?.host, "\u96C6\u7FA4")}${sshConnectedCount > 1 ? ` +${sshConnectedCount - 1}` : ""} \xB7 \u5DF2\u8FDE\u63A5` : retrievalStatus?.paused ? "\u7D22\u5F15\u5DF2\u6682\u505C" : bridgeInfo.phase === "ready" ? "\u7CFB\u7EDF\u5C31\u7EEA" : "\u672C\u5730\u5C31\u7EEA";
+  const updateInfo = updateState.info;
+  const updateStatus = updateState.status;
+  const updateBusy = updateStatus === "checking" || updateStatus === "installing";
+  const updateRestart = updateStatus === "installed" || Boolean(updateInfo?.restartRequired);
+  let updateLabel = "\u68C0\u67E5\u66F4\u65B0";
+  let updateClass = "bioeyes-status-capsule bioeyes-update-button";
+  if (updateStatus === "checking") updateLabel = "\u6B63\u5728\u68C0\u67E5\u2026";
+  else if (updateStatus === "installing") updateLabel = "\u6B63\u5728\u66F4\u65B0\u2026";
+  else if (updateRestart) {
+    updateLabel = "\u91CD\u542F\u540E\u751F\u6548";
+    updateClass += " bioeyes-status-capsule-warn";
+  } else if (updateStatus === "error") {
+    updateLabel = updateInfo?.hasUpdate && updateInfo?.canUpdate ? "\u91CD\u8BD5\u66F4\u65B0" : "\u68C0\u67E5\u66F4\u65B0\u5931\u8D25";
+    updateClass += " bioeyes-status-capsule-error";
+  } else if (updateInfo?.hasUpdate && updateInfo?.canUpdate) {
+    updateLabel = `\u66F4\u65B0\u5230 v${updateInfo.latestVersion}`;
+    updateClass += " bioeyes-status-capsule-update";
+  } else if (updateInfo?.hasUpdate) {
+    updateLabel = `\u53D1\u73B0 v${updateInfo.latestVersion}`;
+    updateClass += " bioeyes-status-capsule-warn";
+  }
+  const updateTitle = updateStatus === "error" ? updateState.error || "\u68C0\u67E5\u66F4\u65B0\u5931\u8D25" : updateInfo?.message || "\u70B9\u51FB\u68C0\u67E5\u63D2\u4EF6\u66F4\u65B0";
   function renderStatusDrawer() {
     if (!shared.statusDrawerOpen) return null;
     const jobs = Array.isArray(retrievalStatus?.jobs) ? retrievalStatus.jobs : [];
@@ -12508,6 +12851,21 @@ function Workbench({ current, returnToConversation }) {
           "button",
           {
             type: "button",
+            className: updateClass,
+            title: updateTitle,
+            "aria-label": updateTitle,
+            "aria-haspopup": "dialog",
+            "aria-expanded": updateDialogOpen,
+            disabled: updateStatus === "installing",
+            onClick: handleUpdateButtonClick
+          },
+          updateBusy ? h9("span", { className: "bioeyes-spinner", "aria-hidden": true }) : h9(ResearchIcon, { kind: "update", size: 14 }),
+          h9("span", {}, updateLabel)
+        ),
+        h9(
+          "button",
+          {
+            type: "button",
             className: capsuleClass,
             "aria-expanded": Boolean(shared.statusDrawerOpen),
             "aria-haspopup": "dialog",
@@ -12620,6 +12978,15 @@ function Workbench({ current, returnToConversation }) {
         setConfirmState(null);
         setActionError("");
       }
+    }),
+    h9(UpdateDialog, {
+      open: updateDialogOpen,
+      state: updateState,
+      onClose: () => {
+        if (updateState.status !== "installing") setUpdateDialogOpen(false);
+      },
+      onCheck: checkForUpdate,
+      onInstall: installUpdate
     })
   );
 }

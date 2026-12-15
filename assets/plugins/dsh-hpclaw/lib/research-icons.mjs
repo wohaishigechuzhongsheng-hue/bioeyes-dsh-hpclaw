@@ -44,6 +44,10 @@ const GLYPHS = Object.freeze({
     ['path', { d: 'M4 5.5v14' }],
     ['path', { d: 'M8 7h7M8 10h7M8 13h5' }],
   ],
+  update: [
+    ['path', { d: 'M20 11a8 8 0 0 0-14.9-4M4 4v4h4' }],
+    ['path', { d: 'M4 13a8 8 0 0 0 14.9 4M20 20v-4h-4' }],
+  ],
 });
 
 export function ResearchIcon({ kind = 'workbench', size = 18, className = 'bioeyes-native-icon', ...props }) {

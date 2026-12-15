@@ -31,6 +31,7 @@ import {
   researchReadView,
 } from './research-services.mjs';
 import { researchPreToolDecision } from './research-domain-tools.mjs';
+import { createSelfUpdater } from './self-update.mjs';
 
 export const name = 'hpclaw';
 export const inject = ['webServer', 'connection', 'web', 'tools', 'systemPrompt', 'llm', 'agentDefaultModel', 'agentPresets', 'agents', 'subagents', 'sessionQuery'];
@@ -135,6 +136,22 @@ export function apply(ctx, config = {}) {
     return;
   }
   ctx.effect(() => () => bridge.close(), 'hpclaw: child service');
+  let selfUpdater = null;
+  if (installation.mode === 'standalone') {
+    try {
+      selfUpdater = createSelfUpdater({
+        packageRoot: installation.packageRoot,
+        dataHome: installation.dataHome,
+        logger: message => console.warn('[HPClaw self-update] ' + redact(message)),
+        onBeforeSwap: () => bridge.suspend(),
+        onAfterSwap: () => {
+          bridge.ensure().catch(error => console.warn('[HPClaw self-update] backend restart failed: ' + redact(error?.message || 'unknown error')));
+        },
+      });
+    } catch (error) {
+      console.warn('[HPClaw self-update] ' + redact(error.message));
+    }
+  }
   // DSH 0.3 routes carry the authenticated Peer as the third handler argument.
   // Keep the 0.2 branch for older isolated profiles, but never call a missing
   // requestRejection method on the current runtime.
@@ -310,6 +327,42 @@ export function apply(ctx, config = {}) {
           }
         },
       }));
+
+      // Public-release self-update: check GitHub, verify the tarball digest,
+      // validate the bundled payload, then swap the installed plugin folder.
+      // The new version is loaded after the next DSH restart.
+      if (selfUpdater) {
+        disposers.push(ctx.webServer.register({
+          kind: 'exact',
+          path: '/api/dsh-hpclaw/research/global/update',
+          async handler(req, res, peer) {
+            const rejection = researchRequestRejection(req, peer);
+            if (rejection) return json(res, rejection, { error: ERR_AUTH_REQUIRED });
+            try {
+              if (req.method === 'GET') {
+                return json(res, 200, await selfUpdater.check());
+              }
+              if (req.method !== 'POST') return json(res, 405, { error: ERR_METHOD_NOT_ALLOWED });
+              if (req.headers['x-bioeyes-research'] !== 'gui' || !hasJsonContentType(req)) {
+                return json(res, 403, { error: ERR_NATIVE_GUI_REQUIRED });
+              }
+              const body = await readJsonBody(req);
+              if (body?.action !== 'install') return json(res, 400, { ok: false, error: '不支持的更新操作。' });
+              try {
+                return json(res, 200, await selfUpdater.install());
+              } catch (error) {
+                const code = typeof error?.code === 'string' ? error.code : 'update-failed';
+                const status = ['busy', 'up-to-date', 'restart-required'].includes(code) ? 409
+                  : ['checksum-mismatch', 'invalid-checksum', 'invalid-package', 'untrusted-url', 'download-too-large'].includes(code) ? 422
+                    : 502;
+                return json(res, status, { ok: false, code, error: formatError(error) });
+              }
+            } catch (error) {
+              return json(res, 502, { ok: false, code: typeof error?.code === 'string' ? error.code : 'update-failed', error: formatError(error) });
+            }
+          },
+        }));
+      }
 
       // Constrained whitelist proxy: forward a small set of read/management
       // TRACE backend endpoints instead of exposing a blanket arbitrary proxy.

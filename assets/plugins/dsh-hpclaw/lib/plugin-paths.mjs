@@ -80,7 +80,7 @@ export function resolveHpclawInstallation({
     const teamPayload = path.join(teamHome, 'profiles', 'desktop', 'plugins', 'dsh-hpclaw', 'payload');
     // Keep the existing team component as the source of runtime assets.
     assertPlainPath(teamPayload);
-    installation = { mode: 'team', dshHome: teamHome, dataHome: teamHome, payloadRoot: teamPayload };
+    installation = { mode: 'team', dshHome: teamHome, dataHome: teamHome, payloadRoot: teamPayload, packageRoot: canonicalPackageRoot };
   } else {
     if (!path.isAbsolute(localAppData)) throw new Error('An absolute local application data path is required');
     const identity = crypto.createHash('sha256').update(pathIdentity(home)).digest('hex').slice(0, 24);
@@ -89,7 +89,7 @@ export function resolveHpclawInstallation({
       throw new Error('Research plugin data must stay outside official DSH user data');
     }
     assertPlainPath(dataHome);
-    installation = { mode: 'standalone', dshHome: home, dataHome, payloadRoot: installedPayload };
+    installation = { mode: 'standalone', dshHome: home, dataHome, payloadRoot: installedPayload, packageRoot: canonicalPackageRoot };
   }
 
   assertPlainPath(installation.payloadRoot);
